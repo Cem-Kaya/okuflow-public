@@ -217,7 +217,7 @@ work can yield; synthetic timings do not establish a speed improvement.
 
 ### Transaction and raster regressions, 2026-10-22
 
-The archived `30c6538` baseline plus the new fixtures failed all four selected
+The archived `13d1e28` baseline plus the new fixtures failed all four selected
 regression rows: a late semantic-risk artifact and an append/fragment limit
 left `Added` in the reading line; ordinary and tilted original thin-mask
 updates were admitted despite the no-withdrawal requirement. Initial actual
@@ -457,7 +457,7 @@ Raw receipts and logs are retained under the workstation evidence root
 `evidence/runs/active-book-gpu-1-receipt.json`,
 `evidence/runs/active-integrated-book-detail-1-receipt.json` and
 `logs/active-combined-{cpu,cuda}-gate-1.log`. The tested isolated source is
-`9bea79e`; its integrated production/test blobs match parent `32d3c7d`.
+`b5ec080`; its integrated production/test blobs match parent `e94944d`.
 
 ### Review repairs, 2026-10-22
 
@@ -487,7 +487,7 @@ does not establish regional text admission or reading order.
 
 ### Integrated 704-pixel cache-only GPU execution (2026-10-22)
 
-At `b129d8c`, enabled CUDA target compilation and the production-factory BF16
+At `861ed10`, enabled CUDA target compilation and the production-factory BF16
 full/region/full diagnostic passed on the two owned book acquisitions. Its
 480x288 source region uses the new704-pixel detector policy. Worker times were
 305.019/33.5792/94.3459 ms; exact TensorRT retirement completed, both engine

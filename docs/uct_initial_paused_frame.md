@@ -42,7 +42,7 @@ stay outside Git and release payloads. The path is private, not a default.
 The extraction log and `provenance.json` are under
 `Z:/Projects/OkuFlow/local-work-data/uct-initial-frame-zero-20261022/`.
 The receipt binds the source, PTS, image hashes and inspected base
-`e2d433fcd184d669d79ef40096a2a03180b1c28e`.
+`76cbd4ff329bfd74b6ab1e9a800888d841e7dd39`.
 
 Static tracing at that base shows `VideoPlayback` arming optional following
 preparation after paused Open. `FollowingFrame` then accepted only an issued

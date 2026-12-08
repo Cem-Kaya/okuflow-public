@@ -83,10 +83,10 @@ flagged receipt-discard and closure-witness gaps in the original 30 cases.
 ## Scoped CPU validation
 
 Root validated the frozen, clean implementation commit
-`356583f8e1aeb546bc501978d06b384a36885d9b` on 2026-10-23. Its tested tree is
+`0962cc5632a469387538ac02bc1a2a3b43a7661a` on 2026-10-23. Its tested tree is
 `49927a9d74ec27f2d0c16ea909936cbc4de91c1f`. The first fixture build completed
 in 2.04 seconds using VS2022 Hostx64/x64, Qt 6.12.0, Release/Ninja and CUDA OFF.
-The tracked `agent_check.ps1 -Base b86e29f...` returned the expected FULL
+The tracked `agent_check.ps1 -Base 1635c1b...` returned the expected FULL
 refusal (exit 2) because test registration changes touch CMake. Root then
 explicitly authorized only `retained_cleanup_tests` and the two exact tests:
 
@@ -114,7 +114,7 @@ Release at `2026-10-23T13:29:55.8070068Z` preceded the unchanged
 A byte-verified archive of 87 evidence files, including the executable/object, cache,
 compile commands, source snapshot, all controller attempts, gate ledger,
 JUnit and detailed 35-case logs, is retained under
-`Z:/Projects/OkuFlow/local-work-data/uct-quarantine-20261023/archive-356583f-C1-20261023T132955Z`.
+`Z:/Projects/OkuFlow/local-work-data/uct-quarantine-20261023/archive-0962cc5-C1-20261023T132955Z`.
 Its `archive_receipt.json` binds the tested source, executable and manifest.
 Original logs and failed prerequisites remain untouched. The validation
 documentation is a subsequent docs-only commit; it does not change the tested

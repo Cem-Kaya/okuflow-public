@@ -1,6 +1,6 @@
 # Curved-line OCR and offline current-ink diagnostics
 
-Implementation experiment, 24 October 2026, based on `caf523e0` (Windows 0.3.1
+Implementation experiment, 24 October 2026, based on `ef6af64a` (Windows 0.3.1
 development). The owner subsequently requested main-app integration and then
 all-mode use: curved-line sampling is automatic in every existing eligible OCR
 job when UCT is enabled. This is
@@ -297,7 +297,7 @@ retains the original current-frame match assertions. The initial smooth-gradient
 fixture could not provide enough contrast for that additional small patch;
 the failed attempt is preserved, rather than weakening proof.
 
-The combined follow-up was measured against clean `b4930956`, with the original
+The combined follow-up was measured against clean `e206b14e`, with the original
 ribbon already enabled in both executables. RTX 4090, TensorRT 11.4.0.106,
 CUDA 12.9.86, Qt 6.12.0, medium BF16 detector/recognizer, fixed1024 N8. Four
 visits used baseline/candidate/candidate/baseline; each source had one warmup
@@ -365,7 +365,7 @@ The scoped CPU gate passed **4/242**, including this new row. The broader tracke
 build compiled release/CPU/CUDA and the CUDA delta passed **15**, with **5
 optional skips**, zero unresolved. CPU completed **166 passed / 9 skipped /
 1 unresolved**: `video_playback_contract` failed its unmute/resume PCM assertions.
-Its production/test source is unchanged from `62d7c236`; the cause is unconfirmed.
+Its production/test source is unchanged from `e69a5529`; the cause is unconfirmed.
 The first failure/logs are retained and the case was not retried unchanged. The
 overall tracked matrix is **FAILED**, not full validation or release acceptance.
 
@@ -408,7 +408,7 @@ development validation, not full shipping/installer acceptance.
 
 A separate PCH-OFF configuration compiled `uct_paddle_tests` and passed both
 `uct_ribbon_ink_contract` and `shared_source_equivalence` (SCOPED **2/242**,
-zero skips/unresolved). Frozen merge oracle bodies are unchanged from `caf523e0`.
+zero skips/unresolved). Frozen merge oracle bodies are unchanged from `ef6af64a`.
 The real BF16 sample runs also completed both State retirements normally and
 left all 18 private cache files unchanged. Logs, ledgers, sample/code/image
 hashes and the self-contained gallery remain in the integration evidence root

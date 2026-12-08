@@ -1,7 +1,7 @@
 # Recognition-group look-ahead experiment
 
 Opus implemented and measured this candidate on 2026-10-23 from baseline
-`8f02fd11ed5ace89119b51d5cc2fb0576ea27e6d`. Sol continued this worktree after
+`f81f061605d4017ffe9eb579836e3a88f7e4de68`. Sol continued this worktree after
 the provider rate limit and archived the measured source without changing it.
 
 The TensorRT worker retains one context and one stream. Two bounded pinned

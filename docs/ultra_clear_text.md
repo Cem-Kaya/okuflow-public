@@ -835,7 +835,7 @@ including the initial test-call compilation error, a diagnosed standalone-link
 dependency, and a replay fixture that retained both bounded leases while asking
 for a third. The repaired fixture releases each lease after its pixel assertion;
 separate pool-pressure assertions still require no publication while both slots
-are leased. The remote chat-layout failure from `29ee439` is preserved separately;
+are leased. The remote chat-layout failure from `91339d3` is preserved separately;
 its wrapping assertion now waits for the queued native viewport render, and remote
 native confirmation remains pending. No local GUI/browser/phone automation ran.
 

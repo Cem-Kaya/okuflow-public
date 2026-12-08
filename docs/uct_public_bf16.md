@@ -63,7 +63,7 @@ BF16 ready receipts or publish/activate an engine. This separates model limitati
 from precision differences without changing acceptance policy or expected text.
 These source repairs and the control mode are UNBUILT/UNRUN at this checkpoint.
 
-## Current real-runtime checkpoint at `0697367`
+## Current real-runtime checkpoint at `0090652`
 
 The real CUDA/TensorRT adapter compiled and all four scoped contracts passed:
 Paddle processing, precision artifacts, public BF16 and shared-source equivalence.
@@ -98,9 +98,9 @@ checks are not detector recall/geometry/quality acceptance. Small/tiny BF16
 detectors and public cold/warm install behavior remain unvalidated.
 
 Evidence: `Z:/Projects/OkuFlow/local-work-data/uct-bf16-app-default-20261023/`
-contains `detector-role-build`, `runtime-medium-0697367`,
-`runtime-small-0697367`, `runtime-tiny-0697367` and
-`actual-runtime-summary-0697367.json`. Ordinary owner caches, GUI and running
+contains `detector-role-build`, `runtime-medium-0090652`,
+`runtime-small-0090652`, `runtime-tiny-0090652` and
+`actual-runtime-summary-0090652.json`. Ordinary owner caches, GUI and running
 application instances were untouched. Production packaging/activation remains
 separate; these results must not be described as BF16 shipping by default.
 
@@ -151,7 +151,7 @@ recognizer corpus activation and app payload staging still await root validation
 
 Owner approved shipping the converted **model**, with an engine built and checked
 on each eligible machine. This follow-up preserves the composed batch/helper/cache
-policy ending `7c59a59423a0cefa6e19a78ba81908e16461196c`. Private background
+policy ending `494b009db724b8cfb60e1175968c5eb7ad2f4195`. Private background
 integration is authored; the real model path and latest repair remain unbuilt/unrun.
 Root subsequently chose public-v2 ready-last as a separately versioned product
 protocol. It supersedes the unreleased v1 directory publisher; it is not a narrow
@@ -445,7 +445,7 @@ either enumeration order, check absent matching builders, preserve all bytes/
 inventory and reject a nonmatching child's corrupted plan hash. Their labelled
 non-model receipts contain no golden/pass field; positive lookup is not model
 acceptance. These new fixtures are likewise UNBUILT/UNRUN.
-Root reports an earlier combined CPU gate on the pre-repair `89f839b` public
+Root reports an earlier combined CPU gate on the pre-repair `6b9ab38` public
 bytes: 5/6 passed, with the publication/lifetime slot throwing an undiagnosed C++
 exception before completion. That run does not cover these policy/cache repairs
 or establish native sharing/rename behavior.

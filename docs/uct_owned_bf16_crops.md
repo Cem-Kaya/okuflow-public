@@ -10,7 +10,7 @@ scope/status below records the original proposal commit.
 
 `okuflow-owned-typeset-gray8-v1` is an **unapproved synthetic corpus proposal**
 for the public-model contract at independent commit
-`faa7fbfe7b87983802c881411a856328bc873dfd`. It supplies original authored text,
+`52d81f091c4f53f86f17deedc59d80217cf20032`. It supplies original authored text,
 eight static typeset GRAY8 crops and an actual-pixel contact sheet. Expected
 Unicode text comes from `SAMPLES` in the first-party generator, never OCR output.
 It is synthetic ground truth, not human-transcribed real-camera quality.
@@ -98,7 +98,7 @@ A new render requires separate root authorization. Example shape only:
 ```
 
 The only authorized render ran on 2026-10-23 from
-`b86e29f81b52f8a0496e485560678fef1a950ad6` plus this generator. Its exact source
+`1635c1bd3ba4b36e4fa4078934964bfbb38b14b0` plus this generator. Its exact source
 SHA-256 is `b4b8093159396aaabbccd8f171fc39c85585f01b743579c9da8add52b290aeca`.
 It used installed Python 3.11.13, Pillow 11.1.0, FreeType 2.13.3, zlib 1.2.13 and
 the pinned installed DejaVu fonts. A hidden Python process exited 0 before the

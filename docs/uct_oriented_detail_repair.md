@@ -135,7 +135,7 @@ records and the overlay. `OKUFLOW_UCT_PAUSE_OUTPUT_ROOT` optionally selects an
 absolute evidence parent; the default stays LocalAppData/OkuFlow. No cache
 rebuild or model download is part of these checks.
 
-Combined source `0bb7f27` passes the three focused CPU cases with PCH disabled
+Combined source `cdebb0b` passes the three focused CPU cases with PCH disabled
 and four focused CUDA cases with PCH enabled: processing, scheduling, immutable
 controller and the CUDA delta, with no skipped Qt rows. The new small-print
 regression failed before the height-guard repair; its thin-rule control and
@@ -192,7 +192,7 @@ failed before the repair. Four additional rows retain a 0.6-by-0.6-pixel
 punctuation mark beneath plate padding. The repaired focused CPU/PCH-off
 contract passes all 232 rows with no skips (32.45 seconds).
 
-Five matching-source GPU proofs at `051b0f2` keep raw selected/neighbour OCR
+Five matching-source GPU proofs at `ffb28e2` keep raw selected/neighbour OCR
 output identical to the previous evidence, remove no previously painted
 word and retain zero image egress. Book paint coverage increases from 190 to
 203 words, and its 6x detail view from ten to fourteen painted words: `to`,

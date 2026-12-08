@@ -369,8 +369,8 @@
   detector; model quality remains separate from exact optimization checks.
 
 - Rename the batched CTC CUDA fixture's local buffer extent to avoid Qt's
-  `slots` macro. ROOT's C3 build of `8f262c3` exposed the compile failure;
-  the test-only repair changes no assertions. Repaired `b002b67` passed the
+  `slots` macro. ROOT's C3 build of `b6ea5b8` exposed the compile failure;
+  the test-only repair changes no assertions. Repaired `b39af08` passed the
   scoped model-free CPU/CUDA gates; controller exit 125 and unresolved owned
   member attribution remain open. This is not full acceptance.
 

@@ -24,7 +24,7 @@ select{width:100%;max-width:100%;min-width:0}.form-grid>*{min-width:0}
 <h1>How Ultra Clear Text actually works</h1>
 <p class="lead">From a real camera or video sample to sharp letters: what is copied, what is recognized, what can be reused, and why the same page may still need another read.</p>
 <p><span class="tag">Experimental development</span><span class="tag">Source snapshot: 22 October 2026</span><span class="tag">Works offline</span></p>
-<p class="small">Based on code through <code>40a112d1becc6f3e7062e3d2d41f30209cd8ede4</code>. This describes the implementation, including local opt-ins. It does not announce a release, establish recognition accuracy or promise a frame rate.</p>
+<p class="small">Based on code through <code>94a835439c2151fb9a8e96ad651fbe98242f989c</code>. This describes the implementation, including local opt-ins. It does not announce a release, establish recognition accuracy or promise a frame rate.</p>
 <div class="toolbar no-print" aria-label="Guide reading controls">
 <span>Make this guide comfortable:</span>
 <button type="button" id="smaller" aria-label="Decrease guide text size">A−</button>
@@ -460,7 +460,7 @@ Then add container/burst overhead and separate working allocations.</pre>
 <summary>15 · What the evidence establishes, and what remains unfinished<span class="small">Exact captures and software receipts, not blanket accuracy, latency or release claims.</span></summary>
 <div class="chapter-body">
 <h2>Fixes and evidence are specific to their source and layer</h2>
-<p>This guide describes integrated source through <code>40a112d</code>. The documentation contribution and the parent’s application validation are separate. Earlier scoped failures remain part of the record even where a diagnosed fix has later passing evidence.</p>
+<p>This guide describes integrated source through <code>94a8354</code>. The documentation contribution and the parent’s application validation are separate. Earlier scoped failures remain part of the record even where a diagnosed fix has later passing evidence.</p>
 <div class="note"><p><strong>Parent background validation completed:</strong> shipping compilation passed; CPU/PCH-off reported 162 passed, 12 optional skipped cases and zero unresolved; CUDA/PCH-on delta reported 14 passed, five optional codec skips and zero unresolved. Shared-source guards passed with PCH both off and on. Four passing CPU cases contain opt-in Qt timing skips. Desktop fixtures were excluded, so this remains partial validation. Native NVDA, physical-camera/presenter and audible-device acceptance are separate. See <a href="uct_tilted_paint_gaps.md#combined-background-validation-of-the-repaired-source">the combined evidence and limits</a>.</p></div>
 <div class="table-wrap" role="region" aria-label="Specific proof and limitations" tabindex="0"><table role="table">
 <caption>Current evidence, with its practical boundary</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Subject</th><th scope="col" role="columnheader">What is established</th><th scope="col" role="columnheader">What remains open</th></tr></thead><tbody role="rowgroup">
@@ -490,7 +490,7 @@ Then add container/burst overhead and separate working allocations.</pre>
 <ul>
 <li><code>Z:/Projects/OkuFlow/local-work-data/uct-geometry-r3-20261021/evidence/</code> — owned-source recognition/paint/retirement receipts.</li>
 <li>Corrected bridge proof: <code>proofs/uct-pause-proof-20261022-133746-cc11f6c0-7554-4a3a-94cf-d5731222fa1c/proof.json</code>, SHA-256 <code>5de577bc630233dfa85fb5bd488dfb3a193a3dd6d8a9dbdd30a631ec1442ce62</code>.</li>
-<li>Saved atlas visual: <code>proofs/uct-pause-proof-20261022-013629-770580a3-c7e6-4daa-8ebc-ee9b3e1e70dc/zoom-after.png</code> under that evidence root. It belongs to an earlier <code>33c94df</code>-era proof, not a new native app run at this guide’s head.</li>
+<li>Saved atlas visual: <code>proofs/uct-pause-proof-20261022-013629-770580a3-c7e6-4daa-8ebc-ee9b3e1e70dc/zoom-after.png</code> under that evidence root. It belongs to an earlier <code>9cfe6e1</code>-era proof, not a new native app run at this guide’s head.</li>
 <li><code>Z:/Projects/OkuFlow/local-work-data/uct-initial-frame-zero-20261022/validation-2/</code> — corrected declared-input controller gate, reports and receipt; earlier failed <code>validation-1</code> is preserved.</li>
 <li><code>Z:/Projects/OkuFlow/local-work-data/uct-windows-angle-20261022/</code> and <code>uct-atlas-solid-colors-20261022/</code> — scoped native-engine/renderer source evidence.</li>
 </ul>

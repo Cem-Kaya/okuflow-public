@@ -256,7 +256,7 @@ parent-owned. New source keys received a separate complete model review.
 
 ## Sequence-zero repair validation (2026-10-22)
 
-The isolated e2d433f-based repair first passed native RAM H.264 with one-based
+The isolated 76cbd4f-based repair first passed native RAM H.264 with one-based
 synthetic IDs, then retained a genuine red run with the camera's zero-based IDs:
 the pure ring rejected the first acquisition and the asynchronous GPU producer
 reported failed publication after native encoding had sealed all 65 pictures.

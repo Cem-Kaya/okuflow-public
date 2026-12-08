@@ -55,7 +55,7 @@ through the resident API; its synthetic clock advances only after UI admission.
 No deadline, confidence or coverage assertion was loosened. These are scoped
 offscreen checks, not native NVDA, camera or release acceptance.
 
-The frozen production source `fafc0fce732ef938bef6be92adbd01351e52d3fd`
+The frozen production source `d6f3c0fbe1e1bae0571c80f8bef99ffe9d5b598f`
 also passes `scripts/agent_build.bat` with GUI excluded: shipping compilation,
 CPU/PCH-OFF 162 passed / 12 optional skips / zero unresolved and CUDA/PCH-ON
 delta 14 passed / five optional codec skips / zero unresolved. Four passing

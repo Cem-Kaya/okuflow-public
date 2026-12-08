@@ -144,7 +144,7 @@ not controller admission or native publication latency.
 
 ### Integrated cache-only GPU proof (2026-10-22)
 
-At root `852086b`, the enabled CUDA/PCH-on three-target build succeeded. The
+At root `460112a`, the enabled CUDA/PCH-on three-target build succeeded. The
 explicit production-factory active diagnostic then passed on the actual
 RTX 4090 using the reviewed BF16 manifest and inference-only TensorRT SDK.
 Actual status named the BF16-linear recognition graph with mixed arithmetic
@@ -160,7 +160,7 @@ This fixture executes the scheduler, not regional text admission. The pending
 704-pixel resolution change is not part of this proof. Combined current-head
 CPU/CUDA/shared-source and native application acceptance remain separate.
 
-Muse Wonder Full reviewed the frozen selector at `83a34c7` read-only after
+Muse Wonder Full reviewed the frozen selector at `dacf10a` read-only after
 Opus encountered a provider rate limit and found no defensible BF16 defect.
 The review does not cover the later diagnostic observer seam or constitute
 execution/release acceptance. Its full response is retained in

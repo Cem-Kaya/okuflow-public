@@ -90,7 +90,7 @@ and independent closure/cleanup witnesses prevent the resource self anchor from
 masking lost cleanup ownership. It links no Qt/CUDA/model code.
 The private test-only hooks are confined to that one TU, and failed cases
 deliberately retain their fake resources until process exit. Root's 2026-10-23
-tracked CPU run on frozen source `356583f8e1aeb546bc501978d06b384a36885d9b`
+tracked CPU run on frozen source `0962cc5632a469387538ac02bc1a2a3b43a7661a`
 passed all 35 named cases plus `shared_source_equivalence`: **SCOPED 2 of 235**,
 zero skips/unresolved results. The fixture disables PCH itself; no meaningful
 PCH-OFF repeat was available. Actual CUDA Context fault routing and the full
@@ -2273,7 +2273,7 @@ run, while the initializer does not spawn unrelated background telemetry that
 can retain a captured child pipe. Setup stage output streams into CTest and a
 per-case log immediately, including on a timeout; it is not held until exit.
 
-Run 39047500019 timed out in the positive case on commit `8f4567c`. Its buffered
+Run 39047500019 timed out in the positive case on commit `438f85a`. Its buffered
 output identifies that case, but does not establish which inner setup operation
 stalled. Keep that original failure separate from subsequent local and hosted
 validation. Let `agent_build.bat` initialize its own developer shell; redundant

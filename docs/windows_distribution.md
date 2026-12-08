@@ -34,7 +34,7 @@ not establish GPU, driver, installer-guest or public-release acceptance.
 
 [GitHub v0.4.2](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.4.2)
 contains the unsigned-preview MSI and portable ZIP from clean source
-`8cd144451b07ebd9ae5d90096cd343bdc379a8fb`. The draft's assets were downloaded
+`72080a9f1be278e1d78b16b76862284cbb459159`. The draft's assets were downloaded
 and rehashed against the local files before publication.
 
 | Artifact | Bytes | SHA-256 |
@@ -58,7 +58,7 @@ free; it passed after release intermediates were removed.
 
 [GitHub v0.4.1](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.4.1)
 contains the unsigned-preview MSI and portable ZIP from clean source
-`efc3587a323d06c5453f8e3c18942960cb2d2821`. The draft's assets were downloaded
+`ef6338dbc40338b43c0e0ba50051fafd13f727a5`. The draft's assets were downloaded
 and rehashed against the local files before publication.
 
 | Artifact | Bytes | SHA-256 |
@@ -83,7 +83,7 @@ adb server and fixture processes only, without a phone attached.
 
 [GitHub v0.3.1](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.3.1)
 contains the unsigned-preview MSI and portable EXE package from clean source
-`3f7481af45639db4731395f7adb9175b4038a7a5`. GitHub's server SHA-256 digests
+`32f00fe614c35275b8b357f13bbe658da16615e6`. GitHub's server SHA-256 digests
 and byte lengths matched all uploaded assets before publication.
 
 | Artifact | Bytes | SHA-256 |
@@ -101,7 +101,7 @@ links to these downloads. Earlier release assets remain unchanged.
 
 [GitHub v0.2.5](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.2.5)
 contains the immutable unsigned-preview MSI and portable ZIP from clean source
-`142587eced22e5693a00c764b8772748a8b22e75`. Uploaded assets were downloaded
+`0507e72fa2994836377627400443ae7b94e3cd71`. Uploaded assets were downloaded
 and rehashed before the draft became public.
 
 | Artifact | SHA-256 |
@@ -123,7 +123,7 @@ not part of this release.
 
 [GitHub v0.2.4](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.2.4)
 contains the immutable unsigned-preview MSI and portable ZIP from clean source
-`c8c4cf1255084cbb2bb2fa969a3a59f7396bedb0`. Both public downloads were
+`cf1e50181914ce0001a4ba6d2f95c59c47556ba3`. Both public downloads were
 downloaded again and matched their reviewed SHA-256 hashes:
 
 | Artifact | SHA-256 |
@@ -158,7 +158,7 @@ installation is not yet established. Microsoft Store has only the preparation
 entry and structural review package described below; no Store submission is
 claimed. Neither the GitHub MSI nor ZIP enables automatic app updates.
 
-The v0.2.3 bundle comes from clean source `6de0a1e256ddbbd6af58dee761cd5fe883070e59`.
+The v0.2.3 bundle comes from clean source `a99d5853f83d0c0ac04c5c9ca67d5d29a7f7f1a2`.
 Release compilation, 31 CPU, 36 CUDA and 36 bundle CTest checks passed. The
 MSI and ZIP each preserve all 151 inventory files; a disposable VM passed 166
 install/upgrade/downgrade/icon/uninstall/user-data checks against v0.2.2.

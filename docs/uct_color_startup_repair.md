@@ -140,7 +140,7 @@ report no work. This was caught before the repaired gate: the original logs were
 preserved, the two owned source timestamps advanced without changing bytes,
 and both affected targets rebuilt. No pass was inferred from stale objects.
 
-`agent_check.ps1 -Base 01697be` refuses automatic selection because the private
+`agent_check.ps1 -Base 96c5b69` refuses automatic selection because the private
 target-only build lacks the complete Ninja dependency inventory. No broad build
 was substituted; the two explicit tracked gates above remain scoped evidence.
 
@@ -208,7 +208,7 @@ and zero fitted coordinates, while the exact CPU queue completes. The corrected
 focused CPU and real-CUDA gates are scoped development
 checks, not combined geometry/paused-registration or release acceptance.
 
-At color-only commit `4f5ea6b`, three cached menu25/25033 GPU proofs preserve 29 candidates, 24 production
+At color-only commit `0449bf0`, three cached menu25/25033 GPU proofs preserve 29 candidates, 24 production
 ink fits, 21 shown words and 20 actual paints, with zero image egress and exact
 TensorRT retirement/cache-inventory checks. The upper `Right`/`Hand` quads fit
 at 53/41 pixels (draft 67/40); the lower pair fits at 60.20/43.01 pixels. All four
@@ -361,7 +361,7 @@ Raw diagnostics stay in `%LOCALAPPDATA%/OkuFlow/uct-color-startup-20261020/`.
 
 ### Integrated small-ink source proof (2026-10-22)
 
-At root `30c6538`, the shipping, CPU/PCH-off and CUDA/PCH-on configurations
+At root `13d1e28`, the shipping, CPU/PCH-off and CUDA/PCH-on configurations
 compiled with the imported small-ink and original-mask repairs. The actual
 FP32 resident selected/real-neighbour book diagnostic passed with a six-times
 detail pair. Its source `to` measured `#615b54` on `#e8e3dc`, fitted to

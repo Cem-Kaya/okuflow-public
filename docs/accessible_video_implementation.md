@@ -1,7 +1,7 @@
 # Accessible video and UCT implementation
 
 This development change implements the owner's UCT/accessible-video brief on
-top of merged PR 8 (`d23f871`). The attached brief is a design input; its
+top of merged PR 8 (`ff0e076`). The attached brief is a design input; its
 reported defects are verified against production code before repair.
 
 ## Recording and source contract
@@ -82,7 +82,7 @@ player; active archive reads are checked while the writer remains active.
 Failures remain in the tracked evidence ledger. These checks do not establish
 screen-reader, optical-camera, installer or public-release acceptance.
 
-## Initial local validation record (2026-10-18, commit 41eb8cd)
+## Initial local validation record (2026-10-18, commit c30887c)
 
 The tracked `scripts/agent_build.bat` completed with
 `OKUFLOW_AGENT_EXCLUDE_GUI=1`, isolated Release output, CUDA 12.9.86, Qt 6.12.0

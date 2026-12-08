@@ -532,7 +532,7 @@ most two emissions per point for four edges), and the identical early
 all ordered word fields bitwise after every call. Its explicit benchmark has
 five warmups and 31 alternating ABBA/BAAB blocks, raw call times and versioned
 binary inputs. `--frozen-input` restores those bytes; optional hash-pinned
-historical final outputs are labelled regrouped workloads. Frozen c3e3fea passed
+historical final outputs are labelled regrouped workloads. Frozen 66aa4cd passed
 the scoped CPU replay/Paddle/shared-source gate and 1,816 all-field paired visits.
 Function microtime is measured on constructed/regrouped sequences; whole-worker,
 GPU/BF16 throughput, CPU fallback speed and FPS remain unmeasured. See
@@ -1295,10 +1295,10 @@ below. See [UCT architecture](ultra_clear_text.md) for transfer boundaries.
   submissions only when profiling is enabled, separately from timing samples.
   The model-free `gpuBatchedCtcMatchesScalarActualShapesAndFailures` fixture
   names its allocation extent `bufferElementCount` to avoid Qt's `slots` macro.
-  The 23 October C3 CUDA build of frozen `8f262c3` failed at that local name
+  The 23 October C3 CUDA build of frozen `b6ea5b8` failed at that local name
   before linking the test executable; this identifier-only repair preserves all
   fixture logic, assertions and data rows. ROOT subsequently built repaired
-  `b002b67` and passed the selected model-free CPU/CUDA gates, including all
+  `b39af08` and passed the selected model-free CPU/CUDA gates, including all
   eight CTC rows. The controller retained exit 125 for two unidentified owned
   Job members despite child exit 0 and verified cleanup.
 - `gpu::ValidationIntegral` retains two launches: the private
@@ -7250,7 +7250,7 @@ objects. It also discards a receipt before releasing gated work and observes
 independent captured-token lifetime. The fixture-only
 `AsyncCleanup::TestHasSelfRetention`, read after terminal acquire, verifies the
 cleanup cycle independently of Context's anchor and worker-exit scheduling.
-Root's tracked CPU run on frozen source `356583f...` passed all 35 named cases
+Root's tracked CPU run on frozen source `0962cc5...` passed all 35 named cases
 and `shared_source_equivalence` (SCOPED 2 of 235; no skips). This is model-free
 helper/cleanup evidence; actual CUDA Context fault routing remains unvalidated.
 See [ownership proof and scoped validation](uct_resident_cleanup.md).
@@ -8302,7 +8302,7 @@ verify `verified-experimental-bf16` plus actual payload receipts. Tiny uses its 
 6,906-class dictionary; medium/small use 18,710 classes.
 Verified precision-plan `Network` loading also requires actual DEVICE LINEAR
 FLOAT tensors before binding the existing CUDA buffers.
-The `0d0b932` diagnostic seam was exercised by the small/tiny BF16 worker pilot,
+The `e00d096` diagnostic seam was exercised by the small/tiny BF16 worker pilot,
 which produced actual payload/backend receipts and within-model exact outputs.
 This supplies no production/model approval or live/Freeze switching policy.
 

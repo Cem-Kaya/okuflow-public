@@ -202,7 +202,7 @@ combined shipping/PCH/CPU/CUDA checks and native acceptance remain separate.
 
 ## Combined background validation of the repaired source
 
-Frozen production source `40a112d1becc6f3e7062e3d2d41f30209cd8ede4`
+Frozen production source `94a835439c2151fb9a8e96ad651fbe98242f989c`
 passed the tracked `scripts/agent_build.bat` background matrix with Qt 6.12,
 VS 2022 and the private CUDA 12.9.86 toolchain. Shipping compilation passed;
 the CPU/PCH-OFF gate reported 162 passed, 12 optional skipped cases and zero
@@ -223,7 +223,7 @@ retained; the target was explicitly built before the completed matrix.
 
 Logs, immutable per-attempt Qt/JUnit archives, ledgers, source tree and binary
 hash receipt are under
-`Z:/Projects/OkuFlow/local-work-data/uct-combined-40a112d-20261022/`.
+`Z:/Projects/OkuFlow/local-work-data/uct-combined-94a8354-20261022/`.
 No native GUI, NVDA, physical-camera/presenter-clone, audible-device or
 five-minute soak acceptance follows from these background checks.
 
@@ -288,7 +288,7 @@ The real CUDA/PCH-on contract passes 52 Qt rows with no skips in 11.18 seconds,
 including the equivalent resident worker matrix. These scoped checks and saved
 renders do not establish native NVDA or the exact earlier application session.
 
-The repaired production source `8fc3a9f09949e954139d24d215d35e9e171f9051`
+The repaired production source `3f711a876797f97f6d0e4718c68eb3b778d1fb97`
 also passes the tracked background matrix: shipping compilation, CPU/PCH-OFF
 (162 passed, 12 optional skipped cases, zero unresolved) and CUDA/PCH-ON delta
 (14 passed, five optional codec skips, zero unresolved). Four passing CPU cases

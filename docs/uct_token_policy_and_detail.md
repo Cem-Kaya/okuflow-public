@@ -1,6 +1,6 @@
 # UCT ordinary labels and paused 8x detail (development)
 
-At base `e2d433fcd184d669d79ef40096a2a03180b1c28e`, `IsHighRiskToken`
+At base `76cbd4ff329bfd74b6ab1e9a800888d841e7dd39`, `IsHighRiskToken`
 rejects any token containing both a digit and one of its ASCII lookalike
 letters, including `G`. That makes `GPT-6` ineligible before pixel proof;
 `Astra High` does not meet that condition. Increasing detector magnification

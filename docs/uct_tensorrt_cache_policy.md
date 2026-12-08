@@ -81,7 +81,7 @@ runtime-factory/execution-context failures and enqueue failures never authorize
 another plan attempt. There is no scalar-helper or alternate-engine retry
 after uncertain GPU work.
 
-The separate source-only factory repair after frozen `679f16d` closes an
+The separate source-only factory repair after frozen `7d8f4d4` closes an
 inherited policy gap: a missing N8 plan plus a null builder-side factory could
 load an already cached N1 plan and hide the API failure. Builder, network,
 parser, configuration and optimization-profile creation now use the shared

@@ -172,7 +172,7 @@ verified 2,394,527,371 bytes in 31.95 seconds. The full cached TensorRT archive
 also freshly matched its independent `pins.json` hash, and all three new DLLs
 matched their exact archive entries.
 
-The repaired isolated cold run at `5955885` passed in 62.80 seconds: both tiny
+The repaired isolated cold run at `13460d5` passed in 62.80 seconds: both tiny
 roles built and saved new private BF16 plans, tiny recognition retained N1 and
 no expected-text gate ran. It used only the staged TensorRT/private NVRTC paths,
 with developer SDK/toolkit paths removed from child PATH. State retirement,

@@ -125,7 +125,7 @@ the 128-request and 16K-sample caps, both contexts, refusals, fallback geometry,
 source ownership and the public kernel interface are unchanged.
 
 A private harness built the production `uct_kernels.cu.obj` twice from this
-checkout's own fresh CUDA test cache (parent `4fa8ffb` and this change). It
+checkout's own fresh CUDA test cache (parent `8061283` and this change). It
 linked each object with the matching CPU header and recorded every output bit for
 4,410 requests: 2,250 jittered captured words on the receipt-bound 7000-ms frame
 and 2,160 generated labelled cards (four labels, three sizes, five shears, two

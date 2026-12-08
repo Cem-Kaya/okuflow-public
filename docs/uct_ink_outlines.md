@@ -141,7 +141,7 @@ video stability, native UI quality or release acceptance.
 
 ## Equation worker experiment, 26 October 2026
 
-The following records the initial `ea66aa0d` algorithm before the review repairs
+The following records the initial `ae8f8518` algorithm before the review repairs
 above. Fresh correctness/timing receipts accompany the repaired candidate; do
 not treat the historical numbers as measurements of later code changes.
 
@@ -195,7 +195,7 @@ glyph collisions, no extraction margin, planner skips without per-region receipt
 and refusing a job after non-cancelled resident input failure) remain explicit.
 
 The repeated production-factory experiment used clean implementation
-`a3854495196d7a9dc7ad52611c016640efc1da20`, archived test executable
+`11dca05d5418c4099f6d8dd217d29457e732d1b9`, archived test executable
 `eccbd60fbdfcedffe3fb5dbde5d9aa221a4e99a448a66f8d69dfe2da98263f61`,
 the same sources/models/hardware and off/on/on/off design, 40 timed jobs again.
 

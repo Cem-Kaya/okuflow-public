@@ -5,7 +5,7 @@ production approvals, runtime integration, new engine, inference result or speed
 claim**. Root must grant a finite START slot before configuring, compiling,
 testing, preparing a model/plan or running inference. Source/graph/hash inspection
 is the only work executed here. The starting commit is
-`bb53ac884c24d15f0c77b2dc43cace0e8e650c24`. The attached additional-performance
+`62e6a783eb8bf416b5d8ed2e2bcefba9beb1033c`. The attached additional-performance
 report is a source of hypotheses, not new measurements.
 
 ## Contract and approval authority
@@ -157,8 +157,7 @@ The existing mixed-FP16 medium detector graph hashes to
 `24e3f6f4f003da711fe466429dbf93037da4b7c521e729f32262629c64ff771f`;
 FLOAT I/O and FLOAT ConvTranspose/Sigmoid tail are retained. The old detector
 plan hash is `2caeb2117dd8d80355f06a5cd18b12e00e78cd9999ce0e3be67d3599b717ece5`.
-The new private Opus report (`a6f041ff3d5cdbafc9d40b39d71c5b5c5461c740`)
-re-derived negative archived evidence: this graph's engine had 735 layers versus
+An independent review re-derived negative archived evidence: this graph's engine had 735 layers versus
 278 FP32, with detector stage 26.0–29.7 ms versus 16.2–19.1 ms (n=3 medians per
 scene, contended shared desktop). These are archived measurements, not this
 branch's results. Graph `24e3…` is rejected as a speed candidate; P3/B2 below

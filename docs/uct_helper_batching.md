@@ -1,7 +1,7 @@
 # UCT contiguous helper batching candidate
 
 This offline implementation starts at
-`bb53ac884c24d15f0c77b2dc43cace0e8e650c24`. Both arms retain the integrated
+`62e6a783eb8bf416b5d8ed2e2bcefba9beb1033c`. Both arms retain the integrated
 two-slot recognition look-ahead and cooperative resident integral. The attached
 23 October review is a source-backed hypothesis, not new performance evidence.
 No build, configure, test, inference, GPU inspection, model preparation or
@@ -10,7 +10,7 @@ download has run for this candidate; root must first grant a finite START slot.
 ### Composed-source build status (23 October 2026)
 
 The statements above record the original offline candidate. In ROOT's later
-finite C2/C3 slots, composed source `8f262c3` built the three selected CPU
+finite C2/C3 slots, composed source `b6ea5b8` built the three selected CPU
 targets and passed the five exact headless CTest cases, with no skipped cases
 or rows. CUDA configuration accepted all ten native architectures, and the
 production `uct_tensorrt.cpp` and `uct_kernels.cu` objects compiled. The CUDA
@@ -23,11 +23,11 @@ The separate test-only repair renames that local allocation extent to
 `gpuBatchedCtcMatchesScalarActualShapesAndFailures`. Logic, assertions, all
 eight data rows and the Qt `private slots:` declaration are unchanged. This
 repair is source-only and unbuilt/unrun; the prior CPU passes belong to
-`8f262c3`, and repaired binaries require a fresh build and tracked gate under
+`b6ea5b8`, and repaired binaries require a fresh build and tracked gate under
 a new finite ROOT START. Original failed logs and frozen receipts are retained.
 No inference, model preparation, performance or release acceptance follows.
 
-ROOT's later C4 slot built repaired source `b002b67` and passed the selected
+ROOT's later C4 slot built repaired source `b39af08` and passed the selected
 CPU five-case gate (two fresh, three fingerprint-reused), fresh CUDA five-case
 gate and full synthetic `uct_paddle_cuda`, with no skipped rows or tests.
 Optional CPU PCH-OFF compilation also passed; these targets do not actually
@@ -102,7 +102,7 @@ and results remain pending until a serialized START slot.
 3. Freeze both source trees, all changed-file bytes, compilation flags,
    executable/CUDA-object hashes, Qt/CUDA/TRT DLL hashes, engine/model/config/
    dictionary hashes, actual current-driver/GPU identity, capacity/width and
-   actual backend status. Exact baseline is bb53ac8. If root's artifact task
+   actual backend status. Exact baseline is 62e6a78. If root's artifact task
    needs a diagnostic-only factory seam, apply and hash the identical seam in
    both arms and disclose that addition; never relabel the public FP32 factory
    as production BF16. No new engine prep occurs in a timing slot. Missing or
@@ -140,9 +140,9 @@ and results remain pending until a serialized START slot.
 
 ## Owner runtime-policy update and separate arm
 
-The exact helper commits remain `0c3433f` and `3eccb93`; their source review
+The exact helper commits remain `00e9bfe` and `fff1f29`; their source review
 does not cover the later [ordinary cache/runtime policy](uct_tensorrt_cache_policy.md).
-Keep that policy in its own commit and arm. The original bb53ac8-versus-helper
+Keep that policy in its own commit and arm. The original 62e6a78-versus-helper
 comparison can use the same existing 13050 plan paths and exact payload bytes
 on both sides. If a shared diagnostic/precision-policy seam is required for the
 actual production backend, record its identical diff on both sides. Never
@@ -157,7 +157,7 @@ driver as an automatic invalidation or rebuild request. This also revises the
 schema-1 BF16 policy through the precision lead's separate work; do not describe
 that approval policy as unchanged.
 
-The independent Opus report at docs-only commit `a6f041f` supports the batch
+An independent review supports the batch
 mapping and same-shape lifetime guard. It identifies host merge cost as a
 separate, potentially larger target. Its archived merge/precision numbers
 predate this exact candidate and do not establish a new gain. The merge lead

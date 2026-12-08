@@ -2,11 +2,11 @@
 
 This development candidate reduces repeated host work in
 `PaddleMergeRecognition`, including its use inside the GPU recognizer pipeline.
-Frozen implementation c3e3fea passed a scoped three-test CPU gate and matched
+Frozen implementation 66aa4cd passed a scoped three-test CPU gate and matched
 all-field replay on 2026-10-23.
 There is no measured worker, CPU fallback, GPU, visible-text or FPS gain.
 
-The base is `bb53ac884c24d15f0c77b2dc43cace0e8e650c24`. Its bounded two-slot
+The base is `62e6a783eb8bf416b5d8ed2e2bcefba9beb1033c`. Its bounded two-slot
 recognition look-ahead and cooperative resident integral remain intact. The
 production edits cover the merge function and area/intersection helpers only;
 later model admission/Resume code and dictionary loading are outside this change.
@@ -108,10 +108,7 @@ shipping/CPU/CUDA matrix remains required before integration.
 
 ## Historical evidence and limits
 
-The independent Opus docs-only review is commit
-`a6f041ff3d5cdbafc9d40b39d71c5b5c5461c740`, a private report under the owner's
-local-work-data root. Archived evidence hashes were verified
-read-only during implementation:
+Archived evidence hashes from an independent review were verified read-only during implementation:
 
 - `uct-throughput-opus-20261023/summary-tables.txt`:
   `809e361106ffeea72c04a586119d5c7f2439b9dc6ce1d4d4a1166082b78c2f3b`.
