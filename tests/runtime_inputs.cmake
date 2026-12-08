@@ -45,3 +45,16 @@ set_property(TEST uct_paddle_processing APPEND PROPERTY REQUIRED_FILES
     "${PROJECT_SOURCE_DIR}/src/common/uct_engine_cache.hpp"
     "${PROJECT_SOURCE_DIR}/scripts/uct/pins.json"
     "${PROJECT_SOURCE_DIR}/include/okuflow/common/uct_model_pins.hpp")
+
+# The public source tree ships without tests/data. Disable cases whose declared
+# fixture inputs are absent so CTest reports them as disabled, not as not run.
+get_property(okuflow_fixture_cases DIRECTORY PROPERTY TESTS)
+foreach(test IN LISTS okuflow_fixture_cases)
+    get_test_property(${test} REQUIRED_FILES okuflow_fixture_inputs)
+    foreach(input IN LISTS okuflow_fixture_inputs)
+        if(input MATCHES "/tests/data/" AND NOT EXISTS "${input}")
+            set_tests_properties(${test} PROPERTIES DISABLED TRUE)
+            break()
+        endif()
+    endforeach()
+endforeach()

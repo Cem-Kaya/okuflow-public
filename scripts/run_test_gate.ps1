@@ -221,7 +221,9 @@ function Get-CaseResult($Case) {
         if ($marked -and ($oneQtFailure -or $leaseRefusal)) { return 'Interrupted' }
         return 'Failed'
     }
-    if ($Case.SelectSingleNode('skipped')) { return 'Skipped' }
+    # CTest writes DISABLED cases (fixture inputs absent from this checkout)
+    # as status="disabled" without a <skipped> element.
+    if ($Case.SelectSingleNode('skipped') -or $Case.status -eq 'disabled') { return 'Skipped' }
     if ($Case.status -ne 'run') { return 'Failed' }
     if ([string]$Case.'system-out' -match '\[This part of the test output was removed since it exceeds the threshold of') { return 'Unfinished' }
     if ([string]$Case.'system-out' -match '(?m)^SKIP\s*:') { return 'PassedWithSkips' }
