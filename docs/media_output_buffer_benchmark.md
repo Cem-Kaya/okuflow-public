@@ -12,8 +12,7 @@ still uses one. Both throughput and latency informed that decision.
 RTX 4090, driver 617.42, CUDA 12.9.86, VS 2022, Qt 6.12.0, Release. Each cell is
 the median of four runs; latency columns are medians of each run's 95th percentile,
 not a pooled percentile. FPS counts the isolated GPU processing/drawing stage,
-not end-to-end player or monitor FPS. Raw measured rows are in
-[the CSV](benchmarks/media-output-buffers-2026-10-19.csv).
+not end-to-end player or monitor FPS.
 
 | Resolution / workload | Stage frames/s, 1 → 2 outputs | Throughput change | Frame p95 ms, 1 → 2 | Seek-target p95 ms, 1 → 2 | View-change p95 ms, 1 → 2 |
 | --- | ---: | ---: | ---: | ---: | ---: |

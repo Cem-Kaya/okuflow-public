@@ -31,9 +31,7 @@ snapshot exports. Explicit ribbon `0` remains a rectangle comparison control.
 
 Public BF16 preparation and its versioned new-only cache are documented in
 [uct_public_bf16.md](uct_public_bf16.md). The production corpus catalog is empty;
-the private validation factory does not activate public BF16. Actual worker
-measurements and model-quality limits are in
-[uct_worker_pilots_2026_10_23.md](uct_worker_pilots_2026_10_23.md).
+the private validation factory does not activate public BF16.
 
 OkuFlow was formerly named OpenZoom. Website: <https://okuflow.com>. Repository: <https://github.com/Cem-Kaya/oku_flow>.
 
@@ -1014,7 +1012,7 @@ manual reset requires removing both primary and backup.
   required for sustained audio recording, using the configured Microsoft raw LC
   AAC format's 1024-sample packets. Audio losses are counted separately
   from video frames. These policies do not bound internal MFT/driver allocations
-  or blocking finalization time. See [review 47](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/47-sequential-priority-fixes-2026-10-11.md).
+  or blocking finalization time.
 - When OkuFlow is launched with a Windows console attached, recording prints
   one route line per segment and one completion summary. The output names the
   processed and original MP4 paths and distinguishes direct-GPU input,

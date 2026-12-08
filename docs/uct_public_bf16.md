@@ -21,7 +21,7 @@ Recorded failed golden results remain intact. Old quality-failure memos are not
 consulted by the new runtime-recognizer namespace. No expected outputs were
 altered to manufacture a pass. Real API/CUDA/inference uncertainty still retires
 the backend, while confirmed healthy artifact/build refusals allow FP32 fallback.
-The [app runtime checkpoint](uct_bf16_app_runtime_2026_10_23.md) records fresh
+An app runtime checkpoint confirmed fresh
 builds, actual BF16 selection for all three pairs, warm cache reuse and independent
 FP32 fallback. Installer payload work remains pending; this is not published
 release or clean-machine acceptance.
@@ -430,12 +430,12 @@ It does not cover this follow-up. All prior grants expired; P0 is not granted.
 raw text preservation, failure records, latching, new-only storage and
 pending-input/model/staging/output quarantine cases. Storage fixtures are labelled
 non-model bytes, never fake passed receipts. All additions are **UNBUILT/UNRUN**.
-The R1/R2 independent source reviews and subsequent unretested repairs are recorded
-in [review dispositions](uct_public_bf16_review.md). Existing model-free BF16
-fixtures have no clock seam for the final-N8 deadline sequence; this narrow repair
-adds no mirrored helper/test. The actual deadline sequence and positive runtime
-path remain unverified pending a separate ROOT START. Native v2 create/pin,
-marker-last admission, junction refusal and directory sharing require execution.
+The R1/R2 independent source reviews were followed by unretested repairs.
+Existing model-free BF16 fixtures have no clock seam for the final-N8 deadline
+sequence; this narrow repair adds no mirrored helper/test. The actual deadline
+sequence and positive runtime path remain unverified pending a separate ROOT
+START. Native v2 create/pin, marker-last admission, junction refusal and
+directory sharing require execution.
 The existing eligibility and baseline-policy seams additionally cover accepted
 candidate preflight versus unavailable production and disabled candidate requests
 leaving ordinary baseline preparation enabled. They do not execute the preparation
@@ -447,9 +447,8 @@ non-model receipts contain no golden/pass field; positive lookup is not model
 acceptance. These new fixtures are likewise UNBUILT/UNRUN.
 Root reports an earlier combined CPU gate on the pre-repair `89f839b` public
 bytes: 5/6 passed, with the publication/lifetime slot throwing an undiagnosed C++
-exception before completion. The first log and root-owned pending native probe
-are recorded in [review dispositions](uct_public_bf16_review.md). That run does
-not cover these policy/cache repairs or establish native sharing/rename behavior.
+exception before completion. That run does not cover these policy/cache repairs
+or establish native sharing/rename behavior.
 Root's subsequent isolated native probe confirmed that the original attribute-only
 pin allowed outside DELETE and WRITE|DELETE opens, whereas list/attribute access
 with READ/WRITE sharing excluding DELETE refused them and allowed exact-staging
@@ -480,7 +479,7 @@ explicitly selected the different v2 protocol above. The one authorized nested
 v2 design review found creation/pin ownership, capacity reservation, shared
 production validation, snapshot/duplicate semantics, marker-close classification
 and enumeration/file-handoff obligations. The source addresses them; this is
-not final independent closure. See [full dispositions](uct_public_bf16_review.md).
+not final independent closure.
 V2 fixtures author marker-last/missing-marker/fresh-nonce recovery, exact file-pin
 exclusion and concurrent readability, overlapping unique generations/determinism,
 duplicate preservation, corrupt marker/plan/receipt/later sibling, recipe mismatch,

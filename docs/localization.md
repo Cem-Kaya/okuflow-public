@@ -49,8 +49,8 @@ sentence per phone link state for the camera placeholder. Each uses the
 companion's own localized app name and button labels (for example the Resume
 streaming and Allow labels) so the sentence matches the phone. Structural
 parity passed in all 24 catalogs. These 264 targets were written by the
-implementing agent without the per-entry small-agent review that agents.md
-requires; that review is still outstanding. Android strings are unchanged.
+implementing agent without the required per-entry small-agent review; that
+review is still outstanding. Android strings are unchanged.
 
 The development model setup flow adds seven Windows source keys (922 total).
 All 168 targets received per-entry read-only Luna review: 163 OK, five flagged
@@ -62,7 +62,6 @@ The unreleased live RAM recap adds five Windows source keys (884 total per
 catalog), including duration and decimal-MB estimates. All 120 targets received
 per-entry model review: initial48 plus72 settings entries, with the latter's
 21 unread Luna judgments replaced by a focused language-capable Sol review.
-See [the complete retained reconciliation](live_ram_recap_language_review.md).
 Qt 6.12 structural validation passed all24 catalogs after manifest regeneration;
 this does not establish native-speaker, rendered RTL, font or screen-reader
 acceptance. Android and website surfaces are unchanged by this feature.
@@ -235,7 +234,7 @@ surfaces. Failed Unicode/file-tool attempts were replaced; an additional review
 covered the Russian tables explicitly left unread. The coordinating developer
 applied 4,383 distinct locale/key corrections relative to the preceding app
 commit and website HEAD. Reviewers remained read-only and the cancelled Spark
-fixer was not used. See the [coverage, per-language counts and decisions](localization_review_2026-10-14.md).
+fixer was not used.
 
 Qt catalog validation, Android debug assembly/68 JVM tests/lint and the
 website's complete `npm run check` passed. The existing portable Node toolchain
@@ -375,8 +374,7 @@ never translated. Recognition languages come from the Windows OCR languages
 installed on the computer, independent of the UI language.
 
 The 2026-10-17 approval-receipt additions bring the current Windows source
-catalog to 807 keys. All 48 additions received small-agent review; see
-[the complete review record](localization_review_2026_10_17.md).
+catalog to 807 keys. All 48 additions received small-agent review.
 
 
 ## Video source selector (2026-10-19)

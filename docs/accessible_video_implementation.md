@@ -100,14 +100,12 @@ inputs received new recorded attempts. Earlier failures remain archived.
 | Shared-source equivalence | Passed with PCH enabled in the tracked matrix and disabled in the isolated native fixture configuration. |
 | Positioned UCT accessibility | 24 Qt rows at each of 100%, 150% and 200% scale passed in three offscreen CTest cases. These test Qt's accessibility interfaces and paint geometry, not the Windows UIA bridge or a real screen reader. |
 | Native synthetic media | Active-before-Finalize AVC/AAC and AV1/AAC decode, continued recording/rewind, sparse-video audio tail, actual EOF, Waiting/resumption pacing and 4K lease pressure passed. The twelve-frame 4K case peaked at 99,532,800 decoded bytes within the unchanged 100,663,296-byte quota. |
-| Localization | All 24 non-English catalogs compiled with 872 finished entries each. Small-agent review covered all 1,440 new/changed target entries; see the [review record](uct_recap_localization_review_2026_10_18.md). |
+| Localization | All 24 non-English catalogs compiled with 872 finished entries each. Small-agent review covered all 1,440 new/changed target entries. |
 
 The first final native integration run caught source-scoped undo skipping a view
 change across its own temporary camera restore. The repair binds the exception
 to the exact owned restore and unchanged selected-media identity/generation;
 synthetic native-selection cases and the actual-app fixture then passed.
-See the [review disposition](uct_recap_review_2026_10_18.md) for the other
-independently verified repairs.
 
 Native desktop/focus/layout tests, the Windows UIA bridge, Narrator/NVDA/Magnifier,
 mixed-monitor DPI, physical camera/phone and microphone quality, A/V sync,

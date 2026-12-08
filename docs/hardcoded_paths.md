@@ -190,7 +190,7 @@ with new-only `recognizer.plan`, `ready.json` and fixed `COMMITTED` marker bytes
 32-entry bound. No driver identity, v1 migration or overwriting is involved.
 Model and candidate corpus pins are in `uct_public_bf16.hpp` and its private
 runtime header. The production corpus catalog remains empty; see
-[public protocol](uct_public_bf16.md) and [pilot evidence](uct_worker_pilots_2026_10_23.md).
+[public protocol](uct_public_bf16.md).
 
 The offline schema-2 precision experiment contract in `uct_precision_artifacts.hpp`
 has no runtime selector or production approvals. It represents only medium
@@ -574,7 +574,7 @@ documented Qt 6.12.0 SDK; `-QtPrefix` overrides it.
   These are input estimates, not bounds on undocumented driver/MFT allocations.
 - Limits do not certify codec quality; low-latency encoding is a request.
   Synchronous COM/Finalize latency and decoded AAC playback gaps remain separate
-  issues. See [review 47](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/47-sequential-priority-fixes-2026-10-11.md).
+  issues.
 
 ## Lecture Camera Test Harness
 - `scripts/lecture_camera.ps1` uses `%LOCALAPPDATA%\OkuFlow\lecture-camera\`

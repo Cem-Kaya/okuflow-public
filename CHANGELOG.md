@@ -360,8 +360,8 @@
 - Integrate public BF16 model/golden preparation and a versioned new-only cache
   with ready-last reader admission, preserving native write/reparse exclusion
   without the failing directory rename. Production corpus approval remains empty.
-- Record measured whole-worker FP32 and private BF16/small-model pilots in
-  `docs/uct_worker_pilots_2026_10_23.md`, retaining model-output quality limits.
+- Record measured whole-worker FP32 and private BF16/small-model pilots,
+  retaining model-output quality limits.
 
 - Add an explicit private resident BF16 measurement path that verifies actual
   application-factory selection and the reviewed payload on every result. Extend
@@ -372,8 +372,7 @@
   `slots` macro. ROOT's C3 build of `8f262c3` exposed the compile failure;
   the test-only repair changes no assertions. Repaired `b002b67` passed the
   scoped model-free CPU/CUDA gates; controller exit 125 and unresolved owned
-  member attribution remain separately recorded in
-  `docs/uct_composed_validation_2026_10_23.md`. This is not full acceptance.
+  member attribution remain open. This is not full acceptance.
 
 - Retain the complete resident UCT context before asynchronous cleanup setup,
   including allocation and thread-start failures during quarantine or worker
@@ -439,7 +438,7 @@
   allocations and repeated geometry/overlap work. Frozen CPU replay and paired
   function timing passed a scoped three-test CPU gate and matched replay.
   Constructed/regrouped function microtime is measured; worker/GPU/FPS gains
-  remain unmeasured. See `docs/uct_merge_cpu_replay_2026_10_23.md`.
+  remain unmeasured.
 
 - Overlap dense UCT recognition groups with host metadata merging using bounded
   double-buffered metadata and per-group completion events. Private resident
@@ -1159,8 +1158,7 @@
   Qt entries and the remaining app/website text. Apply 4,383 distinct wording
   corrections, repair misleading privacy and transcription labels, and align
   instructions with visible controls. Preserve English source keys and the
-  existing published-release descriptions. See the per-language inventory in
-  `docs/localization_review_2026-10-14.md` for coverage and validation limits.
+  existing published-release descriptions.
 
 - Own adb servers started by OkuFlow as private Windows job children. App exit
   or crash stops only its exact child; an idle unresponsive owned server can
@@ -1482,8 +1480,7 @@
 - Add the OkuFlow Camera Android companion app scaffold under `android/`:
   a one-step-at-a-time onboarding screen (Developer mode, USB debugging,
   camera permission, plug in) with one-tap system-settings shortcuts, live
-  setting observers, English/Turkish/German strings and JVM tests. Plan 51
-  records its implementation and remaining hardware acceptance.
+  setting observers, English/Turkish/German strings and JVM tests.
 - Finish the companion's user-owned Android toolchain, checksum-pinned
   Gradle scaffold and off-Drive build/test/lint helper. Retain the camera
   permission Settings shortcut after restart, exclude setup history from
@@ -1524,7 +1521,6 @@
   placeholders, and avoid recovery probes for completed photo pairs.
 - Preserve text edge softness through hysteresis, enforce opaque SuperRes/scene
   pixels while retaining annotation alpha, and compose text masks in place.
-  Follow-up evidence and verification limits are recorded in review 46.
 - Skip discarded bilateral/smart-sharpen work in automatic Text Clarity when
   the following paper/board composite replaces every RGB pixel. Mixed scenes
   keep sharpening; measured speed gains remain unverified.
@@ -1547,10 +1543,9 @@
   opaque pending credential-deletion ids until deletion/settings cleanup succeeds.
   Preserve answer selection/scroll, bound Draw rails and Simple captions,
   accept transcription deltas during Stop, and retain unavailable saved voices.
-- Add regressions and a decoded mixed-route recording fixture. Audit 45 records
-  actual validation and the remaining native/hardware checks; no measured speed
-  improvement is claimed. Encoder-resource pooling and NIS coefficient
-  initialization remain deferred.
+- Add regressions and a decoded mixed-route recording fixture. Native/hardware
+  checks remain pending; no measured speed improvement is claimed.
+  Encoder-resource pooling and NIS coefficient initialization remain deferred.
 - Restore startup settings from a stable snapshot so early control handlers
   cannot replace the saved Advanced view, panel width, framing, or image
   processing settings with partially initialized defaults.
@@ -2500,8 +2495,7 @@
   full resync (queue drain + fence re-seed) with one status message instead of
   per-frame spam. The Unreleased presenter-owned timeline replaces this
   sequencer and the fence re-seed path. An S4 audit of capture-thread vs
-  UI-thread state found no unguarded shared access (findings recorded in
-  improvement_ideas/01).
+  UI-thread state found no unguarded shared access.
 - NVIDIA Super Resolution now snaps to the full set of supported scale factors
   (4/3, 1.5, 2, 3, 4), choosing the largest factor at or below the current
   zoom whose source crop maps exactly onto the viewport; the remaining zoom is

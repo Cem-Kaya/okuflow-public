@@ -497,8 +497,7 @@ phone after its endpoint returned. Android records the deliberate force-stop,
 with no new crash/ANR observed. The shared adb server and user settings were
 preserved. This verifies app/endpoint recovery, not physical cable removal.
 Physical unplug, sustained thermal behavior and older-phone acceptance remain
-open. See [the detailed Windows evidence](../docs/windows_crash_validation_2026-10-13.md)
-for exact sessions, counters, build hash and limitations.
+open.
 
 At 18:16 the owner reported a physical unplug/replug. The USB transport changed
 from ID 1 to ID 2 while `com.okuflow` retained PID 16398 and recorded no new

@@ -33,7 +33,7 @@ gate and full synthetic `uct_paddle_cuda`, with no skipped rows or tests.
 Optional CPU PCH-OFF compilation also passed; these targets do not actually
 enable PCH. The child exited 0, but the controller retained exit 125 because
 two unidentified owned Job members remained; exact cleanup and runner-lock
-release were verified. See the [scoped validation and archived first failures](uct_composed_validation_2026_10_23.md).
+release were verified.
 This updates the historical unrun statements below, without a performance,
 inference, full-matrix or release claim.
 

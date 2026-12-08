@@ -652,4 +652,7 @@ test-only. Generation, exact bytes and its silent use are recorded in
 `docs/video_audio_preroll_repair.md`; no generation tool or codec library is
 bundled with the application.
 
+The `tests/data` fixtures named in this file are not included in the public
+source. When they are absent, CTest disables the cases that need them.
+
 The Windows release SBOM explicitly lists MicroTeX, tinyxml2 and the embedded unmodified font collection with their static-link/containment relationships. Exact staged Math notices are compared against tracked sources before metadata is generated; Knuth/dsrom terms are retained as extracted SPDX license records.

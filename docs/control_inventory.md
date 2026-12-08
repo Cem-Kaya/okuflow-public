@@ -1,7 +1,7 @@
 # Expanded native control inventory
 
-The implementation inventory is [app_control_inventory.json](../tests/data/app_control_inventory.json).
-It records **98 adjustable values**, **13 protected entries** (including the
+The implementation inventory records **98 adjustable values**,
+**13 protected entries** (including the
 four-field external lease bundle and an internal credential locator), and **46
 action/workflow identities** found in the current Windows production source.
 The original 19 MCP tools and their private SDK proof cover a subset. This

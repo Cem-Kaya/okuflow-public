@@ -620,8 +620,7 @@ reading mode, persistence of the opt-in, and translations of the new strings
 (see [Localization](localization.md#ultra-clear-text-strings-pending-review)).
 Cross-decimation rounding/centroid precision also remains follow-up: measured
 synthetic production pairings stayed above the match threshold but showed up to
-3.35 source pixels of residual offset (under one probe pixel). See the
-[independent review evidence](engineering_audit_closure_2026_10_17.md#independent-uct-review-and-regression-repairs).
+3.35 source pixels of residual offset (under one probe pixel).
 
 ## Follow-up verification
 

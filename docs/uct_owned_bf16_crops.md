@@ -124,11 +124,11 @@ All eight payloads total 86,256 bytes. Useful widths in source order are
 
 The implementation agent inspected the actual contact sheet using `view_image`
 without a desktop. This is not the parent visual review or runtime acceptance.
-The [independent review record](uct_owned_bf16_crops_review.md) covers every crop,
+An independent review covered every crop,
 all 25 model-identity fields, provenance and all hashes, with 8/8 entries OK.
 Its documentation-location finding was resolved by distinguishing first-render
-work-data from later unchanged repository copies. The original review is retained
-alongside the process records. Parent visual/runtime acceptance is still pending.
+work-data from later unchanged repository copies. Parent visual/runtime
+acceptance is still pending.
 
 ## License facts and approval boundary
 

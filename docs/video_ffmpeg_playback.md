@@ -239,7 +239,6 @@ Exact changed files:
 
 ```text
 CHANGELOG.md
-agents.md
 cmake/CMakeLists.txt
 cmake/FfmpegPlayback.cmake
 docs/README.md
@@ -258,7 +257,6 @@ src/common/video_ffmpeg_reader.cpp
 src/common/video_ffmpeg_reader.hpp
 src/common/video_playback.cpp
 tests/README.md
-tests/data/embedded-pool-4k.mp4
 tests/video_playback.cmake
 tests/video_playback_tests.cpp
 ```

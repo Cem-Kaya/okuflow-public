@@ -252,8 +252,7 @@ executables and compiled catalogs. Evidence is under the parent's approved
 These synthetic/offscreen checks do not establish native GUI focus/layout,
 screen-reader, physical camera quality, five-minute real-camera soak, hardware
 RAM encoder/decoder behavior, installer or release acceptance. Desktop acceptance remains
-parent-owned. New source keys have a separate complete model
-review record in [localization review](live_ram_recap_language_review.md).
+parent-owned. New source keys received a separate complete model review.
 
 ## Sequence-zero repair validation (2026-10-22)
 

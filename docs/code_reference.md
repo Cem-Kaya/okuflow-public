@@ -369,9 +369,8 @@ It preserves decoder/protocol errors and owner-exit/deadline refusals.
   so historical failed word tests do not block the app.
 - The private fixture can select this production mechanism using
   `OKUFLOW_UCT_RUNTIME_BF16_PREFERENCE=1`; this is independent of its record-only
-  FP32 control and historical strict-golden modes. The
-  [app runtime checkpoint](uct_bf16_app_runtime_2026_10_23.md) records actual
-  both-role selections, warm loads and independent FP32 fallback.
+  FP32 control and historical strict-golden modes. An app runtime checkpoint
+  exercised actual both-role selections, warm loads and independent FP32 fallback.
   No automatic live/Freeze tier changes are implemented.
 
 ## App-relative OCR runtime discovery
@@ -537,8 +536,7 @@ historical final outputs are labelled regrouped workloads. Frozen c3e3fea passed
 the scoped CPU replay/Paddle/shared-source gate and 1,816 all-field paired visits.
 Function microtime is measured on constructed/regrouped sequences; whole-worker,
 GPU/BF16 throughput, CPU fallback speed and FPS remain unmeasured. See
-[method and evidence limits](uct_merge_optimization.md) and the
-[2026-10-23 CPU replay report](uct_merge_cpu_replay_2026_10_23.md).
+[method and evidence limits](uct_merge_optimization.md).
 
 ## Source-supported text perspective
 
@@ -1302,8 +1300,7 @@ below. See [UCT architecture](ultra_clear_text.md) for transfer boundaries.
   fixture logic, assertions and data rows. ROOT subsequently built repaired
   `b002b67` and passed the selected model-free CPU/CUDA gates, including all
   eight CTC rows. The controller retained exit 125 for two unidentified owned
-  Job members despite child exit 0 and verified cleanup; see the
-  [scoped validation receipt and limits](uct_composed_validation_2026_10_23.md).
+  Job members despite child exit 0 and verified cleanup.
 - `gpu::ValidationIntegral` retains two launches: the private
   `validation::integralRows` uses one 256-thread block per row with integer warp
   prefix scans, eight shared warp offsets and a tile carry; `integralColumns`
@@ -1572,9 +1569,7 @@ retain their 25 inline language maps. The corrected viewer labels distinguish
 video recordings from audio, and bridge guidance matches the visible Transcribe
 action. `launcher::kText` retains 25 rows of 14 preflight messages; corrections
 change wording and agreement without changing runtime-preflight behavior.
-The [review record](localization_review_2026-10-14.md) documents source inventories,
-correction counts and validation. No translation keys or runtime dependencies
-were added.
+No translation keys or runtime dependencies were added.
 
 ## Android CLI publishing
 
@@ -2347,8 +2342,6 @@ so metadata generation cannot silently accept an incomplete copy.
   black/white, surface zoom and blend kernels had no active launcher.
 - `OKUFLOW_AGENT_EXCLUDE_GUI=1` selects explicitly partial desktop-free
   validation in `scripts/agent_build.bat`; the default still runs every test.
-  See [review 49](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/49-unused-code-census-2026-10-11.md)
-  for the measured baseline, removal set and validation limits.
 
 ## Audit-50 alternating repairs
 
@@ -2369,8 +2362,6 @@ so metadata generation cannot silently accept an incomplete copy.
   Qt's offscreen platform. A bounded redispatch fence reproduces the previous
   feedback loop without exhausting the stack. This test is desktop-free;
   native focus/layout validation remains in the separate GUI group.
-- Author/reviewer evidence and remaining priorities are recorded in
-  [review 50](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/50-alternating-opus-repairs-2026-10-11.md).
 
 ## Audit-47 sequential repair contracts
 
@@ -2461,8 +2452,6 @@ so metadata generation cannot silently accept an incomplete copy.
   scenes in place return before pixel loads. Replacement consumes only the mask,
   and the existing mode-0 blend API remains.
 
-Actual validation/limits: [review 46](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/46-additional-opus-review-2026-10-11.md).
-
 ## Audit-45 implementation contracts
 
 - `PersistentSettings::cameraSymbolicLink` serializes physical selection;
@@ -2538,8 +2527,7 @@ Actual validation/limits: [review 46](https://github.com/Cem-Kaya/oku_flow/blob/
   areas.
   `AiSettingsDialog::result` retains saved voice fields without a discovered voice.
 
-Validation results and remaining native/hardware acceptance limits are recorded
-in [audit 45](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/45-codebase-audit-2026-10-11.md). Encoder-resource
+Native/hardware acceptance remains pending. Encoder-resource
 pooling and per-device NIS coefficient initialization remain deferred; these
 source changes make no measured throughput or latency claim.
 
@@ -5051,7 +5039,7 @@ Namespace `okuflow`
 
 This separate Kotlin/Compose project sends encoded camera frames over USB.
 Native Windows consumes AVC and optional HEVC through the phone source below. See
-`android/README.md`, `android/PROTOCOL.md` and plan 51.
+`android/README.md` and `android/PROTOCOL.md`.
 The `connect_usb_hint` resource explains that the companion requires OkuFlow
 for Windows on the PC, directs users to okuflow.com, and asks them to open the
 desktop app and use a data-capable USB cable. All 25 catalogs and the EN/TR/DE
@@ -5690,9 +5678,7 @@ The HTTP fixture uses the HTTP adapter's unprefixed `view_zoom_set` name and no
 API credential (its storage deliberately refuses credential writes). Earlier
 fixture failures and their effect on later saved-state assertions are retained.
 The native UCT row also compares receipt sources with both checkbox captions.
-The [Assistant runtime checkpoint](assistant_control_runtime_2026_10_24.md)
-records the final scoped gate, independent SDK clients, actual app build and
-remaining manual/installer acceptance.
+Manual and installer acceptance remain pending.
 `CodexAgentClient` is a separate, restricted JSONL child. `Configure` retires its
 own process/session when provider identity changes; `TestCapability` explicitly
 runs bounded offline preflight and a tiny no-frame dynamic-tool round trip.
@@ -6402,8 +6388,7 @@ unknown and context replacement; the old coverage fixture's drop-all-human-
 receipts expectation was reconciled while preserving its no-cross-context assertion.
 
 Two new receipt strings have complete read-only Luna review of all 48 changed
-entries, separate from native-speaker and rendered accessibility acceptance; see
-`localization_review_2026_10_17.md`.
+entries, separate from native-speaker and rendered accessibility acceptance.
 
 
 ### Displayed-frame annotation leases (2026-10-17)
@@ -7376,7 +7361,6 @@ completions cannot reset the marker of a newer submission.
 wiring with synthetic `SceneDeviceImage` hold records. It drains warm-up jobs
 and checks the blocked image's checksum before testing three rejection paths,
 then requires additional held text and no further OCR for that acquisition.
-See [the independent review](uct_opus_review_2026_10_20.md) for evidence and limits.
 
 ### Compact transport and detail OCR (2026-10-20)
 
@@ -7572,7 +7556,6 @@ padding fraction and separate host-wait intervals only when profiling is enabled
 explicit versioned little-endian encoding, excluding C++ padding and image bytes.
 This diagnostic-only fingerprint can establish equal detector crop work across
 recognizer/batch comparisons; it does not hash pixels on the runtime path.
-See [performance stages](uct_performance_roadmap_2026_10_20.md).
 
 `uct_character_test::Run` is an unregistered finite CPU/resident diagnostic for
 the existing matcher, covering changed/unchanged tokens at three sizes and three
@@ -8319,11 +8302,9 @@ verify `verified-experimental-bf16` plus actual payload receipts. Tiny uses its 
 6,906-class dictionary; medium/small use 18,710 classes.
 Verified precision-plan `Network` loading also requires actual DEVICE LINEAR
 FLOAT tensors before binding the existing CUDA buffers.
-The `0d0b932` diagnostic seam was exercised by the small/tiny BF16 worker pilot;
-actual payload/backend receipts and within-model exact outputs are retained in
-`docs/uct_worker_pilots_2026_10_23.md`, alongside the 550-word book reference and
-acceptance limits. This supplies no production/model approval or live/Freeze
-switching policy.
+The `0d0b932` diagnostic seam was exercised by the small/tiny BF16 worker pilot,
+which produced actual payload/backend receipts and within-model exact outputs.
+This supplies no production/model approval or live/Freeze switching policy.
 
 `public_bf16::ModelSpec`, `Model`, `ModelVersion`, `GraphRelativePath` and
 `CorpusVersion` bind each selected tiny/small/medium recognition graph, decoded

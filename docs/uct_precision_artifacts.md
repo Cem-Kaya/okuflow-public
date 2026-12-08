@@ -157,8 +157,7 @@ The existing mixed-FP16 medium detector graph hashes to
 `24e3f6f4f003da711fe466429dbf93037da4b7c521e729f32262629c64ff771f`;
 FLOAT I/O and FLOAT ConvTranspose/Sigmoid tail are retained. The old detector
 plan hash is `2caeb2117dd8d80355f06a5cd18b12e00e78cd9999ce0e3be67d3599b717ece5`.
-The new Opus report (`a6f041ff3d5cdbafc9d40b39d71c5b5c5461c740`, private
-`uct-review-implementation-20261023/opus/uct_gpu_independent_opus_review_2026_10_23.md`)
+The new private Opus report (`a6f041ff3d5cdbafc9d40b39d71c5b5c5461c740`)
 re-derived negative archived evidence: this graph's engine had 735 layers versus
 278 FP32, with detector stage 26.0–29.7 ms versus 16.2–19.1 ms (n=3 medians per
 scene, contended shared desktop). These are archived measurements, not this

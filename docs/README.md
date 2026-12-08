@@ -13,9 +13,6 @@ ink, geometry-only GPU export, source/presentation ownership and semantic limits
 picture/PDF viewing, native embedded-text accessibility, Qt dependencies and
 explicit source priority while preserving selected-phone recovery.
 
-[Player and quick-mode UI cleanup](ui_cleanup_2026_10_25.md) records the volume
-popover, collapsed UCT details, four featured modes and review/validation limits.
-
 [Curved-line ribbon and current-ink experiments](uct_ribbon_and_current_ink.md)
 records automatic curved processing in every OCR mode, original-pixel geometry/proof
 composition, CPU-only ink diagnostics, measured BF16 overhead and actual OCR
@@ -30,10 +27,6 @@ saved camera settings and physical-device acceptance limits.
 payload, new-only staging, retained licenses, sealed inventory and release SBOM.
 Byte validation is separate from native runtime and disposable-VM acceptance.
 
-[UCT worker pilots](uct_worker_pilots_2026_10_23.md) records measured exact
-merge/batching and separate BF16/small-model results and quality limits.
-[BF16 app startup](uct_bf16_app_runtime_2026_10_23.md) records both-role BF16,
-same-tier FP32 fallback and real warm-cache checks without accuracy gates.
 [Public BF16](uct_public_bf16.md) retains the separate historical golden/v2
 diagnostic; its empty corpus catalog does not control app precision.
 
@@ -47,9 +40,8 @@ integration seam and serialized finite benchmark/quality slots. No new artifact
 or performance acceptance is implied.
 
 [UCT host merge candidate](uct_merge_optimization.md) records allocation removal,
-bounded call-local geometry reuse and frozen CPU replay. The
-[2026-10-23 replay report](uct_merge_cpu_replay_2026_10_23.md) records scoped
-correctness and descriptive function microtime; worker/GPU/FPS gains remain unmeasured.
+bounded call-local geometry reuse and frozen CPU replay. Worker/GPU/FPS gains
+remain unmeasured.
 
 [Source-supported perspective text](uct_surface_perspective.md) explains bounded
 four-corner recovery, source refusals and projected glyph geometry.
@@ -100,11 +92,6 @@ file-path filtering, column/type-size separation, crop-fragment suppression,
 stable validated geometry, regional detector-omission continuity and actual
 painted-glyph evidence.
 
-[OCR engine research](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/55-uct-ocr-engine-research-2026-10-21.md)
-compares local alternatives, oriented geometry and visible-region recognition.
-It records external benchmark limits and a proposed evaluation protocol;
-it does not select a new runtime or establish quality on the owner's videos.
-
 [Paused UCT continuity](uct_paused_continuity_repair.md) records the reproduced
 partial-refinement and late-neighbour defects, exact-source retention and the
 private resident recognition/admission diagnostic.
@@ -123,10 +110,6 @@ It never skips full OCR or reuses text as evidence.
 owner-approved 10-pixel geometry tolerance, exact text/disposition checks, the
 affected microphone icon, and the development GPU default change.
 
-[UCT performance roadmap implementation](uct_performance_roadmap_2026_10_20.md)
-tracks the revised performance-first stages, resident measurement boundaries and
-quality prerequisites before regional reuse.
-
 [Character verification](uct_character_verification.md) records the finite
 CPU/resident change-sensitivity diagnostic and its blocked OCR-reuse gate.
 
@@ -137,10 +120,8 @@ model/batch comparison and exact measurement boundaries.
 allocation ceilings and the finite latency/quality comparison.
 [Contiguous helper batching](uct_helper_batching.md) documents the exact
 rectification/CTC/metadata candidate, slot-lifetime fixtures and frozen paired
-whole-worker benchmark plan. The [23 October composed validation](uct_composed_validation_2026_10_23.md)
-records scoped CPU/CUDA passes, preserved first failures and controller exit
-125 with unresolved owned-member attribution. Whole-worker performance and
-full acceptance remain pending.
+whole-worker benchmark plan. Whole-worker performance and full acceptance
+remain pending.
 [Ordinary TensorRT cache policy](uct_tensorrt_cache_policy.md) covers stable
 driver-independent FP32 keys, historical read-only lookup and the minimum
 runtime check, separately from exact batching and binary compatibility.
@@ -168,25 +149,11 @@ describe the development implementation and its separate acceptance boundaries.
 private CUDA/presentation ownership, exact image actions and CPU fallback.
 
 [Positioned UCT screen text](uct_screen_text_accessibility.md) describes the
-passive Windows accessibility model. [Video/UCT language review](uct_recap_localization_review_2026_10_18.md)
-records complete small-agent review of the new UI copy.
-[Review dispositions](uct_recap_review_2026_10_18.md) separate confirmed repairs
-from adapter limitations and native acceptance still required.
+passive Windows accessibility model.
 
 [Ultra Clear Text](ultra_clear_text.md#paddleocr-development-backend-2026-10-18)
 documents optional local PaddleOCR/TensorRT, CPU/Windows fallback, independent
 pre-zoom analysis, preparation, transfer boundaries and acceptance limits.
-[Temporal pause status review](uct_temporal_status_language_review_2026_10_19.md)
-records full small-agent review of the new 24-language Extra Stable message.
-[Opus implementation follow-up](uct_opus_review_2026_10_20.md) records the held-
-acquisition retry repair, registration experiment and remaining coverage limits.
-[Implementation review repairs](uct_paddle_review_2026_10_18.md) distinguish
-verified fallback/ownership regressions from remaining camera/release acceptance.
-[Pan continuity and source-style review](uct_pan_style_review_2026_10_18.md)
-records the busy-slot, bounded refresh, ink-fit and stable-color repairs.
-
-[Argon report verification](argon_review_verification_2026_10_17.md) records
-every finding's disposition, confirmed repairs and intentional state/tool contracts.
 
 Website: <https://okuflow.com>
 
@@ -200,10 +167,6 @@ describes remote CPU/GUI validation, selectable diagnostics and evidence artifac
 [One-time CUDA toolchain comparison](cuda_toolchain_comparison.md) records
 CUDA 12.9/13.4 kernel measurements, the two tested MSVC compilers, Pascal
 build coverage and the separate physical GTX 1070 acceptance requirement.
-
-[Translation review continuation](localization_review_2026-10-14.md) records
-the complete assigned Luna catalog scopes, failed-attempt recovery, per-language
-correction counts, rejected proposals and local validation limits.
 
 [Android CLI publishing](android_cli_publishing.md) explains owner-controlled
 Play API setup, private DPAPI credentials and validated testing-track releases.
@@ -362,15 +325,14 @@ loads have a separate generation canceled by newer loads/turns. Credential
 deletions persist opaque pending ids before removal and retain them on failure.
 Streamed answers preserve selection/scroll; short Draw rails scroll.
 
-See [audit 45](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/45-codebase-audit-2026-10-11.md) for actual
-validation results and native/hardware checks still pending. Source work
-reduction does not establish an application speed improvement; encoder resource
-pooling and NIS coefficient initialization remain deferred.
+Native/hardware checks are still pending. Source work reduction does not
+establish an application speed improvement; encoder resource pooling and NIS
+coefficient initialization remain deferred.
 
 
 ### Additional quality/performance review
 
-[Review 46](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/46-additional-opus-review-2026-10-11.md) records
+This review covered
 completed Opus capture, UI, and resumed GPU reports with root validation.
 Follow-ups retain camera preference during fallback, disable driver enhancement
 in conversion, catch up saturated capture bursts, and add paired video admission
@@ -382,7 +344,7 @@ fidelity remain unverified; native desktop checks remain deferred by the owner.
 Codec low latency may affect quality; internal AAC/driver allocations and
 blocking finalization remain separate limits.
 
-[Review 47](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/47-sequential-priority-fixes-2026-10-11.md) adds
+A follow-up adds
 separate bounded AAC input accounting in PCM frames, including stale/padded
 packet progress, and audio-only loss counters. H.264/AV1 codec fixtures decode
 the complete audio track. The original strict playback-gap failure was later
@@ -393,14 +355,7 @@ measurements and the separate real-microphone acceptance limits. Admission does
 not depend on timestamp-derived AAC packet credit. Opus hit Claude's rate limit
 before its final review.
 
-[Review 48](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/48-gemini-independent-review-2026-10-11.md)
-records independent source/probe verdicts for all four returned Gemini reports
-and their 20 main findings. Confirmed CPU allocations and failure-lifecycle
-follow-ups are separated from known candidates, unreachable GPU scenarios,
-false error contracts and unsupported speed estimates. No application change
-or new native desktop validation is claimed by that audit.
-
-[Review 49](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/49-unused-code-census-2026-10-11.md) measures
+A census measures
 unused-code candidates in current first-party C++/CUDA, separating test-only
 APIs and optional configurations. Exact linker/CUDA binary evidence distinguishes
 functions already discarded from retained kernel code and the live obsolete
@@ -408,8 +363,7 @@ recording map check. Its implementation follow-up removes the verified unused
 APIs, helper kernels and pairing state, while preserving test-only APIs and
 documenting the partial desktop-free build/test gate.
 
-[Review 50](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/50-alternating-opus-repairs-2026-10-11.md)
-tracks alternating root/Opus implementation and independent review. The first
+Alternating root/Opus implementation and independent review followed. The first
 round fixes camera-navigation recursion and Draw keyboard ownership with Opus
 acceptance for its original 91-check headless scope. An empty-editor focus
 follow-up brings the suite to 94 checks. Bounded 16 MiB settings reads/saves,
@@ -817,9 +771,6 @@ documented in [recording attempts and timeline validation](recording_attempts_an
 offscreen chat CPU tails, synthetic deadline-helper waits, actual Maxine host
 call profiling and the still-unmeasured native pan/queue/stale-frame seams.
 
-
-[Engineering audit closure, 2026-10-17](engineering_audit_closure_2026_10_17.md)
-maps all 36 supplied findings to fixes, measurements and remaining acceptance.
 
 [Asynchronous Maxine producer](maxine_async_producer_design.md) records its
 private stream/slot ownership, exact-current-frame publication, immediate

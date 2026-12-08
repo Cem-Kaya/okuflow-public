@@ -1,5 +1,9 @@
 # OkuFlow Tests
 
+The `tests/data` fixtures are not included in the public source. When they are
+absent, CTest disables the cases that declare them as required files; the
+provenance and regeneration commands below still describe each fixture.
+
 Native visual checkpoints settle layout/composition regardless of
 `OKUFLOW_UI_TEST_SCREENSHOTS`. Keep hit-test assertions identical with image
 output on or off; enabling diagnostic captures must not change their readiness.
@@ -76,8 +80,6 @@ contracts plus real native new-only v2 file publication, read pins, incomplete
 generations, bounds and corruption. Labelled opaque storage fixtures do not
 approve a model. No model/GPU inference occurs in this contract. Keep the
 production corpus catalog empty until separate runtime attestation and activation.
-Worker/model pilot results and their narrower scope are in
-`docs/uct_worker_pilots_2026_10_23.md`.
 
 `retained_cleanup_contract` is a standalone model-free lifetime/fault fixture
 for the resident UCT terminal cleanup handoff. Its 35 cases retain exact fake
@@ -1413,8 +1415,7 @@ Invalid PCM layout, duration, timestamp arithmetic, and oversized buffers are
 rejected before submission. The opt-in `OKUFLOW_TEST_AAC_GAP_DIAGNOSTIC=1`
 branch retains a strict reproducer for the still-open playback-gap defect;
 it is expected to fail on the tested machine and is not part of the ordinary
-codec gate. See [review 47](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/47-sequential-priority-fixes-2026-10-11.md)
-for results, exact scope, and the diagnostic command.
+codec gate.
 
 Audit-46 adds deterministic encoder-statistics/admission and exact capture-loss
 accounting, including exact 64 MiB startup boundaries, payload-overflow rejection
@@ -1426,12 +1427,9 @@ hysteresis/jitter, exact composite alias parity, and automatic document
 sharpening skip/chain parity with mixed-scene preservation. Coalescer, translation and
 presenter-readback additions remain in GUI targets for serial desktop execution.
 Generated codec fixtures use bounded test-only admission retries; production
-does not wait for credit. See [review 46](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/46-additional-opus-review-2026-10-11.md)
-for actual results and limitations.
+does not wait for credit.
 
-Audit-45 regressions extend the tracked release/CPU/CUDA matrix. See
-[the implementation checkpoint](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/45-codebase-audit-2026-10-11.md)
-for actual passes, native focus failures, and deferred checks. A non-GUI subset
+Audit-45 regressions extend the tracked release/CPU/CUDA matrix. A non-GUI subset
 does not replace the full release gate; decoded codec fixtures remain separate
 from camera/optics validation.
 

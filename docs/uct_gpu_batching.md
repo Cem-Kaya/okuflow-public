@@ -80,8 +80,7 @@ scheduler metadata work, while the stage intervals exclude source upload.
 Reported free-memory deltas are approximate, not peak or exclusively owned VRAM.
 The profiler also reports useful crop-width bins, padding fraction and existing
 detector-count/group host wait intervals. These add no readback or new wait and
-are attribution data, not a speedup claim. See the
-[revised performance stages](uct_performance_roadmap_2026_10_20.md).
+are attribution data, not a speedup claim.
 These measurements do not establish native presentation, first validated glyph,
 camera latency or a 16-ms complete OCR budget.
 

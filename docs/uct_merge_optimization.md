@@ -3,9 +3,7 @@
 This development candidate reduces repeated host work in
 `PaddleMergeRecognition`, including its use inside the GPU recognizer pipeline.
 Frozen implementation c3e3fea passed a scoped three-test CPU gate and matched
-all-field replay on 2026-10-23. Constructed/regrouped function microtime results
-and scope/contamination limits are in the
-[CPU replay report](uct_merge_cpu_replay_2026_10_23.md).
+all-field replay on 2026-10-23.
 There is no measured worker, CPU fallback, GPU, visible-text or FPS gain.
 
 The base is `bb53ac884c24d15f0c77b2dc43cace0e8e650c24`. Its bounded two-slot
@@ -111,9 +109,8 @@ shipping/CPU/CUDA matrix remains required before integration.
 ## Historical evidence and limits
 
 The independent Opus docs-only review is commit
-`a6f041ff3d5cdbafc9d40b39d71c5b5c5461c740`, private report
-`uct-review-implementation-20261023/opus/uct_gpu_independent_opus_review_2026_10_23.md`
-under the owner's local-work-data root. Archived evidence hashes were verified
+`a6f041ff3d5cdbafc9d40b39d71c5b5c5461c740`, a private report under the owner's
+local-work-data root. Archived evidence hashes were verified
 read-only during implementation:
 
 - `uct-throughput-opus-20261023/summary-tables.txt`:

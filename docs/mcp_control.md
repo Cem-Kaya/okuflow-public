@@ -215,8 +215,8 @@ On 2026-10-24, V1 with deployed identity passed seven scoped headless contracts,
 17 independent-client synthetic SDK scenarios and nine actual AppControlTarget
 offscreen SDK scenarios. Work and cleanup exited zero. The complete inventory
 check first caught an obsolete zoom minimum; that input was corrected without
-relaxing its assertions. See [the release preparation receipt](release_validation_2026_10_24.md)
-for preserved failures and the remaining native/provider/installer acceptance.
+relaxing its assertions. Native, provider and installer acceptance remain
+pending.
 
 The independent SDK fixture now exercises all 19 tools in 14 scenario groups
 through actual stdio, IPC and service enforcement. Its persistent finite

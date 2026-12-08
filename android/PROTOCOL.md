@@ -2,7 +2,7 @@
 
 Implemented in `link/WireProtocol.kt`, `link/UsbSocketServer.kt`,
 `scripts/android_camera_probe.py` and `src/capture/phone_camera.cpp`.
-This document describes the current wire contract. Plan 51 describes later work.
+This document describes the current wire contract.
 
 ## Transport and lifecycle
 

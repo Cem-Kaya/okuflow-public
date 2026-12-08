@@ -2,10 +2,8 @@
 
 This describes the Assistant implementation included in Windows 0.3.1.
 The [runtime contract](mcp_control.md) and [control inventory](control_inventory.md)
-describe current authority. [Original Plan 52](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/52-agentic-app-control-api.md)
-and [the chat-first concept](https://github.com/Cem-Kaya/oku_flow/blob/3f7481af45639db4731395f7adb9175b4038a7a5/improvement_ideas/design_assets/52-chat-first-concept.png)
-remain historical design references.
-All controls are native Qt widgets; the concept is never painted as the UI.
+describe current authority.
+All controls are native Qt widgets; no design concept image is painted as the UI.
 
 Advanced retains Image / Assistant / Settings. Assistant is one chat view with
 a compact connection, New, History and settings header, a large transcript and
@@ -106,9 +104,8 @@ numbers. Normal status is polite, high-frequency status coalesced.
 
 ## Wording and validation
 
-The active manifests contain 39 retained control keys and 32 new chat keys:
-`tests/data/agent_control_ui_strings.json` and
-`tests/data/agent_chat_ui_strings.json`. All768 new target entries (32×24)
+The active wording manifests contain 39 retained control keys and 32 new chat
+keys. All768 new target entries (32×24)
 have independent read-only Luna verdicts;73 vetted replacements were applied.
 Five obsolete tab/approval keys were removed. Retained control wording already
 received complete review in the initial iteration. No entries remain unread.

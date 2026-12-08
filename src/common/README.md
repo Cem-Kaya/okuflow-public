@@ -94,8 +94,8 @@ non-square dimensions, alpha, negative turns and no-op turns. Peak capacities
 remain retained; this does not establish an application FPS improvement.
 
 The dedicated agent profile is isolated from the ordinary Codex client. Its
-offline version/feature gate produces no live provider traffic. See plan 52;
-agent controls and MCP remain under development, not public release capability.
+offline version/feature gate produces no live provider traffic. Agent controls
+and MCP remain under development, not public release capability.
 Profile-driven periodic analysis changes preserve user-requested reply ownership
 through `SetPeriodicAnalysisEnabled`, while explicit Stop stays unconditional.
 
