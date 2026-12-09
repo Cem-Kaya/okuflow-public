@@ -31,9 +31,6 @@ if "%OKUFLOW_AGENT_EXCLUDE_GUI%"=="1" (
     set "TEST_FILTER=-ExcludeGui"
     echo PARTIAL VALIDATION: desktop tests are explicitly excluded.
 )
-set "VSDEVCMD="
-set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-
 echo ===== TRANSLATION INTEGRITY GATE =====
 pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT_DIR%\scripts\check_translations.ps1"
 if errorlevel 1 (
@@ -41,21 +38,18 @@ if errorlevel 1 (
     goto :summary
 )
 
-if exist "%VSWHERE%" (
-    for /f "usebackq delims=" %%V in (`call "%VSWHERE%" -latest -version "[17.0,18.0)" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find **\VsDevCmd.bat`) do (
-        if not defined VSDEVCMD set "VSDEVCMD=%%V"
-    )
-)
-if not defined VSDEVCMD if exist "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" (
-    set "VSDEVCMD=C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat"
+set "VSDEVCMD="
+for /f "usebackq delims=" %%V in (`pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT_DIR%\scripts\windows-build\resolve_vs.ps1" -PrintVsDevCmd`) do (
+    if not defined VSDEVCMD set "VSDEVCMD=%%V"
 )
 if not defined VSDEVCMD (
-    echo FAIL: Visual Studio 2022 C++ build tools were not found.
+    echo FAIL: Visual Studio 2022/2026+ C++ x64 build tools were not found.
     echo Install the Desktop development with C++ workload and try again.
     goto :summary
 )
 
-call "%VSDEVCMD%" -arch=x64 -host_arch=x64 >nul
+set "VSCMD_SKIP_SENDTELEMETRY=1"
+call "%VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 >nul
 if errorlevel 1 (
     echo FAIL: Visual Studio x64 developer environment could not be initialized.
     goto :summary

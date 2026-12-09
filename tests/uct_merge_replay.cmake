@@ -5,7 +5,7 @@ add_executable(uct_merge_replay_tests
     uct_merge_baseline_bb53.cpp
     uct_merge_baseline_bb53_geometry.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_paddle_processing.cpp
-    ${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp
+    ${OKUFLOW_UCT_CORE_SOURCES}
     ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp
     ${PROJECT_SOURCE_DIR}/src/common/view_transform.cpp)

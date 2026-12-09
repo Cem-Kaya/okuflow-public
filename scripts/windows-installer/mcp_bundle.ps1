@@ -53,23 +53,21 @@ function Get-McpReleaseBuild([string]$BuildDirectory,[string]$Executable) {
 }
 
 function Assert-McpNativeImports([string]$Executable) {
-    # Select the same VS2022 family as tracked builds; never install a tool.
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-    # -all permits this read-only utility during a VS update pending reboot;
-    # it does not replace the tracked build's toolchain discovery/validation.
-    $installation = & $vswhere -all -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    if ($LASTEXITCODE -ne 0 -or -not $installation) { throw 'VS2022 native import validation tool is unavailable.' }
-    $version = (Get-Content -LiteralPath (Join-Path $installation 'VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt') -Raw).Trim()
-    $dumpbin = Join-Path $installation "VC/Tools/MSVC/$version/bin/Hostx64/x64/dumpbin.exe"
+    # Select the same Visual Studio C++ family as tracked builds; never install a tool.
+    . (Join-Path $PSScriptRoot '..\windows-build\resolve_vs.ps1')
+    $vs = Resolve-OkuFlowVsInstallation -Range '[17.0,)'
+    if (-not $vs.DumpbinPath) { throw 'Visual Studio native import validation tool (dumpbin.exe) is unavailable.' }
+    $dumpbin = $vs.DumpbinPath
     $imports = @(& $dumpbin /nologo /dependents $Executable)
     if ($LASTEXITCODE -ne 0) { throw 'MCP native import validation failed.' }
     $libraries = @($imports | ForEach-Object {
         if ($_ -match '^\s+([A-Za-z0-9_.-]+\.dll)\s*$') { $Matches[1].ToLowerInvariant() }
     } | Sort-Object -Unique)
-    $allowed = @('advapi32.dll','bcrypt.dll','shell32.dll','ole32.dll','kernel32.dll')
-    if ($libraries.Count -eq 0 -or 'kernel32.dll' -notin $libraries -or
-        @($libraries | Where-Object {$_ -notin $allowed}).Count -ne 0) {
-        throw 'MCP bridge must import only its reviewed Windows libraries, with no Qt or dynamic VC runtime.'
+    # Core Windows libraries and OS-provided Win10+ synchronization API set used by MSVC 14.52 /MT.
+    $allowed = @('advapi32.dll','bcrypt.dll','shell32.dll','ole32.dll','kernel32.dll','api-ms-win-core-synch-l1-2-0.dll')
+    $unexpected = @($libraries | Where-Object {$_ -notin $allowed})
+    if ($libraries.Count -eq 0 -or 'kernel32.dll' -notin $libraries -or $unexpected.Count -ne 0) {
+        throw ("MCP bridge must import only its reviewed Windows libraries, with no Qt or dynamic VC runtime. Unexpected: " + ($unexpected -join ', '))
     }
 }
 

@@ -9,9 +9,9 @@
   },
   "tensorrt": {
     "version": "11.4.0.106",
-    "url": "https://developer.nvidia.com/downloads/compute/machine-learning/tensorrt/11.4.0/zip/TensorRT-Enterprise-11.4.0.106-Windows-amd64-cuda-12.9-Release-external.zip",
-    "archive": "TensorRT-11.4.0.106-cuda12.9.zip",
-    "sha256": "82d29828ff7611b90f524cc13d45e56c752a6f4a3d223b07275012d0a2047bdc",
+    "url": "https://developer.nvidia.com/downloads/compute/machine-learning/tensorrt/11.4.0/zip/TensorRT-Enterprise-11.4.0.106-Windows-amd64-cuda-13.4-Release-external.zip",
+    "archive": "TensorRT-11.4.0.106-cuda13.4.zip",
+    "sha256": "b6fd86301ad803492adf7a06de29ce45e3968d29637a1437d0fb0994f412c980",
     "license": "https://docs.nvidia.com/deeplearning/tensorrt/11.4.0/reference/sla.html"
   },
   "models": [

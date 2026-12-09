@@ -198,8 +198,11 @@ struct Libraries
     {
         const auto bin = QDir(sdk).filePath("bin").toStdWString();
         sdkDirectory.value = AddDllDirectory(bin.c_str());
+        QString toolkitPath = qEnvironmentVariable("CUDA_PATH");
+        if (toolkitPath.isEmpty()) toolkitPath = qEnvironmentVariable("CUDA_PATH_V13_4");
+        if (toolkitPath.isEmpty()) toolkitPath = qEnvironmentVariable("CUDA_PATH_V12_9");
         const auto cuda=runtime_paths::CudaBin(qEnvironmentVariable("OKUFLOW_UCT_CUDA_BIN"),sdk,
-            qEnvironmentVariable("CUDA_PATH_V12_9"),qEnvironmentVariable("LOCALAPPDATA"));
+            toolkitPath,qEnvironmentVariable("LOCALAPPDATA"));
         const auto cudaBin = cuda.toStdWString();
         cudaDirectory.value = AddDllDirectory(cudaBin.c_str());
         const auto inferPath = QDir(sdk).filePath("bin/nvinfer_11.dll").toStdWString();
@@ -478,19 +481,25 @@ class Network
         const auto sourceHash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
         const auto graphHash = nativeBf16 ? native_precision::GraphIdentity(sourceHash) : sourceHash;
         const auto uuid = QByteArray(reinterpret_cast<const char *>(&properties.uuid), sizeof(properties.uuid));
-        // A new build binds its actual builder version. Loading an older key
-        // never requires that builder version to equal the loaded runtime.
+        // A new build binds its actual builder version and CUDA major flavour
+        // so CUDA 12 and CUDA 13 plans never collide in a shared engine cache.
+        constexpr int kCudaMajor = CUDART_VERSION / 1000;
         const auto key = bf16Graph ? bf16_runtime::PlanKey(graphHash,uuid,detection,maximumBatch,variableWidth_,libraries.tensorRtVersion) :
-            tensorrt_identity::Fp32PlanKey(graphHash, uuid, detection,maximumBatch, variableWidth_, libraries.tensorRtVersion);
+            tensorrt_identity::Fp32PlanKey(graphHash, uuid, detection,maximumBatch, variableWidth_, libraries.tensorRtVersion, kCudaMajor);
         QList<QByteArray> readKeys{key};
         const auto originalBuilderKey = bf16Graph ? bf16_runtime::PlanKey(graphHash,uuid,detection,maximumBatch,variableWidth_) :
-            tensorrt_identity::Fp32PlanKey(graphHash, uuid,detection, maximumBatch, variableWidth_);
+            tensorrt_identity::Fp32PlanKey(graphHash, uuid,detection, maximumBatch, variableWidth_, tensorrt_identity::kBuilderVersion, kCudaMajor);
         if (!readKeys.contains(originalBuilderKey)) readKeys.push_back(originalBuilderKey);
-        if(!bf16Graph)for (const int historicalDriver : {13050, 13040})
+        if(!bf16Graph && kCudaMajor < 13)for (const int historicalDriver : {13050, 13040})
             readKeys.push_back(tensorrt_identity::LegacyFp32PlanKey(graphHash, uuid,
                 detection, maximumBatch, variableWidth_, historicalDriver));
         const auto cache = explicitCacheRoot.isEmpty()
             ? QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath("OkuFlow/ocr-engines") : explicitCacheRoot;
+        const auto inheritedReadOnlyCache = qEnvironmentVariable("OKUFLOW_UCT_ENGINE_CACHE_READONLY");
+        QStringList readRoots{cache};
+        if (!inheritedReadOnlyCache.isEmpty() &&
+            QDir(inheritedReadOnlyCache).absolutePath().compare(QDir(cache).absolutePath(), Qt::CaseInsensitive) != 0)
+            readRoots.push_back(QDir(inheritedReadOnlyCache).absolutePath());
         if (allowPreparation && !precisionPlan) QDir().mkpath(cache);
         const auto path = QDir(cache).filePath(QString::fromLatin1(key) + ".plan");
         if (precisionPlan) {
@@ -505,21 +514,24 @@ class Network
             planKey_ = verifiedPlanKey;
             planPayloadSha256_ = QCryptographicHash::hash(*precisionPlan, QCryptographicHash::Sha256).toHex();
         }
-        else for (const auto& readKey : readKeys) {
-            QFile cached(QDir(cache).filePath(QString::fromLatin1(readKey) + ".plan"));
-            if (!cached.open(QIODevice::ReadOnly) || !engine_cache::FileFits(cached.size())) continue;
-            const auto digest = cached.read(32), plan = cached.readAll();
-            if (cached.error() != QFileDevice::NoError || !cached.atEnd() ||
-                QCryptographicHash::hash(plan, QCryptographicHash::Sha256) != digest) continue;
-            engine_.reset(runtime_->deserializeCudaEngine(plan.constData(), plan.size()));
-            // A reported CUDA fault is terminal, even if another locator exists.
-            Check(cudaPeekAtLastError());
-            if (engine_) {
-                planKey_ = readKey;
-                planPayloadSha256_ = digest.toHex();
-                cacheStatus_ = "loaded";
-                break;
+        else for (const auto& readRoot : readRoots) {
+            for (const auto& readKey : readKeys) {
+                QFile cached(QDir(readRoot).filePath(QString::fromLatin1(readKey) + ".plan"));
+                if (!cached.open(QIODevice::ReadOnly) || !engine_cache::FileFits(cached.size())) continue;
+                const auto digest = cached.read(32), plan = cached.readAll();
+                if (cached.error() != QFileDevice::NoError || !cached.atEnd() ||
+                    QCryptographicHash::hash(plan, QCryptographicHash::Sha256) != digest) continue;
+                engine_.reset(runtime_->deserializeCudaEngine(plan.constData(), plan.size()));
+                // A reported CUDA fault is terminal, even if another locator exists.
+                Check(cudaPeekAtLastError());
+                if (engine_) {
+                    planKey_ = readKey;
+                    planPayloadSha256_ = digest.toHex();
+                    cacheStatus_ = "loaded";
+                    break;
+                }
             }
+            if (engine_) break;
         }
         if (!engine_)
         {
@@ -2029,7 +2041,8 @@ std::unique_ptr<Recognizer> CreateTensorRtRecognizer(const QString &root, const 
                                                    std::shared_ptr<TensorRtCropDiagnostic> cropDiagnostic)
 {
     const auto selected=runtime_paths::TensorRtRoot(sdk.isEmpty()?qEnvironmentVariable("OKUFLOW_UCT_TENSORRT_ROOT"):sdk,
-        QCoreApplication::applicationDirPath(),qEnvironmentVariable("LOCALAPPDATA"));
+        QCoreApplication::applicationDirPath(),qEnvironmentVariable("LOCALAPPDATA"),
+        qEnvironmentVariable("TENSORRT_ROOT"));
     return std::make_unique<TensorRtRecognizer>(root.isEmpty() ? DefaultPaddleRoot() : root,
                                                 selected,detector,recognizer,std::move(retirementObserver),std::move(cropDiagnostic));
 }
@@ -2038,7 +2051,8 @@ std::unique_ptr<Recognizer> CreateProductionTensorRtRecognizer(ModelTier detecto
                                                               const QString& preparationCache)
 {
     const auto sdk=runtime_paths::TensorRtRoot(qEnvironmentVariable("OKUFLOW_UCT_TENSORRT_ROOT"),
-        QCoreApplication::applicationDirPath(),qEnvironmentVariable("LOCALAPPDATA"));
+        QCoreApplication::applicationDirPath(),qEnvironmentVariable("LOCALAPPDATA"),
+        qEnvironmentVariable("TENSORRT_ROOT"));
     const auto modelRoot=QDir(QCoreApplication::applicationDirPath()).filePath("models");
     const public_bf16::Request publicRequest{modelRoot,{},
         preparationCache.isEmpty() ? QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath("OkuFlow/model-cache/engines")

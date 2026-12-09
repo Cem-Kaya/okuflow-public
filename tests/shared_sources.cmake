@@ -338,14 +338,25 @@ okuflow_share_equivalent_sources(okuflow_shared_json_1
     TARGETS agent_control_coverage_tests mcp_app_fixture mcp_tests
     SOURCES ${PROJECT_SOURCE_DIR}/src/mcp/json.cpp)
 
-if(OKUFLOW_ENABLE_CUDA)
-    # These four fixtures have identical nvcc flags and no per-fixture defines.
-    # OBJECT inclusion preserves the original non-separable CUDA link behavior.
-    okuflow_share_test_sources(okuflow_test_cuda_kernels
-        TARGETS yuv_color_cuda_tests text_clarity_cuda_tests stabilization_cuda_tests
-            stabilization_replay_cuda
-        SOURCES ${PROJECT_SOURCE_DIR}/src/cuda/cuda_kernels.cu)
-    set_target_properties(okuflow_test_cuda_kernels PROPERTIES
-        CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON
-        CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCHITECTURES}")
-endif()
+okuflow_share_equivalent_sources(okuflow_shared_uct_core_widgets_1
+    TARGETS ultra_clear_text_tests ultra_clear_text_controller_tests uct_screen_text_accessibility_tests
+    SOURCES ${OKUFLOW_UCT_CORE_SOURCES}
+        ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
+        ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp)
+
+okuflow_share_equivalent_sources(okuflow_shared_uct_controller_1
+    TARGETS ultra_clear_text_tests ultra_clear_text_controller_tests
+    SOURCES ${PROJECT_SOURCE_DIR}/src/app/ultra_clear_text_controller.cpp
+        ${PROJECT_SOURCE_DIR}/src/ui/ultra_clear_text_overlay.cpp
+        ${PROJECT_SOURCE_DIR}/src/ui/uct_screen_text_accessible.cpp
+        ${PROJECT_SOURCE_DIR}/src/ui/ultra_clear_text_panel.cpp)
+
+okuflow_share_equivalent_sources(okuflow_shared_uct_planner_1
+    TARGETS uct_region_planner_tests uct_region_scheduler_tests
+    SOURCES ${OKUFLOW_UCT_CORE_SOURCES}
+        ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
+        ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp)
+
+# CUDA kernel objects are deduplicated into okuflow_cuda_kernels_obj and
+# okuflow_uct_kernels_obj in cmake/CMakeLists.txt so every fixture shares one
+# compilation of each CUDA TU.

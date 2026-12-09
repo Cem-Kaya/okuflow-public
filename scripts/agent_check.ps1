@@ -1,8 +1,11 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
+    [ValidateSet('msvc-cpu', 'msvc-cuda-dev', 'msvc-cuda-tests')][string]$Preset = 'msvc-cpu',
     [string]$Base,
     [string[]]$Files,
+    [string[]]$Test,
+    [string]$WorkDir,
     [switch]$IncludeGui,
     [switch]$AllowFull
 )
@@ -10,37 +13,54 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repo = Split-Path $PSScriptRoot -Parent
-if (!$IsWindows) { throw 'The fast CPU development check requires Windows and Visual Studio 2022.' }
+if (!$IsWindows) { throw 'The fast development check requires Windows and Visual Studio 2022/2026+.' }
 
-# Import the environment of the same VS 2022 batch entry point as agent_build.
-$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-$vsDevCmd = $null
-if (Test-Path -LiteralPath $vswhere) {
-    $vsDevCmd = @(& $vswhere -latest -version '[17.0,18.0)' -products '*' `
-        -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find '**/VsDevCmd.bat') | Select-Object -First 1
+if ($WorkDir) {
+    $env:OKUFLOW_WORK_DIR = [IO.Path]::GetFullPath($WorkDir)
 }
-$fallback = 'C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat'
-if (!$vsDevCmd -and (Test-Path -LiteralPath $fallback)) { $vsDevCmd = $fallback }
-if (!$vsDevCmd) { throw 'Visual Studio 2022 x64 C++ tools were not found.' }
-$env:PATH = (Split-Path $vswhere -Parent) + ';' + $env:PATH
-$environment = & $env:ComSpec /d /c "call `"$vsDevCmd`" -arch=x64 -host_arch=x64 >nul && set"
-if ($LASTEXITCODE) { throw 'VsDevCmd failed.' }
-foreach ($line in $environment) {
-    if ($line -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process') }
+
+. (Join-Path $PSScriptRoot 'windows-build\resolve_vs.ps1')
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+
+$vs = Initialize-OkuFlowVsDevShell -Range '[17.0,)'
+$layout = Get-OkuFlowWorkLayout -RepoPath $repo
+$buildDir = Join-Path $layout.BuildRoot $Preset
+$testPreset = switch ($Preset) {
+    'msvc-cpu'        { 'msvc-cpu-tests' }
+    'msvc-cuda-dev'   { 'msvc-cuda-dev-tests' }
+    'msvc-cuda-tests' { 'msvc-cuda-tests' }
 }
-if ($env:VisualStudioVersion -notlike '17.*' -or $env:VSCMD_ARG_TGT_ARCH -ne 'x64' -or $env:VSCMD_ARG_HOST_ARCH -ne 'x64') {
-    throw 'Expected the Visual Studio 2022 x64 host/target environment.'
-}
-$vsRoot = Split-Path (Split-Path (Split-Path $vsDevCmd -Parent) -Parent) -Parent
-if (!(Get-Command cl.exe).Source.StartsWith($vsRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'The active compiler is outside the selected Visual Studio 2022 installation.'
+
+# Worktree read-only inheritance for models/engines without mutating the primary checkout.
+if ($layout.IsWorktree -and (Test-Path -LiteralPath $layout.SharedEnginesDir -PathType Container)) {
+    if (-not $env:OKUFLOW_UCT_ENGINE_CACHE_READONLY) {
+        $env:OKUFLOW_UCT_ENGINE_CACHE_READONLY = $layout.SharedEnginesDir
+    }
 }
 
 Push-Location -LiteralPath $repo
 try {
-    $selectionArgs = @{ Preset = 'msvc-cpu-tests' }
+    $selectionArgs = @{ Preset = $testPreset; BuildDirectory = $buildDir }
     if ($Base) { $selectionArgs.Base = $Base }
     if ($PSBoundParameters.ContainsKey('Files')) { $selectionArgs.Files = $Files }
+
+    # Direct exact-test inner loop skips change-selection overhead.
+    if ($Test -and $Test.Count) {
+        if (!(Test-Path -LiteralPath "$buildDir/build.ninja")) {
+            & cmake --preset $Preset -B $buildDir
+            if ($LASTEXITCODE) { throw "$Preset configure failed." }
+        }
+        & cmake --build $buildDir
+        if ($LASTEXITCODE) { throw "$Preset build failed." }
+        $gate = @{ BuildDirectory = $buildDir; Test = $Test }
+        if (!$IncludeGui) { $gate.ExcludeGui = $true }
+        & "$PSScriptRoot/run_test_gate.ps1" @gate
+        if ($LASTEXITCODE) { throw 'Selected test gate failed.' }
+        Write-Host "INNER-LOOP PASS ($Preset, VS $($vs.Major)). Tests ran: $($Test -join ', ')"
+        Write-Host 'Development inner-loop validation only. This is not the release gate.'
+        exit 0
+    }
+
     # Documentation/Android-only changes do not require configuring Qt.
     $selection = & "$PSScriptRoot/select_tests.ps1" @selectionArgs | ConvertFrom-Json
     if ($selection.mode -eq 'none') {
@@ -49,20 +69,20 @@ try {
         exit 0
     }
     if (($selection.mode -eq 'full' -or $selection.tests.Count -or $selection.targets.Count) -and
-        !(Test-Path -LiteralPath "$repo/build/msvc-cpu/build.ninja")) {
-        & cmake --preset msvc-cpu
-        if ($LASTEXITCODE) { throw 'CPU configure failed.' }
+        !(Test-Path -LiteralPath "$buildDir/build.ninja")) {
+        & cmake --preset $Preset -B $buildDir
+        if ($LASTEXITCODE) { throw "$Preset configure failed." }
         $selection = & "$PSScriptRoot/select_tests.ps1" @selectionArgs | ConvertFrom-Json
     }
     if ($selection.mode -eq 'full' -and !$AllowFull) {
         Write-Host "FULL required: $($selection.reasons -join '; ')"
-        Write-Host 'Run scripts/agent_build.bat for the release gate, or use -AllowFull for CPU background validation.'
+        Write-Host 'Run scripts/agent_build.bat for the release gate, or use -AllowFull for background validation.'
         exit 2
     }
     if ($selection.mode -eq 'full') {
-        & cmake --build --preset msvc-cpu-build
-        if ($LASTEXITCODE) { throw 'CPU build failed.' }
-        $inventory = (& ctest --preset msvc-cpu-tests --show-only=json-v1) -join "`n" | ConvertFrom-Json
+        & cmake --build $buildDir
+        if ($LASTEXITCODE) { throw "$Preset build failed." }
+        $inventory = (& ctest --test-dir $buildDir -C Release --show-only=json-v1) -join "`n" | ConvertFrom-Json
         if ($LASTEXITCODE) { throw 'CTest discovery failed.' }
         $selection.tests = @($inventory.tests.name)
         $selection.guiTests = @($inventory.tests | Where-Object {
@@ -70,15 +90,15 @@ try {
         } | ForEach-Object name)
         $selection.extraChecks = @('translations', 'android-host-protocol')
     } elseif ($selection.targets.Count) {
-        & cmake --build --preset msvc-cpu-build --target @($selection.targets)
-        if ($LASTEXITCODE) { throw 'Selected CPU build failed.' }
+        & cmake --build $buildDir --target @($selection.targets)
+        if ($LASTEXITCODE) { throw "Selected $Preset build failed." }
     }
     # -AllowFull deliberately remains background-only even with -IncludeGui.
     $allowGui = $IncludeGui -and $selection.mode -ne 'full'
     $pending = if ($allowGui) { @() } else { @($selection.guiTests) }
     $run = @($selection.tests | Where-Object { $_ -notin $pending })
     if ($run.Count) {
-        $gate = @{ Preset = 'msvc-cpu-tests'; Test = $run }
+        $gate = @{ BuildDirectory = $buildDir; Test = $run }
         if (!$allowGui) { $gate.ExcludeGui = $true }
         # Never delete a live runner lease. Only wait for sharing violations;
         # application/test failures are returned unchanged and never retried.
@@ -111,10 +131,10 @@ try {
             default { throw "Unknown extra check: $check" }
         }
     }
-    Write-Host "SCOPED PASS ($($selection.mode) selection). Tests ran ($($run.Count)): $($run -join ', ')"
+    Write-Host "SCOPED PASS ($Preset, $($selection.mode) selection). Tests ran ($($run.Count)): $($run -join ', ')"
     Write-Host "Extra checks: $($selection.extraChecks -join ', ')"
     Write-Host "GUI PENDING ($($pending.Count)): $($pending -join ', ')"
-    Write-Host 'CPU development validation only. This is not the release gate.'
+    Write-Host 'Development validation only. This is not the release gate.'
 } finally {
     Pop-Location
 }

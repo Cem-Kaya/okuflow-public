@@ -24,6 +24,7 @@ google-play-service-account*.json
 android-signing/
 # Public website assetlinks fingerprints are intentionally source data.
 /ref/
+/.work/
 /build/
 /build-*/
 *.user

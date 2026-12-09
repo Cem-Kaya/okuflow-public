@@ -9,6 +9,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 include(ProjectOptions.cmake)
+include(WorkDir.cmake)
+okuflow_resolve_work_dirs()
+include(Toolchains.cmake)
+okuflow_normalize_qt_toolchain()
+include(SourceSets.cmake)
 
 # Enable CUDA if requested
 if (OKUFLOW_ENABLE_CUDA)
@@ -30,15 +35,26 @@ if (OKUFLOW_ENABLE_CUDA)
         set(CUDAToolkit_ROOT "${OKUFLOW_CUDA_TOOLKIT_ROOT}")
     endif()
     enable_language(CUDA)
-    if(NOT OKUFLOW_CUDA_TOOLKIT_ROOT AND NOT CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 13.0)
-        message(FATAL_ERROR
-            "Default OkuFlow builds require CUDA 12.9. Select it with OKUFLOW_CUDA_TOOLKIT_ROOT "
-            "and a fresh build directory. CUDA 13 comparisons require an explicit toolkit root.")
-    endif()
     include(CudaTargets.cmake)
-    okuflow_select_cuda_architectures("${CMAKE_CUDA_COMPILER_VERSION}" OKUFLOW_CUDA_ARCHITECTURES)
+    okuflow_select_cuda_architectures("${CMAKE_CUDA_COMPILER_VERSION}" OKUFLOW_CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCH_PROFILE}")
     set(CMAKE_CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCHITECTURES}")
-    message(STATUS "OkuFlow CUDA ${CMAKE_CUDA_COMPILER_VERSION} architectures: ${OKUFLOW_CUDA_ARCHITECTURES}")
+    list(LENGTH OKUFLOW_CUDA_ARCHITECTURES _okuflow_cuda_arch_count)
+    if(_okuflow_cuda_arch_count GREATER 1)
+        if(NOT CMAKE_CUDA_FLAGS MATCHES "--threads")
+            string(APPEND CMAKE_CUDA_FLAGS " --threads 0")
+        endif()
+        include(ProcessorCount)
+        ProcessorCount(_okuflow_cpu_count)
+        if(NOT _okuflow_cpu_count OR _okuflow_cpu_count LESS 1)
+            set(_okuflow_cpu_count 4)
+        endif()
+        math(EXPR _okuflow_nvcc_pool_depth "${_okuflow_cpu_count} / ${_okuflow_cuda_arch_count}")
+        if(_okuflow_nvcc_pool_depth LESS 1)
+            set(_okuflow_nvcc_pool_depth 1)
+        endif()
+        set_property(GLOBAL APPEND PROPERTY JOB_POOLS "okuflow_nvcc=${_okuflow_nvcc_pool_depth}")
+    endif()
+    message(STATUS "OkuFlow CUDA ${CMAKE_CUDA_COMPILER_VERSION} (${OKUFLOW_CUDA_ARCH_PROFILE}) architectures: ${OKUFLOW_CUDA_ARCHITECTURES}")
     set(CMAKE_CUDA_STANDARD 17)
     set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 else()
@@ -65,9 +81,27 @@ if (OKUFLOW_ENABLE_CUDA)
         CUDA_RUNTIME_LIBRARY Static
         CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCHITECTURES}"
     )
+    add_library(okuflow_cuda_kernels_obj OBJECT ${OKUFLOW_CUDA_KERNEL_SOURCES})
+    target_include_directories(okuflow_cuda_kernels_obj PRIVATE ${PROJECT_SOURCE_DIR}/include)
+    target_link_libraries(okuflow_cuda_kernels_obj PRIVATE CUDA::cudart_static)
+    set_target_properties(okuflow_cuda_kernels_obj PROPERTIES
+        AUTOMOC OFF AUTOUIC OFF AUTORCC OFF DISABLE_PRECOMPILE_HEADERS ON
+        CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON CUDA_RUNTIME_LIBRARY Static
+        CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCHITECTURES}")
+    add_library(okuflow_uct_kernels_obj OBJECT ${OKUFLOW_UCT_KERNEL_SOURCES})
+    target_include_directories(okuflow_uct_kernels_obj PRIVATE ${PROJECT_SOURCE_DIR}/include)
+    target_link_libraries(okuflow_uct_kernels_obj PRIVATE CUDA::cudart_static)
+    set_target_properties(okuflow_uct_kernels_obj PROPERTIES
+        AUTOMOC OFF AUTOUIC OFF AUTORCC OFF DISABLE_PRECOMPILE_HEADERS ON
+        CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON CUDA_RUNTIME_LIBRARY Static
+        CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCHITECTURES}")
+    if(_okuflow_cuda_arch_count GREATER 1)
+        set_target_properties(okuflow_cuda_kernels_obj okuflow_uct_kernels_obj PROPERTIES
+            JOB_POOL_COMPILE okuflow_nvcc)
+    endif()
     add_executable(cuda_toolchain_benchmark EXCLUDE_FROM_ALL
         ${PROJECT_SOURCE_DIR}/tests/cuda_toolchain_benchmark.cu
-        ${PROJECT_SOURCE_DIR}/src/cuda/cuda_kernels.cu
+        $<TARGET_OBJECTS:okuflow_cuda_kernels_obj>
         ${PROJECT_SOURCE_DIR}/src/cuda/spatial_upscalers.cu)
     target_include_directories(cuda_toolchain_benchmark PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(cuda_toolchain_benchmark PRIVATE CUDA::cudart_static)

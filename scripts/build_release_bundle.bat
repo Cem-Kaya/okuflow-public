@@ -33,7 +33,8 @@ if not "%~2"=="" (
     goto :fail
 )
 
-set "BUILD_DIR=%ROOT_DIR%\build\release-bundle"
+set "BUILD_DIR=%ROOT_DIR%\.work\build\release-bundle"
+if defined OKUFLOW_WORK_DIR for %%I in ("%OKUFLOW_WORK_DIR%\build\release-bundle") do set "BUILD_DIR=%%~fI"
 if defined OKUFLOW_BUNDLE_BUILD_DIR for %%I in ("%OKUFLOW_BUNDLE_BUILD_DIR%") do set "BUILD_DIR=%%~fI"
 set "DIST_DIR=%ROOT_DIR%\dist"
 set "PRIMARY_DIR=%DIST_DIR%\OkuFlow"
@@ -44,7 +45,7 @@ rem Reject generator arguments and incompatible caches before the expensive
 rem real VS environment initialization. This check never certifies tools.
 pwsh.exe -NoProfile -File "%ROOT_DIR%\scripts\check_bundle_toolchain.ps1" -RepositoryPath "%ROOT_DIR%" -BuildDirectory "%BUILD_DIR%" -ConfigurationOnly
 if errorlevel 1 goto :fail
-echo Initializing Visual Studio 2022 x64 toolchain.
+echo Initializing Visual Studio x64 toolchain.
 call :initialize_toolchain
 if errorlevel 1 goto :fail
 pwsh.exe -NoProfile -File "%ROOT_DIR%\scripts\check_bundle_toolchain.ps1" -RepositoryPath "%ROOT_DIR%" -BuildDirectory "%BUILD_DIR%"
@@ -70,7 +71,9 @@ set "BUNDLE_UCT_RUNTIME=%LOCALAPPDATA%\OkuFlow\ocr-runtime"
 if defined OKUFLOW_UCT_PAYLOAD_RUNTIME set "BUNDLE_UCT_RUNTIME=%OKUFLOW_UCT_PAYLOAD_RUNTIME%"
 set "BUNDLE_UCT_SDK=%LOCALAPPDATA%\OkuFlow\ocr-deps"
 if defined OKUFLOW_UCT_PAYLOAD_SDK set "BUNDLE_UCT_SDK=%OKUFLOW_UCT_PAYLOAD_SDK%"
-set "BUNDLE_UCT_TENSORRT=%BUNDLE_UCT_SDK%\TensorRT-11.4.0.106-cuda12.9\TensorRT-11.4.0.106"
+set "BUNDLE_UCT_TENSORRT=%BUNDLE_UCT_SDK%\TensorRT-11.4.0.106-cuda13.4\TensorRT-11.4.0.106"
+if not exist "%BUNDLE_UCT_TENSORRT%\include\NvInfer.h" if defined TENSORRT_ROOT set "BUNDLE_UCT_TENSORRT=%TENSORRT_ROOT%"
+if defined OKUFLOW_UCT_PAYLOAD_TENSORRT set "BUNDLE_UCT_TENSORRT=%OKUFLOW_UCT_PAYLOAD_TENSORRT%"
 set "BUNDLE_UCT_MODELS=%OKUFLOW_UCT_PAYLOAD_MODELS%"
 set "BUNDLE_UCT_CUDA=%OKUFLOW_UCT_PAYLOAD_CUDA%"
 rem Medium FP32-only payload needs no converted-model source root.
@@ -313,7 +316,11 @@ set "QT_ROOT="
 if defined QT_PREFIX (
     set "QT_ROOT=%QT_PREFIX%"
 ) else if defined Qt6_DIR (
-    for %%I in ("%Qt6_DIR%\..\..\..") do set "QT_ROOT=%%~fI"
+    if exist "%Qt6_DIR%\Qt6Config.cmake" (
+        for %%I in ("%Qt6_DIR%\..\..\..") do set "QT_ROOT=%%~fI"
+    ) else (
+        set "QT_ROOT=%Qt6_DIR%"
+    )
 ) else if defined QT_ROOT_DIR (
     set "QT_ROOT=%QT_ROOT_DIR%"
 ) else (
@@ -592,13 +599,12 @@ rem VsDevCmd also invokes vswhere by name on some installed SDKs.
 set "Path=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer;%Path%"
 rem Query registered roots directly. A recursive -find **\VsDevCmd.bat scans
 rem the entire installed Enterprise tree on hosted runners before setup starts.
-echo Discovering the installed Visual Studio 2022 C++ root.
-if exist "%BUNDLE_VSWHERE%" (
-    for /f "usebackq delims=" %%V in (`call "%BUNDLE_VSWHERE%" -latest -version "[17.0,18.0)" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do if exist "%%V\Common7\Tools\VsDevCmd.bat" if not defined BUNDLE_VSDEVCMD set "BUNDLE_VSDEVCMD=%%V\Common7\Tools\VsDevCmd.bat"
+echo Discovering the installed Visual Studio C++ root.
+for /f "usebackq delims=" %%V in (`pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT_DIR%\scripts\windows-build\resolve_vs.ps1" -PrintVsDevCmd`) do (
+    if not defined BUNDLE_VSDEVCMD set "BUNDLE_VSDEVCMD=%%V"
 )
-if not defined BUNDLE_VSDEVCMD if exist "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat" set "BUNDLE_VSDEVCMD=C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\Tools\VsDevCmd.bat"
 if not defined BUNDLE_VSDEVCMD (
-    echo ERROR: Visual Studio 2022 C++ build tools were not found.
+    echo ERROR: Visual Studio 2022/2026+ C++ build tools were not found.
     echo Install the Desktop development with C++ workload and try again.
     exit /b 1
 )
@@ -610,11 +616,11 @@ set "VSCMD_SKIP_SENDTELEMETRY=1"
 rem Keep setup errors visible without enabling environment/secret dumps.
 set "VSCMD_DEBUG="
 set "VSINSTALLDIR="
-echo Using installed VS2022 initializer: "%BUNDLE_VSDEVCMD%"
+echo Using installed VS initializer: "%BUNDLE_VSDEVCMD%"
 call "%BUNDLE_VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64
 if errorlevel 1 (
-    echo ERROR: Visual Studio 2022 x64 environment could not be initialized.
+    echo ERROR: Visual Studio x64 environment could not be initialized.
     exit /b 1
 )
-echo Visual Studio 2022 x64 initialization completed.
+echo Visual Studio x64 initialization completed.
 exit /b 0

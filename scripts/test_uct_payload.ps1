@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 [CmdletBinding()]
 param([string]$EvidenceRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/uct-payload-tests'))
 $ErrorActionPreference = 'Stop'
@@ -95,7 +95,7 @@ try {
             'app/ocr/tensorrt/bin/nvinfer_builder_resource_sm120_11.dll',
             'app/ocr/tensorrt/doc/Acknowledgements.txt','app/ocr/tensorrt/doc/README.txt','app/ocr/tensorrt/doc/TENSORRT_11_4_LICENSE.html',
             'app/ocr/tensorrt/doc/PROVENANCE.json',
-            'app/ocr/tensorrt/cuda/bin/nvrtc64_120_0.dll','app/ocr/tensorrt/cuda/bin/nvrtc-builtins64_129.dll','app/ocr/tensorrt/cuda/LICENSE',
+            'app/ocr/tensorrt/cuda/bin/nvrtc64_130_0.dll','app/ocr/tensorrt/cuda/bin/nvrtc-builtins64_134.dll','app/ocr/tensorrt/cuda/LICENSE',
             'app/ocr/pins.json','app/models/uct/bf16-models.json','app/ocr/sources/precision_models.py',
             'app/ocr/MODEL_LICENSES.txt','app/models/uct/MODEL_LICENSES.txt')
         $expected = @($extra)

@@ -603,6 +603,26 @@ set(OKUFLOW_ENABLE_CUDA ON CACHE BOOL "fixture" FORCE)
     }
     Invoke-Gate -Options @('-CapabilityProfile', 'windows-cpu') -Expected 1 -Contains 'disagrees with the configured CUDA build'
     Invoke-Gate -Options @('-CapabilityProfile', 'windows-cuda-kernels', '-Test', 'yuv_color_conversion_cuda') -Expected 1 -Contains 'Capability NotRun'
+    # Verify CTest <skipped> infrastructure failures classify as Failed, never Skipped.
+    [xml]$missingReqXml = '<testcase name="req_missing" status="notrun" time="0"><skipped type="notrun" message="Required Files Missing"/><system-out>Required Files Missing</system-out></testcase>'
+    Assert-Contract ((Get-CaseResult $missingReqXml.testcase) -eq 'Failed') 'Required Files Missing was misclassified as Skipped.'
+    [xml]$fixtureFailXml = '<testcase name="fix_fail" status="notrun" time="0"><skipped type="notrun" message="Fixture dependency failed"/><system-out>Fixture setup failed</system-out></testcase>'
+    Assert-Contract ((Get-CaseResult $fixtureFailXml.testcase) -eq 'Failed') 'Fixture dependency failed was misclassified as Skipped.'
+    [xml]$declaredSkipXml = '<testcase name="decl_skip" status="notrun" time="0"><skipped type="SKIP_RETURN_CODE" message="Skipped"/><system-out>Skipped</system-out></testcase>'
+    Assert-Contract ((Get-CaseResult $declaredSkipXml.testcase) -eq 'Skipped') 'Declared SKIP_RETURN_CODE skip did not classify as Skipped.'
+    # Verify private Win32 desktop isolation launches on a non-Default desktop with zero focus steal.
+    . (Join-Path $PSScriptRoot 'windows-build\private_desktop.ps1')
+    $pdeskLog = Join-Path $root 'private-desktop-probe.log'
+    $pdeskName = 'OkuFlowGateContract_' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+    $probeScript = Join-Path $root 'probe_desktop.ps1'
+    Set-Content -LiteralPath $probeScript -Value @'
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; using System.Text; public static class DeskName { [DllImport("user32.dll")] public static extern IntPtr GetThreadDesktop(uint tid); [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId(); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool GetUserObjectInformation(IntPtr h, int i, StringBuilder sb, uint len, out uint need); public static string Get() { var sb = new StringBuilder(256); uint n; return GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()), 2, sb, 512, out n) ? sb.ToString() : ""; } }'
+Write-Output ("DESKTOP=" + [DeskName]::Get())
+'@
+    $pdeskExit = Invoke-OkuFlowOnPrivateDesktop -Executable (Join-Path $PSHOME 'pwsh.exe') -ArgumentList @('-NoProfile', '-File', $probeScript) -WorkingDirectory $root -LogFile $pdeskLog -DesktopName $pdeskName -TimeoutSeconds 30 -Quiet
+    Assert-Contract ($pdeskExit -eq 0) "Private Win32 desktop probe failed (exit $pdeskExit)."
+    $pdeskOut = Get-Content -LiteralPath $pdeskLog -Raw
+    Assert-Contract ($pdeskOut -match ("DESKTOP=" + [regex]::Escape($pdeskName))) "Private desktop probe did not run on isolated desktop '$pdeskName': $pdeskOut"
     Write-Host "PASS: $checks gate contract checks in $([math]::Round($clock.Elapsed.TotalSeconds, 2)) seconds; no GUI executed."
     Write-Host "Private fixture evidence: $root"
 } finally {

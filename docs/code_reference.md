@@ -8425,3 +8425,51 @@ refusals and actual `sketchedRegions` separately from painted words. See
 - `cmake/MathRender.cmake`: reviewed MicroTeX/tinyxml2 and embedded math fonts.
 
 ConfigureStartupProfiling permits a native capture delay up to 600000 ms, bounded by the existing profiling deadline minus 100 ms. This accommodates model preparation and manual Math selection without changing the foreground, overlap, composed-pixel or isolated-settings checks.
+
+## Toolchain Modernization, Disaggregation & Packaging (9 December 2026)
+
+- **Centralized build & toolchain modules:** `cmake/WorkDir.cmake`,
+  `cmake/Toolchains.cmake`, `cmake/SourceSets.cmake`,
+  `scripts/windows-build/resolve_vs.ps1`, and `scripts/windows-build/work_dir.ps1`
+  unify Visual Studio 2022/2026+ (`[17.0,)`), Qt `6.12.0 LTS`, CUDA `12.9+` /
+  `13.4.92`, global `TENSORRT_ROOT`, and project-local `.work/` + worktree
+  read-only inheritance (`OKUFLOW_WORK_DIR`, `OKUFLOW_SHARED_WORK_DIR`,
+  `OKUFLOW_UCT_ENGINE_CACHE_READONLY`).
+- **CUDA & C++ translation unit splits:**
+  - `src/cuda/cuda_kernels.cu` split into `cuda_kernel_common.cuh`,
+    `cuda_kernels.cu`, `cuda_kernels_stabilization.cu`, `cuda_kernels_color.cu`,
+    and `cuda_kernels_text.cu` (shared across fixtures via `okuflow_cuda_kernels_obj`
+    alongside `okuflow_uct_kernels_obj`).
+  - `src/cuda/cuda_interop.cpp` split into `cuda_interop_internal.hpp`,
+    `cuda_interop.cpp`, `cuda_interop_buffers.cpp`, and
+    `cuda_interop_process_frame.cpp`.
+  - `src/common/ultra_clear_text.cpp` split into `uct_text_internal.hpp`,
+    `ultra_clear_text.cpp`, `uct_workers.cpp`, and `uct_overlay_model.cpp`.
+  - `src/app/app_pipeline_runtime.cpp` split into `app_pipeline_internal.hpp`,
+    `app_pipeline_runtime.cpp`, `app_cuda_pipeline.cpp`, and
+    `app_frame_present.cpp`.
+  - `src/ui/main_window.cpp` split into `main_window_internal.hpp`,
+    `main_window.cpp`, `main_window_accessors.cpp`, and
+    `main_window_chrome.cpp`.
+- **Removed dead methods:** `OkuFlowApp::AppendAssistantMessage`,
+  `uct::PixelPool::FreeCount`, and `mcp::AppIpcEndpoint::ActiveLease`.
+- **Engine cache CUDA-major key & runtime path updates:**
+  `uct::tensorrt_identity::Fp32PlanKey` accepts an optional `cudaMajor`
+  parameter (`>= 13` separates CUDA 13+ engine plans from CUDA 12 keys);
+  `uct::runtime_paths::TensorRtRoot` accepts an optional `globalRoot` fallback
+  for `TENSORRT_ROOT`, and `CudaBin` probes `<toolkit>/bin/x64` for CUDA 13+.
+- **Sharded phone tests, private desktop GUI runner & WiX 5.0.2 MSI verification:**
+  `tests/phone_camera_shards.cmake` partitions `phone_camera_tests` into
+  parallel protocol, `process_identity`, `media_h264`, and `media_hevc` CTest
+  cases. `scripts/windows-build/private_desktop.ps1`, `tests/gui_test_support.hpp`
+  (`IsIsolatedPrivateDesktop`), and `scripts/run_test_gate.ps1` (`-GuiDesktopMode`)
+  execute GUI tests on an isolated non-active Win32 desktop (`CreateDesktopW`
+  without `SwitchDesktop`) with zero focus steal while recording desktop mode in
+  the ledger fingerprint. `scripts/build_msi.ps1`, `scripts/test_msi_package.ps1`,
+  `scripts/windows-installer/pe_import_audit.ps1`, and
+  `scripts/test_msi_multicab.ps1` implement WiX `5.0.2` parallel multi-CAB
+  packaging, content-keyed `.work/cab-cache` reuse, path-bound extraction
+  verification, and bounded PE import auditing. Shipping pins in
+  `scripts/vc-runtime/pins.json`, `scripts/uct/pins.json`, and
+  `scripts/uct/distribution.json` target MSVC `14.52.37029.0`, CUDA `13.4.92`
+  NVRTC, and TensorRT `11.4.0.106` CUDA `13.4`.

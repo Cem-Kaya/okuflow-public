@@ -15,13 +15,50 @@
 
 namespace okuflow::test {
 
+#ifdef Q_OS_WIN
+inline QString CurrentDesktopName()
+{
+    HDESK desktop = GetThreadDesktop(GetCurrentThreadId());
+    if (!desktop) return {};
+    wchar_t name[256]{};
+    DWORD needed = 0;
+    if (!GetUserObjectInformationW(desktop, UOI_NAME, name, sizeof(name), &needed)) return {};
+    return QString::fromWCharArray(name);
+}
+
+// True when launched on a Win32 CreateDesktopW isolated desktop rather than
+// WinSta0\Default. Inactive Win32 desktops have their own HWND hierarchy,
+// activation state and Z-order, while GetForegroundWindow() returns nullptr
+// and GetCursorPos()/SetCursorPos() require the active input desktop.
+inline bool IsIsolatedPrivateDesktop()
+{
+    const QString name = CurrentDesktopName();
+    return !name.isEmpty() && name.compare(QStringLiteral("Default"), Qt::CaseInsensitive) != 0;
+}
+
+inline QString DesktopLeaseFileName()
+{
+    if (!IsIsolatedPrivateDesktop()) return QStringLiteral("desktop.lock");
+    QString safe = CurrentDesktopName();
+    for (QChar& ch : safe) {
+        if (!ch.isLetterOrNumber() && ch != QLatin1Char('_') && ch != QLatin1Char('-')) {
+            ch = QLatin1Char('_');
+        }
+    }
+    return QStringLiteral("desktop-%1.lock").arg(safe);
+}
+#else
+inline bool IsIsolatedPrivateDesktop() { return false; }
+inline QString DesktopLeaseFileName() { return QStringLiteral("desktop.lock"); }
+#endif
+
 // Shared by every native GUI fixture, including direct CTest invocations in
 // different build trees. Refuse contention before constructing QApplication.
 class DesktopLease final {
 public:
     DesktopLease()
         : lock_(QDir(qEnvironmentVariable("LOCALAPPDATA"))
-                    .filePath(QStringLiteral("OkuFlow/test-evidence/desktop.lock")))
+                    .filePath(QStringLiteral("OkuFlow/test-evidence/") + DesktopLeaseFileName()))
     {
         const QString root = qEnvironmentVariable("LOCALAPPDATA");
         if (!root.isEmpty() && QDir().mkpath(root + QStringLiteral("/OkuFlow/test-evidence"))) {
@@ -46,6 +83,15 @@ inline bool ActivateFixtureWindow(QWidget* widget)
     window->raise();
 #ifdef Q_OS_WIN
     const HWND handle = reinterpret_cast<HWND>(window->winId());
+    const bool privateDesktop = IsIsolatedPrivateDesktop();
+    const auto isActivated = [&] {
+        const HWND foreground = GetForegroundWindow();
+        if (foreground == handle) return window->isActiveWindow();
+        if (privateDesktop && foreground == nullptr) {
+            return GetActiveWindow() == handle && window->isActiveWindow();
+        }
+        return false;
+    };
     const auto tryActivate = [&] {
         const DWORD thread = GetCurrentThreadId();
         const DWORD foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), nullptr);
@@ -54,10 +100,9 @@ inline bool ActivateFixtureWindow(QWidget* widget)
         SetForegroundWindow(handle);
         SetActiveWindow(handle);
         window->activateWindow();
+        if (privateDesktop) QApplication::setActiveWindow(window);
         if (attached) AttachThreadInput(thread, foregroundThread, FALSE);
-        return QTest::qWaitFor([&] {
-            return GetForegroundWindow() == handle && window->isActiveWindow();
-        }, 1000);
+        return QTest::qWaitFor(isActivated, 1000);
     };
     if (tryActivate()) return true;
     QElapsedTimer retry;

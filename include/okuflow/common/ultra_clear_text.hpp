@@ -190,7 +190,6 @@ public:
     SharedPixels Adopt(std::vector<std::uint8_t>& bytes, int width, int height, int strideBytes);
     // Copies caller-owned pixels into a pooled buffer.
     SharedPixels Copy(const std::uint8_t* bgra, int width, int height, int strideBytes);
-    int FreeCount() const;
     std::uint64_t Allocations() const;
 
 private:

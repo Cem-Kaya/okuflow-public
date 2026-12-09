@@ -76,7 +76,7 @@ function New-MetadataFixture([string]$Name) {
             @{id='onnxruntime';version='synthetic';licenseDeclared='MIT';archiveSha256=('1'*64);noticePaths=@('app/ocr/cpu/LICENSE')},
             @{id='tensorrt';version='synthetic';licenseDeclared='LicenseRef-NVIDIA-TensorRT-11.4';archiveSha256=('2'*64);
                 noticePaths=@('app/ocr/tensorrt/doc/LICENSE.html');licensePath='app/ocr/tensorrt/doc/LICENSE.html';licenseUrl='https://example.invalid/trt'},
-            @{id='cuda-nvrtc';version='synthetic';licenseDeclared='LicenseRef-NVIDIA-CUDA-12.9';noticePaths=@('app/ocr/tensorrt/cuda/LICENSE');
+            @{id='cuda-nvrtc';version='synthetic';licenseDeclared='LicenseRef-NVIDIA-CUDA-13.4';noticePaths=@('app/ocr/tensorrt/cuda/LICENSE');
                 licensePath='app/ocr/tensorrt/cuda/LICENSE';licenseUrl='https://example.invalid/cuda'},
             @{id='okuflow';version='synthetic';licenseDeclared='GPL-3.0-only OR LicenseRef-OkuFlow-Commercial';noticePaths=@('LICENSE','COMMERCIAL.md')})}}
     [void][IO.Directory]::CreateDirectory($f.bundle)

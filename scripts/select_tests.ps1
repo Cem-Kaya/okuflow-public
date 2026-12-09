@@ -101,7 +101,11 @@ try {
             if (!$testPreset.configurePreset) { throw "Test preset has no configurePreset: $Preset" }
             $seen = [Collections.Generic.HashSet[string]]::new()
             $BuildDirectory = Preset-Binary $documents.configurePresets $testPreset.configurePreset $seen
-            $BuildDirectory = $BuildDirectory.Replace('${sourceDir}', $repo).Replace('${presetName}', $testPreset.configurePreset)
+            if (-not [string]::IsNullOrWhiteSpace($env:OKUFLOW_WORK_DIR) -and $BuildDirectory -like '*/.work/build/*') {
+                $BuildDirectory = Join-Path ([IO.Path]::GetFullPath($env:OKUFLOW_WORK_DIR)) ("build/$($testPreset.configurePreset)")
+            } else {
+                $BuildDirectory = $BuildDirectory.Replace('${sourceDir}', $repo).Replace('${presetName}', $testPreset.configurePreset)
+            }
             if ($BuildDirectory -match '\$') { throw 'Unsupported preset binaryDir macro; use -BuildDirectory.' }
         }
         $build = [IO.Path]::GetFullPath($BuildDirectory, $repo)

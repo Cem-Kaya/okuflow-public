@@ -1,5 +1,26 @@
 # Hard-Coded Paths and Defaults
 
+## Global toolchains and `.work/` layout (9 December 2026)
+
+Machine-wide toolchains resolve dynamically with zero repo-local SDK copies:
+- Visual Studio 2022/2026+ (`[17.0,)`): discovered via
+  `scripts/windows-build/resolve_vs.ps1` (`vswhere -all`, validating
+  `VsDevCmd.bat`, `Microsoft.VCToolsVersion.default.txt`, and `Hostx64\x64\cl.exe`).
+- Qt `6.12.0 LTS`: normalized from `QT_PREFIX`, `QT6_DIR`, `Qt6_DIR`,
+  `QT_ROOT_DIR`, or `C:\Qt\6.12.0\msvc2022_64` by locating `Qt6Config.cmake`.
+- CUDA `12.9+` / `13.4.92`: resolved from `OKUFLOW_CUDA_TOOLKIT_ROOT` or
+  `CUDA_PATH` (probing `<toolkit>/bin/x64` for CUDA 13+ runtime DLLs).
+- TensorRT `11.4.0.106`: resolved from `OKUFLOW_UCT_TENSORRT_ROOT`,
+  `TENSORRT_ROOT`, `C:\Program Files\NVIDIA GPU Computing Toolkit\TensorRT\11.4.0.106`,
+  `<shared_work>/sdk`, or legacy `%LOCALAPPDATA%/OkuFlow/ocr-deps/...`.
+- WiX `5.0.2`: hash-pinned in `scripts/windows-installer/tools.json` (seeding
+  from `%USERPROFILE%\.dotnet\tools\.store\wix\5.0.2\` when SHA-256 matches).
+- Project-local work outputs (`build/`, `evidence/`, `scratch/`, `cab-cache/`)
+  default to gitignored `<repo>\.work\` (overridable via absolute
+  `OKUFLOW_WORK_DIR`). Linked Git worktrees auto-inherit read-only `models/`,
+  `engines/` (`OKUFLOW_UCT_ENGINE_CACHE_READONLY`), and `cab-cache/` from the
+  primary checkout (`OKUFLOW_SHARED_WORK_DIR`).
+
 Native formula development pins four source pairs in `scripts/uct/formula-packs.json`
 and `uct_formula_catalog.hpp`; model-data download URLs are versioned and hash-pinned. TF32 uses recipe
 `okuflow-formula-tf32-partitions-v1`. Formula-only bounds: 512-MiB plan, 1-GiB

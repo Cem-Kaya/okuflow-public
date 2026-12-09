@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory, ParameterSetName = 'Build')][string]$BuildDirectory,
     [Parameter(Mandatory, ParameterSetName = 'Preset')]
-    [ValidateSet('msvc-cpu-tests', 'msvc-cuda-tests')][string]$Preset,
+    [ValidateSet('msvc-cpu-tests', 'msvc-cuda-tests', 'msvc-cuda-dev-tests')][string]$Preset,
     [string]$Configuration = 'Release',
     [switch]$Resume,
     [string[]]$Test,
@@ -14,6 +14,8 @@ param(
     [string[]]$RetryInterrupted,
     [ValidateScript({ $_.Trim().Length -ge 20 })][string]$RecheckAfterRepair,
     [switch]$ExcludeGui,
+    [ValidateSet('Auto', 'Private', 'Interactive')]
+    [string]$GuiDesktopMode = $(if ($env:OKUFLOW_GUI_DESKTOP_MODE) { $env:OKUFLOW_GUI_DESKTOP_MODE } else { 'Auto' }),
     [ValidateSet('development', 'windows-cpu', 'windows-cuda', 'windows-cuda-kernels')]
     [string]$CapabilityProfile = 'development',
     [switch]$List
@@ -22,6 +24,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repo = Split-Path $PSScriptRoot -Parent
+$script:effectiveGuiDesktopMode = if ($GuiDesktopMode -ne 'Auto') {
+    $GuiDesktopMode
+} elseif ($env:OKUFLOW_UI_TEST_SCREENSHOTS -or $env:CI -eq 'true' -or $env:GITHUB_ACTIONS -eq 'true') {
+    'Interactive'
+} else {
+    'Private'
+}
 
 function Get-Digest([string]$Text) {
     [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($Text)))
@@ -36,7 +45,10 @@ function Get-CapabilityRequirements([string]$Profile) {
         'stabilization_similarity_cuda', 'spatial_upscaler_reference_cuda',
         'stabilization_replay_regression', 'cuda_architecture_coverage')
     $base = @('shared_source_equivalence', 'settings_store_round_trip',
-        'phone_camera_contract', 'windows_runtime_contract', 'recording_manager',
+        'phone_camera_contract.shard_1', 'phone_camera_contract.shard_2',
+        'phone_camera_contract.shard_3', 'phone_camera_contract.shard_4',
+        'phone_camera_contract.process_identity', 'phone_camera_contract.media_h264',
+        'windows_runtime_contract', 'recording_manager',
         'agent_control_contract', 'mcp_bridge_contract')
     switch ($Profile) {
         'windows-cpu' { @{ tests = $base; labels = @('gui'); cuda = $false } }
@@ -53,7 +65,7 @@ function Get-CapabilityVerdict($Requirements, $Inventory, $Records, [string[]]$S
     foreach ($label in $Requirements.labels) {
         $matches = @($Inventory | Where-Object { $label -cin (Get-Labels $_) })
         if (!$matches.Count) { $rows += @{ name = "label:$label"; state = 'NotRun'; reason = 'Required label has no registered cases.' } }
-        $names += @($matches.name)
+        else { $names += @($matches | ForEach-Object { $_.name }) }
     }
     foreach ($name in @($names | Sort-Object -Unique)) {
         $record = $Records[$name]
@@ -73,7 +85,19 @@ function Get-PresetDirectory([string]$Name) {
     $presets = Get-Content -LiteralPath (Join-Path $repo 'cmake/CMakePresets.json') -Raw | ConvertFrom-Json
     $testPreset = $presets.testPresets | Where-Object name -eq $Name
     $configure = $presets.configurePresets | Where-Object name -eq $testPreset.configurePreset
-    $configure.binaryDir.Replace('${sourceDir}', $repo)
+    $binaryDir = $configure.binaryDir
+    $visited = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $current = $configure
+    while (-not $binaryDir -and $current -and $current.PSObject.Properties['inherits']) {
+        $parentName = @($current.inherits)[0]
+        if (-not $parentName -or -not $visited.Add($parentName)) { break }
+        $current = $presets.configurePresets | Where-Object name -eq $parentName
+        if ($current -and $current.PSObject.Properties['binaryDir']) { $binaryDir = $current.binaryDir }
+    }
+    if (-not [string]::IsNullOrWhiteSpace($env:OKUFLOW_WORK_DIR) -and $binaryDir -like '*/.work/build/*') {
+        return Join-Path ([IO.Path]::GetFullPath($env:OKUFLOW_WORK_DIR)) ("build/$($configure.name)")
+    }
+    $binaryDir.Replace('${sourceDir}', $repo).Replace('${presetName}', $configure.name)
 }
 
 function Get-TestInventory([string]$Build, [string]$CTest) {
@@ -149,10 +173,13 @@ function Get-RuntimeInputs([string]$Cache, [string]$CTest, [bool]$Gui) {
     }
     Get-ChildItem Env: | Where-Object {
         $_.Name -match '^(QT_|OKUFLOW_|CUDA_|NV_|PATH$|LANG$|LC_|PROCESSOR_ARCHITECTURE$)' -and
-        $_.Name -notin 'OKUFLOW_TEST_RESUME', 'OKUFLOW_AGENT_EXCLUDE_GUI', 'OKUFLOW_FULL_CUDA_SUITE'
+        $_.Name -notin 'OKUFLOW_TEST_RESUME', 'OKUFLOW_AGENT_EXCLUDE_GUI', 'OKUFLOW_FULL_CUDA_SUITE', 'OKUFLOW_GUI_DESKTOP_MODE'
     } | Sort-Object Name | ForEach-Object { $parts["env:$($_.Name)"] = Get-Digest $_.Value }
     $desktop = [ordered]@{}
     if ($Gui) {
+        if ($script:effectiveGuiDesktopMode -eq 'Private') {
+            $desktop.guiDesktopMode = Get-Digest 'Private'
+        }
         # Stable display inputs only, never pointer/focus or user content.
         $display = @(Get-CimInstance Win32_VideoController | Select-Object DeviceID, DriverVersion,
             CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate | Sort-Object DeviceID)
@@ -221,9 +248,20 @@ function Get-CaseResult($Case) {
         if ($marked -and ($oneQtFailure -or $leaseRefusal)) { return 'Interrupted' }
         return 'Failed'
     }
-    # CTest writes DISABLED cases (fixture inputs absent from this checkout)
-    # as status="disabled" without a <skipped> element.
-    if ($Case.SelectSingleNode('skipped') -or $Case.status -eq 'disabled') { return 'Skipped' }
+    # CTest writes <skipped> for declared return-code/regex skips AND for
+    # infrastructure failures (Required Files Missing, Fixture dependency failed,
+    # missing executable). Never classify infrastructure failures as Skipped.
+    $skippedNode = $Case.SelectSingleNode('skipped')
+    if ($skippedNode) {
+        $reason = @([string]$skippedNode.message, [string]$skippedNode.type, [string]$Case.status, [string]$Case.'system-out') -join ' '
+        if ($reason -match '(?i)Required Files Missing|Fixture.*failed|Could not find executable|Unable to find executable|Failed to start|Not Run') {
+            if ($reason -notmatch '(?i)Skipped|SKIP_RETURN_CODE|SKIP_REGULAR_EXPRESSION') {
+                return 'Failed'
+            }
+        }
+        return 'Skipped'
+    }
+    if ($Case.status -eq 'disabled') { return 'Skipped' }
     if ($Case.status -ne 'run') { return 'Failed' }
     if ([string]$Case.'system-out' -match '\[This part of the test output was removed since it exceeds the threshold of') { return 'Unfinished' }
     if ([string]$Case.'system-out' -match '(?m)^SKIP\s*:') { return 'PassedWithSkips' }
@@ -339,6 +377,9 @@ try {
     if ($CapabilityProfile -ne 'development') {
         $cudaEnabled = [regex]::IsMatch($cache, '(?m)^OKUFLOW_ENABLE_CUDA:[^=]+=ON\r?$')
         if ($cudaEnabled -ne $capabilityRequirements.cuda) { throw "Capability profile $CapabilityProfile disagrees with the configured CUDA build." }
+        if ($cudaEnabled -and [regex]::IsMatch($cache, '(?m)^OKUFLOW_CUDA_ARCH_PROFILE:[^=]+=native\r?$')) {
+            throw "Capability profile $CapabilityProfile requires the full release CUDA architecture list, not OKUFLOW_CUDA_ARCH_PROFILE=native."
+        }
         if ($RetryInterrupted -or ($CapabilityProfile -ne 'windows-cuda-kernels' -and ($scoped -or $ExcludeGui))) {
             throw "Capability profile $CapabilityProfile requires the complete unfiltered build inventory."
         }
@@ -367,6 +408,12 @@ try {
     if ($ledger -and $ledger.schema -ne 2) { $ledger = $null }
     if ($Resume -and !$ledger) { throw 'No evidence matches these inputs. Build and run a fresh gate; old passes cannot be reused.' }
     if (!$ledger) { $ledger = @{ schema = 2; build = $BuildDirectory; configuration = $Configuration; results = @{}; evidence = @{}; attempts = @() } }
+    $ledger.compiledCapabilities = @{
+        cudaEnabled      = [regex]::IsMatch($cache, '(?m)^OKUFLOW_ENABLE_CUDA:[^=]+=ON\r?$')
+        cudaArchProfile  = $(if ([regex]::Match($cache, '(?m)^OKUFLOW_CUDA_ARCH_PROFILE:[^=]+=(.+)\r?$').Success) { [regex]::Match($cache, '(?m)^OKUFLOW_CUDA_ARCH_PROFILE:[^=]+=(.+)\r?$').Groups[1].Value.Trim() } else { 'release' })
+        tensorRtEnabled  = [regex]::IsMatch($cache, '(?m)^OKUFLOW_UCT_TENSORRT_ROOT:[^=]+=.+\r?$') -or [bool]$env:TENSORRT_ROOT
+        pchPolicy        = $(if ([regex]::Match($cache, '(?m)^OKUFLOW_USE_PCH:[^=]+=(.+)\r?$').Success) { [regex]::Match($cache, '(?m)^OKUFLOW_USE_PCH:[^=]+=(.+)\r?$').Groups[1].Value.Trim() } else { 'AUTO' })
+    }
     $fingerprinted = if ($RetryInterrupted) {
         @($tests | Where-Object { !$ExcludeGui -or 'gui' -notin (Get-Labels $_) })
     } else { $selected }
@@ -446,13 +493,27 @@ try {
             $ledger.results[$case.name] = $result
             $ledger.evidence[$case.name][$result.fingerprint] = $result
         }
-        $ledger.attempts += @{ id = $id; tests = @($cases.name); partition = $partition.name; parallel = $partition.parallel;
+        $attemptRecord = @{ id = $id; tests = @($cases.name); partition = $partition.name; parallel = $partition.parallel;
             log = $log; junit = $junit; repairReason = $RecheckAfterRepair; priorBlockers = $priorBlockers }
+        if ($partition.name -eq 'gui') { $attemptRecord.guiDesktopMode = $script:effectiveGuiDesktopMode }
+        $ledger.attempts += $attemptRecord
         Save-Ledger $ledger $path
-        Write-Host "CTest partition: $($partition.name), $($cases.Count) tests, --parallel $($partition.parallel)"
-        & $ctest @arguments --parallel $partition.parallel --output-on-failure --no-tests=error -R $expression --output-junit $junit --test-output-size-passed 1048576 --test-output-size-failed 1048576 2>&1 |
-            Tee-Object -FilePath $log | ForEach-Object { Write-Host $_ }
-        $exitCode = $LASTEXITCODE
+        $ctestArgs = @($arguments) + @(
+            '--interactive-debug-mode', '0', '--parallel', "$($partition.parallel)",
+            '--output-on-failure', '--no-tests=error', '-R', $expression,
+            '--output-junit', $junit, '--test-output-size-passed', '1048576',
+            '--test-output-size-failed', '1048576'
+        )
+        if ($partition.name -eq 'gui' -and $script:effectiveGuiDesktopMode -eq 'Private') {
+            . (Join-Path $PSScriptRoot 'windows-build\private_desktop.ps1')
+            Write-Host "CTest partition: $($partition.name) (private Win32 desktop), $($cases.Count) tests, --parallel $($partition.parallel)"
+            $exitCode = Invoke-OkuFlowOnPrivateDesktop -Executable $ctest -ArgumentList $ctestArgs -WorkingDirectory $repo -LogFile $log
+        } else {
+            Write-Host "CTest partition: $($partition.name), $($cases.Count) tests, --parallel $($partition.parallel)"
+            & $ctest @ctestArgs 2>&1 |
+                Tee-Object -FilePath $log | ForEach-Object { Write-Host $_ }
+            $exitCode = $LASTEXITCODE
+        }
         # CTest overwrites these on the next invocation, including a narrow
         # settings check. Retain the original process output for each attempt.
         $details = Join-Path $BuildDirectory 'Testing/Temporary'
@@ -478,7 +539,9 @@ try {
             }
         }
         if ($exitCode -and !@($cases | Where-Object { $ledger.results[$_.name].status -in 'Failed', 'Interrupted' }).Count) {
-            foreach ($case in $cases) { $ledger.results[$case.name].status = 'Unfinished' }
+            foreach ($case in $cases) {
+                if (!$seen.Contains($case.name)) { $ledger.results[$case.name].status = 'Unfinished' }
+            }
             $errors.Add("CTest failed outside an assertion (exit $exitCode); do not accept this gate.")
         }
         Save-Ledger $ledger $path

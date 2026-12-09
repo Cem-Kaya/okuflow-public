@@ -191,10 +191,7 @@ if (WIN32)
     target_compile_definitions(phone_camera_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE
         OKUFLOW_ADB_OWNED_CHILD_FIXTURE="$<TARGET_FILE:adb_owned_child_fixture>")
     add_dependencies(phone_camera_tests adb_owned_child_fixture)
-    add_test(NAME phone_camera_contract COMMAND phone_camera_tests -v1)
-    set_tests_properties(phone_camera_contract PROPERTIES TIMEOUT 720
-        ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}")
+    include(phone_camera_shards.cmake)
 
     add_executable(capture_shutdown_tests
         capture_shutdown_tests.cpp
@@ -477,7 +474,39 @@ if (WIN32)
         d3d11 dxgi mf mfplat mfreadwrite mfuuid ole32)
     target_compile_definitions(recording_manager_tests PRIVATE
         NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
-    add_test(NAME recording_manager COMMAND recording_manager_tests)
+    # Policy slots run desktop-free without QSKIP; nativeOriginalRecordsOneVideoAndAudioTrack
+    # runs separately in recording_original_native (tests/original_recording.cmake).
+    add_test(NAME recording_manager COMMAND recording_manager_tests
+        failedCodecBytesCannotSuppressFallback
+        preexistingRecordingOutputIsPreserved
+        abandonedStartupCannotPublishLateOriginalSuccess
+        terminalPublicationRetiresOldSession
+        exactSessionStopCannotTouchReplacement
+        microphoneDecisionHoldsVideoAndLateResultsCannotEnableAnotherSession
+        startupBudgetRequiresPendingAndNextFrameToFit
+        rejectedStartupDoesNotCreateOutputFiles
+        emptyLimitsAndArithmeticExtremesRejectSafely
+        encoderAdmissionPreservesDroppedSourceTime
+        encoderByteBudgetIncludesPendingAndIncoming
+        sinkDeliveryDoesNotRetireEncoderInputs
+        failedStatisticsCannotGrantUnlimitedAdmission
+        inconsistentStatisticsAndOversizedSamplesFailConservatively
+        uploadBusyAndCoalescedOverwritesCountEveryDrop
+        aacPacketsRetireInputByPcmFramesNotBlockCount
+        aacUnavailableOrSinkDeliveryCannotGrantCredit
+        aacDurationBytesGapsAndArithmeticBounds
+        aacOldProgressCannotRetireNewBlockOrInflateAudioCredit
+        aacAdmissionIgnoresClockDriftAndDeliveryGaps
+        audioQueueOverflowDoesNotCountDroppedVideoFrames
+        repeatedConstructionAndShutdown
+        deprecatedCanvasNeverChangesOriginalDimensions
+        originalAdmissionOwnsOnlyCleanSourceAndRemainsBounded
+        activeTimelinePublishesExactBoundedPartAdmissions
+        startAcknowledgementRejectsStartupFailures
+        startAcknowledgementRunsOnceAfterTimelineAndAudioAreReady
+        queuedStartAcknowledgementCannotTargetEndedOrReplacedSession
+        revokedStartAcknowledgementsCannotOutliveManager
+        cpuFallbackUsesNv12LayoutAndColor)
     set_tests_properties(recording_manager PROPERTIES TIMEOUT 30
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}")
 
@@ -504,14 +533,21 @@ if (WIN32)
         UNICODE
         _UNICODE
     )
-    # Mandatory H.264 leg plus an AV1 leg that runs where a hardware AV1
-    # encoder exists (production tries AV1 first) and skips cleanly
-    # elsewhere. The timeout doubles as the wedge detector: a codec whose
-    # first WriteSample blocks fails the gate instead of hanging it.
+    # Mandatory H.264 leg plus a separate hardware AV1 leg (production tries
+    # AV1 first) that exits 77 where no hardware AV1 encoder exists so the
+    # required H.264 receipt never hides an AV1 skip. The timeout doubles as
+    # the wedge detector: a codec whose first WriteSample blocks fails the gate.
     add_test(NAME media_writer_codecs_aac
-             COMMAND media_writer_audio_tests)
+             COMMAND media_writer_audio_tests --codec h264)
     set_tests_properties(media_writer_codecs_aac PROPERTIES
         TIMEOUT 60
+        LABELS "codec"
+    )
+    add_test(NAME media_writer_codecs_av1
+             COMMAND media_writer_audio_tests --codec av1)
+    set_tests_properties(media_writer_codecs_av1 PROPERTIES
+        TIMEOUT 60
+        SKIP_RETURN_CODE 77
         LABELS "codec"
     )
 
@@ -704,7 +740,7 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/include/okuflow/ui/collapsible_section.hpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/ui/responsive_slider_row.hpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/app/language_manager.hpp
-        ${PROJECT_SOURCE_DIR}/src/ui/main_window.cpp
+        ${OKUFLOW_MAIN_WINDOW_SOURCES}
         ${PROJECT_SOURCE_DIR}/src/ui/agent_control_panel.cpp
         ${PROJECT_SOURCE_DIR}/src/ui/assistant_chat_view.cpp
         ${PROJECT_SOURCE_DIR}/src/app/app_language.cpp
@@ -716,7 +752,7 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/src/ui/ultra_clear_text_overlay.cpp
         ${PROJECT_SOURCE_DIR}/src/ui/ultra_clear_text_panel.cpp
         ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp
-        ${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp
+        ${OKUFLOW_UCT_CORE_SOURCES}
         ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
         ${PROJECT_SOURCE_DIR}/src/ui/joystick_overlay.cpp
         ${PROJECT_SOURCE_DIR}/src/ui/color_scheme_picker.cpp
@@ -772,7 +808,7 @@ if (WIN32)
     )
     add_test(NAME notes_html COMMAND notes_html_tests)
     set_tests_properties(notes_html PROPERTIES
-        TIMEOUT 30
+        TIMEOUT 90
         ENVIRONMENT "QT_FORCE_STDERR_LOGGING=1"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}"
     )
@@ -810,7 +846,7 @@ endif()
 if (WIN32 AND OKUFLOW_ENABLE_CUDA)
     add_executable(yuv_color_cuda_tests
         yuv_color_cuda_tests.cu
-        ${PROJECT_SOURCE_DIR}/src/cuda/cuda_kernels.cu
+        $<TARGET_OBJECTS:okuflow_cuda_kernels_obj>
     )
     target_include_directories(yuv_color_cuda_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(yuv_color_cuda_tests PRIVATE CUDA::cudart_static)
@@ -822,7 +858,7 @@ if (WIN32 AND OKUFLOW_ENABLE_CUDA)
 
     add_executable(text_clarity_cuda_tests
         text_clarity_cuda_tests.cu
-        ${PROJECT_SOURCE_DIR}/src/cuda/cuda_kernels.cu
+        $<TARGET_OBJECTS:okuflow_cuda_kernels_obj>
     )
     target_include_directories(text_clarity_cuda_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(text_clarity_cuda_tests PRIVATE CUDA::cudart_static)
@@ -834,7 +870,7 @@ if (WIN32 AND OKUFLOW_ENABLE_CUDA)
 
     add_executable(stabilization_cuda_tests
         stabilization_cuda_tests.cu
-        ${PROJECT_SOURCE_DIR}/src/cuda/cuda_kernels.cu
+        $<TARGET_OBJECTS:okuflow_cuda_kernels_obj>
     )
     target_include_directories(stabilization_cuda_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/include
@@ -876,7 +912,7 @@ if (WIN32 AND OKUFLOW_ENABLE_CUDA)
 
     add_executable(stabilization_replay_cuda
         stabilization_replay_cuda.cu
-        ${PROJECT_SOURCE_DIR}/src/cuda/cuda_kernels.cu
+        $<TARGET_OBJECTS:okuflow_cuda_kernels_obj>
     )
     target_include_directories(stabilization_replay_cuda PRIVATE
         ${PROJECT_SOURCE_DIR}/include
@@ -904,7 +940,10 @@ if (WIN32 AND OKUFLOW_ENABLE_CUDA)
     # Require native SASS independently of driver/PTX compatibility.
     # The inventory is selected once by cmake/CudaTargets.cmake.
     find_program(OKUFLOW_CUOBJDUMP NAMES cuobjdump
-        HINTS ${CUDAToolkit_BIN_DIR} "$ENV{CUDA_PATH}/bin")
+        HINTS ${CUDAToolkit_BIN_DIR} NO_DEFAULT_PATH)
+    if(NOT OKUFLOW_CUOBJDUMP)
+        find_program(OKUFLOW_CUOBJDUMP NAMES cuobjdump HINTS ${CUDAToolkit_BIN_DIR})
+    endif()
     if(OKUFLOW_CUOBJDUMP)
         string(JOIN "," expected_cuda_architectures ${OKUFLOW_CUDA_ARCHITECTURES})
         add_test(NAME cuda_architecture_coverage

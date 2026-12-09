@@ -122,15 +122,17 @@ jobs:
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
-            build/msvc-cpu
-            !build/msvc-cpu/Testing
-          key: windows-ninja-v1-qt612-${{ steps.toolchain.outputs.key }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'tests/CMakeLists.txt', 'tests/*.cmake') }}-${{ github.sha }}-${{ github.run_id }}
+            .work/build/msvc-cpu
+            !.work/build/msvc-cpu/Testing
+          key: windows-ninja-v2-qt612-${{ steps.toolchain.outputs.key }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'tests/CMakeLists.txt', 'tests/*.cmake') }}-${{ github.sha }}-${{ github.run_id }}
           restore-keys: |
-            windows-ninja-v1-qt612-${{ steps.toolchain.outputs.key }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'tests/CMakeLists.txt', 'tests/*.cmake') }}-
+            windows-ninja-v2-qt612-${{ steps.toolchain.outputs.key }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'tests/CMakeLists.txt', 'tests/*.cmake') }}-
       - name: Configure CPU test preset
         if: ${{ steps.plan.outputs.build == 'true' }}
         run: |
-          cmake --preset msvc-cpu "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" "-DQt6_DIR=$env:QT_ROOT_DIR/lib/cmake/Qt6" -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          # OKUFLOW_USE_PCH=AUTO automatically disables target-local C++ PCH when
+          # CMAKE_CXX_COMPILER_LAUNCHER=sccache is active (MSVC /Fp is non-cacheable).
+          cmake --preset msvc-cpu "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" "-DQt6_DIR=$env:QT_ROOT_DIR/lib/cmake/Qt6" -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DOKUFLOW_USE_PCH=AUTO
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Select PR tests from the configured Ninja graph
         id: selection
@@ -149,11 +151,12 @@ jobs:
         if: ${{ steps.plan.outputs.build == 'true' && steps.selection.outputs.mode != 'none' }}
         run: |
           $selection = Get-Content "$env:OKUFLOW_CI_EVIDENCE/selection.json" -Raw | ConvertFrom-Json
+          $jobs = [Math]::Max(2, [Math]::Min(16, [Environment]::ProcessorCount))
           if ($selection.mode -eq 'full') {
-            cmake --build --preset msvc-cpu-build --parallel 4
+            cmake --build --preset msvc-cpu-build --parallel $jobs
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           } elseif ($selection.targets.Count) {
-            cmake --build --preset msvc-cpu-build --parallel 4 --target @($selection.targets)
+            cmake --build --preset msvc-cpu-build --parallel $jobs --target @($selection.targets)
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - name: Save incremental build for later runs
@@ -161,8 +164,8 @@ jobs:
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
-            build/msvc-cpu
-            !build/msvc-cpu/Testing
+            .work/build/msvc-cpu
+            !.work/build/msvc-cpu/Testing
           key: ${{ steps.build-cache.outputs.cache-primary-key }}
       - name: Validate translations
         if: ${{ steps.build.outcome == 'success' }}
@@ -172,9 +175,14 @@ jobs:
             ./scripts/check_translations.ps1 -QtPrefix $env:QT_ROOT_DIR
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-      - name: Selection contract fixtures
+      - name: Selection and gate contract fixtures
         if: ${{ steps.build.outcome == 'success' }}
-        run: ./scripts/test_select_tests.ps1
+        run: |
+          ./scripts/test_select_tests.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $cmake = (Get-Command cmake.exe -ErrorAction Stop).Source
+          pwsh -NoProfile -File ./scripts/test_test_gate.ps1 -CMake $cmake
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Background CPU checks
         if: ${{ steps.build.outcome == 'success' && (inputs.scope == '' || inputs.scope == 'all' || inputs.scope == 'background') }}
         run: |
@@ -211,7 +219,7 @@ jobs:
           $case = 'main_window_interactions.chromeFollowsNativeOwnerMove'
           if ($selection.mode -ne 'full' -and $case -notin $selection.guiTests) { exit 0 }
           if ('${{ steps.desktop.outcome }}' -ne 'success') { throw 'Remote display preparation failed.' }
-          Copy-Item -LiteralPath build/msvc-cpu/Testing -Destination "$env:OKUFLOW_CI_EVIDENCE/ctest-standard" -Recurse
+          Copy-Item -LiteralPath .work/build/msvc-cpu/Testing -Destination "$env:OKUFLOW_CI_EVIDENCE/ctest-standard" -Recurse
           foreach ($scale in @('1.25', '1.5', '2')) {
             $env:QT_SCALE_FACTOR = $scale
             Write-Host "Scaled motion diagnostic: QT_SCALE_FACTOR=$scale (separate from the full standard-scale gate)"
@@ -220,7 +228,8 @@ jobs:
           }
           Remove-Item Env:QT_SCALE_FACTOR
       - name: Compiler cache statistics
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ always() && steps.plan.outputs.build == 'true' }}
+        continue-on-error: true
         run: sccache --show-stats
       - name: Check display-only result
         if: ${{ inputs.scope == 'desktop' }}
@@ -234,7 +243,7 @@ jobs:
           if (Test-Path -LiteralPath $ledger) {
             Copy-Item -LiteralPath $ledger -Destination "$env:OKUFLOW_CI_EVIDENCE/gates" -Recurse
           }
-          $ctest = 'build/msvc-cpu/Testing'
+          $ctest = '.work/build/msvc-cpu/Testing'
           if (Test-Path -LiteralPath $ctest) {
             Copy-Item -LiteralPath $ctest -Destination "$env:OKUFLOW_CI_EVIDENCE/ctest" -Recurse
           }

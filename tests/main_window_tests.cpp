@@ -314,8 +314,12 @@ QString FitVisualWindow(QWidget& window, const QSize& preferred)
 
 bool CaptureUnobstructed(QWidget& window)
 {
+    HWND activeHandle = GetForegroundWindow();
+    if (!activeHandle && test::IsIsolatedPrivateDesktop()) {
+        activeHandle = GetActiveWindow();
+    }
     DWORD foregroundProcess = 0;
-    GetWindowThreadProcessId(GetForegroundWindow(), &foregroundProcess);
+    GetWindowThreadProcessId(activeHandle, &foregroundProcess);
     if (foregroundProcess != GetCurrentProcessId()) return false;
     // Sample each visible native peer in physical coordinates, not Qt logical
     // coordinates. A foreign topmost window must not become screenshot evidence.
@@ -674,6 +678,7 @@ void MainWindowTests::streamingPreservesReadingState()
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     window.advancedModeButton()->click();
     auto* tabs = Named<QTabWidget>(window, "advancedPage");
     auto* assistantPage = Named<QWidget>(window, "assistantTabPage");
@@ -906,6 +911,7 @@ void MainWindowTests::dependentControls()
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     window.setKeystoneTrackingControls(true, true, false, false, true, false, 1, 2);
     auto buttons = window.findChildren<QPushButton*>();
     bool enabledPause = false;
@@ -1092,7 +1098,11 @@ void MainWindowTests::ultraClearTextOverlayYieldsToModalDialogs()
         // used by Open video, not only the QWidget modality contract.
         const HWND owner = reinterpret_cast<HWND>(window.winId());
         QVERIFY(QTest::qWaitFor([&] {
-            const HWND foreground = GetForegroundWindow();
+            HWND foreground = GetForegroundWindow();
+            if (!foreground && test::IsIsolatedPrivateDesktop()) {
+                foreground = GetLastActivePopup(owner);
+                if (!foreground || foreground == owner) foreground = GetActiveWindow();
+            }
             DWORD process = 0;
             GetWindowThreadProcessId(foreground, &process);
             wchar_t windowClass[64]{};
@@ -1612,6 +1622,7 @@ void MainWindowTests::searchCanHandoffBetweenTabs()
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     window.advancedModeButton()->click();
     auto* tabs = Named<QTabWidget>(window, "advancedPage");
     auto* image = Named<QWidget>(window, "imageTabPage");
@@ -1643,6 +1654,7 @@ void MainWindowTests::activeSearchRecomputesAfterLanguageSwitch()
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     window.advancedModeButton()->click();
     auto* imageSearch = Named<QLineEdit>(window, "imageSettingsSearch");
     auto* searchStatus = Named<QLabel>(window, "imageSettingsSearchStatus");
@@ -1685,6 +1697,7 @@ void MainWindowTests::busyActionSurvivesGermanResize()
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     window.setExplainBusy(true);
     QCoreApplication::processEvents();
     QCOMPARE(window.explainNowButton()->text(), TranslateUi(QStringLiteral("Stop")));
@@ -1749,6 +1762,7 @@ void MainWindowTests::assistantInspectorTabTraversal()
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     window.advancedModeButton()->click();
     auto* advanced = Named<QTabWidget>(window, "advancedPage");
     auto* assistantPage = Named<QWidget>(window, "assistantTabPage");
@@ -2313,6 +2327,7 @@ void MainWindowTests::hideUiPreservesPriorModeAndStreaming()
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     auto* tabs = Named<QTabWidget>(window, "advancedPage");
     auto* settings = Named<QWidget>(window, "settingsTabPage");
     auto* top = Named<QWidget>(window, "topLeftPanel");
@@ -2338,6 +2353,7 @@ void MainWindowTests::hideUiPreservesPriorModeAndStreaming()
     QVERIFY(session.AppendDelta(*ticket, QStringLiteral("First part")));
     assistant.ShowChat(true);
     QTRY_VERIFY(assistant.isVisible());
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     QTRY_VERIFY(toggle->isVisible());
     const QString screenshotPrefix = advancedMode ? QStringLiteral("advanced")
                                                   : QStringLiteral("simple");
@@ -2381,14 +2397,17 @@ void MainWindowTests::hideUiPreservesPriorModeAndStreaming()
 
 void MainWindowTests::mouseFocusedChromeCanIdleFade()
 {
+    const bool privateDesktop = test::IsIsolatedPrivateDesktop();
     POINT ownerPointer{};
-    QVERIFY(GetCursorPos(&ownerPointer));
-    const auto restorePointer = qScopeGuard([ownerPointer] {
-        SetCursorPos(ownerPointer.x, ownerPointer.y);
+    const bool hasNativePointer = !privateDesktop && GetCursorPos(&ownerPointer) != FALSE;
+    if (!privateDesktop) QVERIFY(hasNativePointer);
+    const auto restorePointer = qScopeGuard([hasNativePointer, ownerPointer] {
+        if (hasNativePointer) SetCursorPos(ownerPointer.x, ownerPointer.y);
     });
     MainWindow window;
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY2(ActivateFixtureWindow(&window), test::ActivationFailureMessage());
     auto* top = Named<QWidget>(window, "topLeftPanel");
     auto* idle = Named<QTimer>(window, "simpleChromeIdleTimer");
     QVERIFY(top && idle);
@@ -2398,25 +2417,29 @@ void MainWindowTests::mouseFocusedChromeCanIdleFade()
     // QWidget mouseClick injects Qt events without moving the native cursor.
     // Keep those events and FadeSimpleChrome's actual cursor baseline aligned.
     const QPoint clickLocal = window.simpleModeButton()->rect().center();
-    const QPoint clickGlobal = window.simpleModeButton()->mapToGlobal(clickLocal);
-    QCursor::setPos(clickGlobal);
-    QCoreApplication::processEvents();
-    const QPoint observedClickGlobal = QCursor::pos();
-    // Windows rounds native pixels when Qt maps a mixed-DPI desktop. Check
-    // the requested location within that rounding bound, then inject the
-    // event at the actual cursor location rather than a different baseline.
-    QVERIFY(qAbs(observedClickGlobal.x() - clickGlobal.x()) <= 1);
-    QVERIFY(qAbs(observedClickGlobal.y() - clickGlobal.y()) <= 1);
-    const QPoint observedClickLocal = window.simpleModeButton()->mapFromGlobal(observedClickGlobal);
-    QVERIFY(window.simpleModeButton()->rect().contains(observedClickLocal));
+    QPoint observedClickLocal = clickLocal;
+    if (hasNativePointer) {
+        const QPoint clickGlobal = window.simpleModeButton()->mapToGlobal(clickLocal);
+        QCursor::setPos(clickGlobal);
+        QCoreApplication::processEvents();
+        const QPoint observedClickGlobal = QCursor::pos();
+        // Windows rounds native pixels when Qt maps a mixed-DPI desktop. Check
+        // the requested location within that rounding bound, then inject the
+        // event at the actual cursor location rather than a different baseline.
+        QVERIFY(qAbs(observedClickGlobal.x() - clickGlobal.x()) <= 1);
+        QVERIFY(qAbs(observedClickGlobal.y() - clickGlobal.y()) <= 1);
+        observedClickLocal = window.simpleModeButton()->mapFromGlobal(observedClickGlobal);
+        QVERIFY(window.simpleModeButton()->rect().contains(observedClickLocal));
+    }
     QTest::mouseClick(window.simpleModeButton(), Qt::LeftButton, Qt::NoModifier,
                       observedClickLocal);
     QTRY_VERIFY(window.simpleModeButton()->hasFocus());
     QVERIFY(idle->isActive());
     const QPointF stationaryGlobal(QCursor::pos());
     POINT stationaryNative{};
-    QVERIFY(GetCursorPos(&stationaryNative));
-    const auto pointerIsStationary = [stationaryNative] {
+    if (hasNativePointer) QVERIFY(GetCursorPos(&stationaryNative));
+    const auto pointerIsStationary = [hasNativePointer, stationaryNative] {
+        if (!hasNativePointer) return true;
         POINT current{};
         return GetCursorPos(&current) &&
                current.x == stationaryNative.x && current.y == stationaryNative.y;
@@ -2454,11 +2477,14 @@ void MainWindowTests::mouseFocusedChromeCanIdleFade()
     const QPointF local = window.renderWidget()->mapToGlobal(QPoint(20, 20)) == QCursor::pos()
                               ? QPointF(40, 40) : QPointF(20, 20);
     const QPointF global = window.renderWidget()->mapToGlobal(local.toPoint());
-    QCursor::setPos(global.toPoint());
-    QCoreApplication::processEvents();
-    const QPointF observedGlobal(QCursor::pos());
-    QVERIFY(qAbs(observedGlobal.x() - global.x()) <= 1);
-    QVERIFY(qAbs(observedGlobal.y() - global.y()) <= 1);
+    QPointF observedGlobal = global;
+    if (hasNativePointer) {
+        QCursor::setPos(global.toPoint());
+        QCoreApplication::processEvents();
+        observedGlobal = QPointF(QCursor::pos());
+        QVERIFY(qAbs(observedGlobal.x() - global.x()) <= 1);
+        QVERIFY(qAbs(observedGlobal.y() - global.y()) <= 1);
+    }
     QVERIFY(observedGlobal != stationaryGlobal);
     const QPointF observedLocal = window.renderWidget()->mapFromGlobal(observedGlobal.toPoint());
     QMouseEvent move(QEvent::MouseMove, observedLocal, observedLocal, observedGlobal,
@@ -2469,10 +2495,12 @@ void MainWindowTests::mouseFocusedChromeCanIdleFade()
 
 void MainWindowTests::unrelatedNativeInputCannotRevealChrome()
 {
+    const bool privateDesktop = test::IsIsolatedPrivateDesktop();
     POINT ownerPointer{};
-    QVERIFY(GetCursorPos(&ownerPointer));
-    const auto restorePointer = qScopeGuard([ownerPointer] {
-        SetCursorPos(ownerPointer.x, ownerPointer.y);
+    const bool hasNativePointer = !privateDesktop && GetCursorPos(&ownerPointer) != FALSE;
+    if (!privateDesktop) QVERIFY(hasNativePointer);
+    const auto restorePointer = qScopeGuard([hasNativePointer, ownerPointer] {
+        if (hasNativePointer) SetCursorPos(ownerPointer.x, ownerPointer.y);
     });
     class NativeInputWindow final : public MainWindow {
     public:
@@ -2490,7 +2518,9 @@ void MainWindowTests::unrelatedNativeInputCannotRevealChrome()
     // Drain the native move/enter events before manually expiring the idle
     // timer. Otherwise startup positioning can legitimately reveal chrome
     // after the fixture has already requested its fade.
-    QCursor::setPos(window.renderWidget()->mapToGlobal(window.renderWidget()->rect().center()));
+    if (hasNativePointer) {
+        QCursor::setPos(window.renderWidget()->mapToGlobal(window.renderWidget()->rect().center()));
+    }
     QCoreApplication::processEvents();
     QTest::qWait(100);
     window.renderWidget()->setFocus(Qt::MouseFocusReason);
@@ -2503,7 +2533,11 @@ void MainWindowTests::unrelatedNativeInputCannotRevealChrome()
     MSG message{};
     message.hwnd = reinterpret_cast<HWND>(unrelated.winId());
     message.message = WM_MOUSEMOVE;
-    QVERIFY(GetCursorPos(&message.pt));
+    if (hasNativePointer) {
+        QVERIFY(GetCursorPos(&message.pt));
+    } else {
+        message.pt = POINT{100, 100};
+    }
     message.pt.x += 40;
     window.nativeEventFilter({}, &message, nullptr);
     message.message = WM_KEYDOWN;
@@ -2513,7 +2547,11 @@ void MainWindowTests::unrelatedNativeInputCannotRevealChrome()
 
     message.hwnd = reinterpret_cast<HWND>(window.winId());
     message.message = WM_MOUSEMOVE;
-    QVERIFY(GetCursorPos(&message.pt));
+    if (hasNativePointer) {
+        QVERIFY(GetCursorPos(&message.pt));
+    } else {
+        message.pt = POINT{100, 100};
+    }
     // Logical rounding must not discard one physical pixel of native input.
     ++message.pt.x;
     window.nativeEventFilter({}, &message, nullptr);

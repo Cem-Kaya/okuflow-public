@@ -1,4 +1,5 @@
-if(NOT OKUFLOW_USE_PCH)
+okuflow_pch_is_enabled(_okuflow_test_pch_enabled)
+if(NOT _okuflow_test_pch_enabled)
     return()
 endif()
 

@@ -2,6 +2,53 @@
 
 ## [Unreleased]
 
+- **Global toolchain & workspace modernization:** Upgraded toolchain discovery
+  across build, test, CI, and packaging scripts via unified
+  `scripts/windows-build/resolve_vs.ps1` (`vswhere -all -version '[17.0,)'`,
+  supporting Visual Studio 2026 / MSVC 19.52 alongside VS 2022), CUDA `12.9+` /
+  `13.4.92` (with CUDA 13 `bin/x64` runtime lookup and CUDA-major engine cache
+  key separation), global `TENSORRT_ROOT` (`11.4.0.106`), normalized `QT6_DIR`
+  / `QT_PREFIX` (`Qt 6.12.0 LTS`, fixing the Windows case-insensitive `QT6_DIR`
+  vs `Qt6_DIR` batch collision), and project-local gitignored `.work/` storage
+  (`OKUFLOW_WORK_DIR` override + automatic Git worktree read-only inheritance
+  of `models/`, `engines/`, and `cab-cache/`).
+- **CUDA & C++ disaggregation and compile speed:** Centralized multi-consumer
+  inventories in `cmake/SourceSets.cmake`; deduplicated CUDA kernels into
+  shared `okuflow_cuda_kernels_obj` / `okuflow_uct_kernels_obj` OBJECT
+  libraries with pooled multi-arch `nvcc --threads 0`, `JOB_POOL_COMPILE
+  okuflow_nvcc`, and a fast single-arch `msvc-cuda-dev` (`native`) preset;
+  split `src/cuda/cuda_kernels.cu` into 4 parallel CUDA TUs with verified
+  55/55 PTX-for-PTX parity; split `src/common/ultra_clear_text.cpp`,
+  `src/cuda/cuda_interop.cpp`, `src/app/app_pipeline_runtime.cpp`, and
+  `src/ui/main_window.cpp` into focused parallel TUs; added `OKUFLOW_USE_PCH`
+  `AUTO|ON|OFF` gating so `sccache` CI builds skip non-cacheable MSVC `/Fp`
+  PCH automatically.
+- **Test receipts, sharding, CI & dead-code cleanup:** Fixed `recording_manager`
+  default `QSKIP`, split mandatory H.264 from optional hardware AV1
+  (`SKIP_RETURN_CODE 77`) in `media_writer_audio_tests`, fixed `run_test_gate.ps1`
+  to classify CTest `<skipped>` infrastructure failures as `Failed` without
+  overwriting sibling passes and pass `--interactive-debug-mode 0`, sharded
+  `phone_camera_tests` into parallel protocol/process-identity/H.264/HEVC CTest
+  shards, removed verified dead uncalled methods, and removed redundant
+  `DisplayVersion` from `scripts/generate_winget_manifest.ps1`.
+- **WiX 5.0.2 multi-CAB MSI & shipping toolchain re-pin:** Upgraded pinned WiX
+  to `5.0.2`, implemented deterministic parallel multi-CAB layout (`app`, `qt`,
+  `trt`, `models`) with content-keyed `.work/cab-cache` reuse, eliminated
+  duplicate release bundle snapshots, fixed `test_msi_package.ps1` to enforce
+  path-bound `File -> Component -> Directory` extraction checks, added bounded
+  PE import auditing (`scripts/windows-installer/pe_import_audit.ps1`), and
+  re-pinned shipping redistributables to MSVC `14.52.37029.0` (`vc_redist.x64.exe`
+  + CRT DLLs), CUDA `13.4.92` NVRTC/builtins (`bin/x64/nvrtc64_130_0.dll`,
+  `bin/x64/nvrtc-builtins64_134.dll`), and TensorRT `11.4.0.106` CUDA `13.4`.
+- **Isolated private Win32 desktop GUI testing & MSVC 19.52 UI crash fix:**
+  Added `scripts/windows-build/private_desktop.ps1` (`CreateDesktopW` on
+  `WinSta0` + Job Object cleanup, no `SwitchDesktop`) and integrated
+  `-GuiDesktopMode Auto|Private|Interactive` into `scripts/run_test_gate.ps1`
+  so all 67 GUI tests run unattended with real Win32 HWNDs and D3D12 without
+  stealing foreground focus on the owner's desktop; fixed an MSVC `19.52` `/O2`
+  dangling nested `std::min(std::max(...), std::max(...))` crash in
+  `AssistiveOverlay::UpdatePlacement` and `MainWindow::UpdateSimpleChromeGeometry`.
+
 ## [0.4.2] - 2026-11-18
 
 - The bundled adb is rebuilt from the same adb 37.0.0 source as build

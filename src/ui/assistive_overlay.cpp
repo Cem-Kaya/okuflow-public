@@ -836,10 +836,12 @@ void AssistiveOverlay::UpdatePlacement()
             const QSize layoutMinimum = minimumSizeHint();
             const int minimumDefaultWidth = std::max(360, layoutMinimum.width());
             const int minimumDefaultHeight = std::max(260, layoutMinimum.height());
-            const int overlayWidth = std::min(std::max(minimumDefaultWidth, parentWidth * 43 / 100),
-                                               std::max(minimumDefaultWidth, safe.width()));
-            const int overlayHeight = std::min(std::max(minimumDefaultHeight, parentHeight * 3 / 4),
-                                                std::max(minimumDefaultHeight, safe.height()));
+            const int desiredWidth = std::max(minimumDefaultWidth, parentWidth * 43 / 100);
+            const int maxWidth = std::max(minimumDefaultWidth, safe.width());
+            const int overlayWidth = std::min(desiredWidth, maxWidth);
+            const int desiredHeight = std::max(minimumDefaultHeight, parentHeight * 3 / 4);
+            const int maxHeight = std::max(minimumDefaultHeight, safe.height());
+            const int overlayHeight = std::min(desiredHeight, maxHeight);
             const int x = layoutDirection() == Qt::RightToLeft
                 ? safe.right() - overlayWidth + 1 : safe.left();
             requested = QRect(parentOrigin + QPoint(x, safe.top()),

@@ -40,15 +40,9 @@ if ($Publish) {
     & gh auth status
     if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI authentication is required.' }
 }
-$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-$vsDevCmd = & $vswhere -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find '**/VsDevCmd.bat'
-# Same fallback as agent_build.bat: an interrupted Visual Studio update can
-# mark the 2022 instance incomplete, hiding it from vswhere while its C++
-# tools remain usable. The matrix below still proves the toolchain works.
-$defaultVsDevCmd = Join-Path $env:ProgramFiles 'Microsoft Visual Studio/2022/Community/Common7/Tools/VsDevCmd.bat'
-if (-not $vsDevCmd -and (Test-Path -LiteralPath $defaultVsDevCmd)) { $vsDevCmd = $defaultVsDevCmd }
-if (-not $vsDevCmd) { throw 'Visual Studio 2022 C++ tools are required.' }
-$vsDevCmd = @($vsDevCmd)[0]
+. (Join-Path $PSScriptRoot 'windows-build/resolve_vs.ps1')
+$vs = Resolve-OkuFlowVsInstallation -Range '[17.0,)'
+$vsDevCmd = $vs.VsDevCmd
 $work = Join-Path $env:LOCALAPPDATA "OkuFlow/release-runs/$Version-$([Guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 $started = [DateTime]::UtcNow
@@ -75,8 +69,9 @@ try {
     } | Select-Object -Last 1
     if (-not $bundle) { throw 'No freshly tested, clean bundle matches this source commit.' }
     $snapshot = New-VerifiedBundleSnapshot $bundle (Join-Path $work 'payload')
+    & (Join-Path $PSScriptRoot 'windows-installer/pe_import_audit.ps1') -BundlePath $snapshot.path
     New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
-    & (Join-Path $PSScriptRoot 'build_msi.ps1') -Version $Version -BundlePath $snapshot.path -OutputDirectory $OutputDirectory -AllowUnsignedPreview:$AllowUnsignedPreview
+    & (Join-Path $PSScriptRoot 'build_msi.ps1') -Version $Version -BundlePath $snapshot.path -OutputDirectory $OutputDirectory -AllowUnsignedPreview:$AllowUnsignedPreview -SnapshotVerified
     $msi = Join-Path $OutputDirectory "OkuFlow-$Version-x64.msi"
     $installerAcceptance = 'MSI tables and every extracted payload file verified; clean-VM installation is not established.'
     if ($PreviousInstallerPath) {

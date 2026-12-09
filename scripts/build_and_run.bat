@@ -7,7 +7,8 @@ rem Map UNC paths (e.g. WSL shares) to a temporary drive letter so CUDA/MSBuild 
 pushd "%ROOT_DIR%" >nul
 set ROOT_DIR=%CD%
 
-set BUILD_DIR=%ROOT_DIR%\build
+set "BUILD_DIR=%ROOT_DIR%\.work\build\dev"
+if defined OKUFLOW_WORK_DIR for %%I in ("%OKUFLOW_WORK_DIR%\build\dev") do set "BUILD_DIR=%%~fI"
 set QT_PREFIX_DEFAULT=C:\Qt\6.12.0\msvc2022_64
 
 if not exist "%BUILD_DIR%" (
@@ -36,7 +37,11 @@ if defined QT_PREFIX (
     set "CMAKE_QT_ARGS=-DCMAKE_PREFIX_PATH=%QT_PREFIX% -DQt6_DIR=%QT_PREFIX%\lib\cmake\Qt6"
     call :resolve_qt_bindir "%QT_PREFIX%"
 ) else if defined Qt6_DIR (
-    set "CMAKE_QT_ARGS=-DQt6_DIR=%Qt6_DIR%"
+    if exist "%Qt6_DIR%\Qt6Config.cmake" (
+        set "CMAKE_QT_ARGS=-DQt6_DIR=%Qt6_DIR%"
+    ) else (
+        set "CMAKE_QT_ARGS=-DCMAKE_PREFIX_PATH=%Qt6_DIR% -DQt6_DIR=%Qt6_DIR%\lib\cmake\Qt6"
+    )
     call :resolve_qt_bindir "%Qt6_DIR%"
 ) else if exist "%QT_PREFIX_DEFAULT%" (
     set "CMAKE_QT_ARGS=-DCMAKE_PREFIX_PATH=%QT_PREFIX_DEFAULT% -DQt6_DIR=%QT_PREFIX_DEFAULT%\lib\cmake\Qt6"
@@ -53,10 +58,22 @@ if not defined OKUFLOW_ENABLE_TEXT_SR set "OKUFLOW_ENABLE_TEXT_SR=ON"
 set "CMAKE_EXTRA_ARGS=%CMAKE_EXTRA_ARGS% -DOKUFLOW_ENABLE_CUDA=%OKUFLOW_ENABLE_CUDA%"
 set "CMAKE_EXTRA_ARGS=%CMAKE_EXTRA_ARGS% -DOKUFLOW_ENABLE_TEXT_SR=%OKUFLOW_ENABLE_TEXT_SR%"
 
-cmake -S "%ROOT_DIR%" -B "%BUILD_DIR%" -G "Visual Studio 17 2022" -A x64 %CMAKE_QT_ARGS% %CMAKE_EXTRA_ARGS%
+set "VSDEVCMD="
+for /f "usebackq delims=" %%V in (`pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT_DIR%\scripts\windows-build\resolve_vs.ps1" -PrintVsDevCmd`) do (
+    if not defined VSDEVCMD set "VSDEVCMD=%%V"
+)
+if not defined VSDEVCMD (
+    echo ERROR: Visual Studio 2022/2026+ C++ x64 build tools were not found.
+    goto :fail
+)
+set "VSCMD_SKIP_SENDTELEMETRY=1"
+call "%VSDEVCMD%" -no_logo -arch=x64 -host_arch=x64 >nul
 if errorlevel 1 goto :fail
 
-cmake --build "%BUILD_DIR%" --config Release
+cmake -S "%ROOT_DIR%" -B "%BUILD_DIR%" -G Ninja -DCMAKE_BUILD_TYPE=Release %CMAKE_QT_ARGS% %CMAKE_EXTRA_ARGS%
+if errorlevel 1 goto :fail
+
+cmake --build "%BUILD_DIR%"
 if errorlevel 1 goto :fail
 
 set EXE_PATH=%BUILD_DIR%\cmake\Release\oku_flow.exe

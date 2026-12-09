@@ -10,40 +10,37 @@
       "name": "msvc-base",
       "hidden": true,
       "generator": "Ninja",
-      "cacheVariables": {
-        "CMAKE_PREFIX_PATH": "C:/Qt/6.12.0/msvc2022_64",
-        "Qt6_DIR": "C:/Qt/6.12.0/msvc2022_64/lib/cmake/Qt6"
-      }
+      "binaryDir": "${sourceDir}/.work/build/${presetName}",
+      "cacheVariables": {}
     },
     {
       "name": "msvc-debug",
       "displayName": "MSVC Debug (CUDA)",
       "inherits": "msvc-base",
-      "binaryDir": "${sourceDir}/build/msvc-debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "OKUFLOW_ENABLE_CUDA": "ON",
         "OKUFLOW_ENABLE_TEXT_SR": "ON",
-        "OKUFLOW_ENABLE_TESTS": "OFF"
+        "OKUFLOW_ENABLE_TESTS": "OFF",
+        "OKUFLOW_CUDA_ARCH_PROFILE": "native"
       }
     },
     {
       "name": "msvc-release",
       "displayName": "MSVC Release (CUDA)",
       "inherits": "msvc-base",
-      "binaryDir": "${sourceDir}/build/msvc-release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "OKUFLOW_ENABLE_CUDA": "ON",
         "OKUFLOW_ENABLE_TEXT_SR": "ON",
-        "OKUFLOW_ENABLE_TESTS": "OFF"
+        "OKUFLOW_ENABLE_TESTS": "OFF",
+        "OKUFLOW_CUDA_ARCH_PROFILE": "release"
       }
     },
     {
       "name": "msvc-cpu",
       "displayName": "MSVC Release Tests (CPU only)",
       "inherits": "msvc-base",
-      "binaryDir": "${sourceDir}/build/msvc-cpu",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "OKUFLOW_ENABLE_CUDA": "OFF",
@@ -55,12 +52,24 @@
       "name": "msvc-cuda-tests",
       "displayName": "MSVC Release (CUDA + tests)",
       "inherits": "msvc-base",
-      "binaryDir": "${sourceDir}/build/msvc-cuda-tests",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "OKUFLOW_ENABLE_CUDA": "ON",
         "OKUFLOW_ENABLE_TEXT_SR": "OFF",
-        "OKUFLOW_ENABLE_TESTS": "ON"
+        "OKUFLOW_ENABLE_TESTS": "ON",
+        "OKUFLOW_CUDA_ARCH_PROFILE": "release"
+      }
+    },
+    {
+      "name": "msvc-cuda-dev",
+      "displayName": "MSVC Release Dev (single-arch native CUDA + tests)",
+      "inherits": "msvc-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "OKUFLOW_ENABLE_CUDA": "ON",
+        "OKUFLOW_ENABLE_TEXT_SR": "OFF",
+        "OKUFLOW_ENABLE_TESTS": "ON",
+        "OKUFLOW_CUDA_ARCH_PROFILE": "native"
       }
     }
   ],
@@ -80,6 +89,10 @@
     {
       "name": "msvc-cuda-tests-build",
       "configurePreset": "msvc-cuda-tests"
+    },
+    {
+      "name": "msvc-cuda-dev-build",
+      "configurePreset": "msvc-cuda-dev"
     }
   ],
   "testPresets": [
@@ -96,6 +109,16 @@
     {
       "name": "msvc-cuda-tests",
       "configurePreset": "msvc-cuda-tests",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "msvc-cuda-dev-tests",
+      "configurePreset": "msvc-cuda-dev",
       "output": {
         "outputOnFailure": true
       },

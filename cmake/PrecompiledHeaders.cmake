@@ -1,7 +1,32 @@
 # Project headers deliberately stay outside the PCH, keeping feature-dependent
 # class layouts and fixture seams under each target's existing definitions.
+# AUTO disables target-local C++ PCH whenever CMAKE_CXX_COMPILER_LAUNCHER is set
+# (for example sccache on CI, where MSVC /Fp is non-cacheable).
+
+function(okuflow_pch_is_enabled out_var)
+    string(TOUPPER "${OKUFLOW_USE_PCH}" _mode)
+    if(_mode STREQUAL "OFF" OR _mode STREQUAL "0" OR _mode STREQUAL "FALSE" OR _mode STREQUAL "NO")
+        set(${out_var} FALSE PARENT_SCOPE)
+        return()
+    endif()
+    if(_mode STREQUAL "ON" OR _mode STREQUAL "1" OR _mode STREQUAL "TRUE" OR _mode STREQUAL "YES")
+        set(${out_var} TRUE PARENT_SCOPE)
+        return()
+    endif()
+    if(_mode STREQUAL "AUTO" OR _mode STREQUAL "")
+        if(CMAKE_CXX_COMPILER_LAUNCHER)
+            set(${out_var} FALSE PARENT_SCOPE)
+        else()
+            set(${out_var} TRUE PARENT_SCOPE)
+        endif()
+        return()
+    endif()
+    message(FATAL_ERROR "Invalid OKUFLOW_USE_PCH value '${OKUFLOW_USE_PCH}'; expected AUTO, ON, or OFF.")
+endfunction()
+
 function(okuflow_enable_pch target)
-    if(NOT OKUFLOW_USE_PCH)
+    okuflow_pch_is_enabled(_pch_enabled)
+    if(NOT _pch_enabled)
         return()
     endif()
     set(headers <algorithm> <memory> <string> <vector>)

@@ -57,7 +57,7 @@ add_executable(ultra_clear_text_tests
     ${PROJECT_SOURCE_DIR}/include/okuflow/ui/ultra_clear_text_panel.hpp
     ${PROJECT_SOURCE_DIR}/src/app/ultra_clear_text_controller.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp
-    ${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp
+    ${OKUFLOW_UCT_CORE_SOURCES}
     ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
     ${PROJECT_SOURCE_DIR}/src/common/view_transform.cpp
     ${PROJECT_SOURCE_DIR}/src/common/annotation_model.cpp
@@ -99,7 +99,7 @@ add_executable(ultra_clear_text_windows_ocr_tests
     ultra_clear_text_windows_ocr_tests.cpp
     ultra_clear_text_test_support.hpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp
-    ${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp
+    ${OKUFLOW_UCT_CORE_SOURCES}
     ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_default_recognizer.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_paddle.cpp
@@ -131,7 +131,7 @@ add_executable(uct_paddle_tests
     uct_resident_diagnostic.hpp
     uct_active_regional_diagnostic.hpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp
-    ${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp
+    ${OKUFLOW_UCT_CORE_SOURCES}
     ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
     ${PROJECT_SOURCE_DIR}/src/common/view_transform.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_paddle_processing.cpp
@@ -152,13 +152,13 @@ set_tests_properties(uct_formula_contract PROPERTIES TIMEOUT 30 LABELS "headless
 if(OKUFLOW_ENABLE_CUDA)
     target_sources(uct_paddle_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/cuda/uct_analysis_pool.cpp
-        ${PROJECT_SOURCE_DIR}/src/cuda/uct_kernels.cu)
+        $<TARGET_OBJECTS:okuflow_uct_kernels_obj>)
     target_link_libraries(uct_paddle_tests PRIVATE CUDA::cudart_static)
     set_target_properties(uct_paddle_tests PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON
         CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCHITECTURES}")
     target_sources(ultra_clear_text_windows_ocr_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/cuda/uct_analysis_pool.cpp
-        ${PROJECT_SOURCE_DIR}/src/cuda/uct_kernels.cu)
+        $<TARGET_OBJECTS:okuflow_uct_kernels_obj>)
     target_link_libraries(ultra_clear_text_windows_ocr_tests PRIVATE CUDA::cudart_static)
     set_target_properties(ultra_clear_text_windows_ocr_tests PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON
         CUDA_ARCHITECTURES "${OKUFLOW_CUDA_ARCHITECTURES}")
@@ -227,7 +227,7 @@ foreach(fixture IN ITEMS uct_region_planner uct_region_scheduler)
         ${fixture}_tests.cpp
         ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
         ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp
-        ${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp
+        ${OKUFLOW_UCT_CORE_SOURCES}
         ${PROJECT_SOURCE_DIR}/src/common/view_transform.cpp)
     target_include_directories(${fixture}_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_compile_definitions(${fixture}_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
@@ -241,7 +241,7 @@ add_executable(uct_region_planner_benchmark EXCLUDE_FROM_ALL
     uct_region_planner_benchmark.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp
     ${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp
-    ${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp
+    ${OKUFLOW_UCT_CORE_SOURCES}
     ${PROJECT_SOURCE_DIR}/src/common/view_transform.cpp)
 target_include_directories(uct_region_planner_benchmark PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_compile_definitions(uct_region_planner_benchmark PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)

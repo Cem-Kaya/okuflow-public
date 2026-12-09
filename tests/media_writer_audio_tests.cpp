@@ -382,8 +382,26 @@ bool RunCodecPass(okuflow::VideoRecorder::Codec codec, bool* skipped,
     return passed;
 }
 
-int main()
+int main(int argc, char** argv)
 {
+    bool runH264 = true;
+    bool runAv1 = true;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg(argv[i]);
+        if (arg == "--codec" && i + 1 < argc) {
+            const std::string_view value(argv[++i]);
+            if (value == "h264") {
+                runH264 = true;
+                runAv1 = false;
+            } else if (value == "av1") {
+                runH264 = false;
+                runAv1 = true;
+            } else {
+                std::cerr << "Unknown --codec value: " << value << '\n';
+                return 2;
+            }
+        }
+    }
     const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (FAILED(com) && com != RPC_E_CHANGED_MODE) {
         std::cerr << "COM initialization failed\n";
@@ -397,6 +415,25 @@ int main()
         }
         std::cerr << "Media Foundation initialization failed\n";
         return 1;
+    }
+
+    if (runAv1 && !runH264) {
+        bool av1Skipped = false;
+        const bool av1Passed = RunCodecPass(
+            okuflow::VideoRecorder::Codec::Av1, &av1Skipped);
+        std::cout << "AV1 leg: "
+                  << (av1Skipped
+                          ? "SKIPPED (no hardware AV1 encoder)"
+                          : (av1Passed ? "PASSED" : "FAILED"))
+                  << '\n';
+        MFShutdown();
+        if (SUCCEEDED(com)) {
+            CoUninitialize();
+        }
+        if (av1Skipped) {
+            return 77;
+        }
+        return av1Passed ? 0 : 1;
     }
 
     // H.264 has a guaranteed software MFT on every Windows machine: its leg
@@ -413,15 +450,17 @@ int main()
                      "as a failure\n";
         passed = false;
     }
-    bool av1Skipped = false;
-    const bool av1Passed = RunCodecPass(
-        okuflow::VideoRecorder::Codec::Av1, &av1Skipped);
-    std::cout << "AV1 leg: "
-              << (av1Skipped
-                      ? "SKIPPED (no hardware AV1 encoder)"
-                      : (av1Passed ? "PASSED" : "FAILED"))
-              << '\n';
-    passed = passed && av1Passed;
+    if (runAv1) {
+        bool av1Skipped = false;
+        const bool av1Passed = RunCodecPass(
+            okuflow::VideoRecorder::Codec::Av1, &av1Skipped);
+        std::cout << "AV1 leg: "
+                  << (av1Skipped
+                          ? "SKIPPED (no hardware AV1 encoder)"
+                          : (av1Passed ? "PASSED" : "FAILED"))
+                  << '\n';
+        passed = passed && av1Passed;
+    }
     // Bypass Start's advisory precheck to model another process publishing a
     // file immediately before native sink creation. The sink itself must be
     // exclusive, including for a pre-existing zero-byte user file.

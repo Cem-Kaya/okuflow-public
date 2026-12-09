@@ -54,7 +54,7 @@ function Assert-OkuFlowUctCudaSource([string]$Cuda, [string]$BuildLicense = '') 
     if ($BuildLicense -and (Get-FileHash -LiteralPath $license).Hash -cne (Get-FileHash -LiteralPath $BuildLicense).Hash) {
         throw 'UCT NVRTC source license differs from the effective configured CUDA toolkit license.'
     }
-    foreach ($relative in @('bin/nvrtc64_120_0.dll','bin/nvrtc-builtins64_129.dll')) {
+    foreach ($relative in @('bin/x64/nvrtc64_130_0.dll','bin/x64/nvrtc-builtins64_134.dll')) {
         Assert-UctRegularPath (Join-UctContainedPath $root $relative) -File
     }
 }

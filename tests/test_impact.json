@@ -2,7 +2,7 @@
   "version": 1,
   "full": [
     "(^|/)CMakeLists\\.txt$", "(^|/)CMake(User)?Presets\\.json$",
-    "^cmake/", "^tests/[^/]+\\.cmake$",
+    "^cmake/", "^tests/[^/]+\\.cmake$", "^scripts/windows-build/",
     "^scripts/(run_test_gate\\.ps1|agent_build\\.bat|select_tests\\.ps1|agent_check\\.ps1|test_select_tests\\.ps1|initialize_windows_ci_toolchain\\.ps1|run_windows_ci_gui\\.ps1)$",
     "^tests/test_impact\\.json$", "^\\.github/workflows/", "(^|/)(toolchain[^/]*|[^/]*toolchain)\\.[^/]+$"
   ],
@@ -14,7 +14,7 @@
     },
     {
       "paths": ["^include/okuflow/common/video_(recap|memory_stream)\\.hpp$", "^src/common/video_(recap|memory_stream)\\.cpp$", "^include/okuflow/app/frozen_camera_scene\\.hpp$"],
-      "tests": ["^video_recap_", "^video_memory_stream_", "^video_playback_contract$", "^video_transport_contract$", "^native_app_control_offscreen$", "^shared_source_equivalence$"]
+      "tests": ["^video_recap_", "^video_memory_stream_", "^video_playback_contract$", "^video_transport_contract$", "^shared_source_equivalence$"]
     },
     { "paths": ["^android/", "^scripts/android_camera_probe\\.py$"], "tests": [], "extraChecks": ["android-host-protocol"] },
     {

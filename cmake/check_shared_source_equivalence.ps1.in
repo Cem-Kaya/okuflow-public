@@ -77,8 +77,9 @@ foreach ($entry in $db) {
     $flags = [Collections.Generic.List[string]]::new()
     $preprocess = [Collections.Generic.List[string]]::new()
     $definitions = [Collections.Generic.List[string]]::new()
+    $entryFileNorm = $entry.file.Replace('\','/')
     foreach ($arg in $args[1..($args.Length-1)]) {
-        if ($arg -eq $entry.file -or $arg -in @('/c','-c','/nologo','-nologo')) { continue }
+        if ($arg.Replace('\','/') -ieq $entryFileNorm -or $arg -in @('/c','-c','/nologo','-nologo')) { continue }
         if ($arg -cmatch '^[/\-](Fo|Fd|Fp|Yu|Yc)') { continue }
         if ($arg -cmatch '^[/\-]FI' -and $arg -match '[/\\]cmake_pch\.hxx$') { continue }
         # Everything except environment arguments must match exactly, including

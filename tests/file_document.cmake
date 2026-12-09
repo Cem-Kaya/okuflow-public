@@ -22,7 +22,9 @@ set_tests_properties(file_document_contract PROPERTIES TIMEOUT 30 LABELS "headle
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;OKUFLOW_QPDF_ROOT=${_qpdf_runtime}"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}"
     REQUIRED_FILES "${PROJECT_SOURCE_DIR}/src/common/file_document.cpp;${PROJECT_SOURCE_DIR}/include/okuflow/common/file_document.hpp;${PROJECT_SOURCE_DIR}/src/common/file_annotations.cpp;${PROJECT_SOURCE_DIR}/include/okuflow/common/file_annotations.hpp;${PROJECT_SOURCE_DIR}/include/okuflow/common/media_frame_layout.hpp;${_qpdf_runtime}/bin/qpdf.exe;${_qpdf_runtime}/bin/qpdf30.dll;$<TARGET_FILE:Qt6::Pdf>")
-add_test(NAME pdf_export_distribution_contract COMMAND pwsh -NoProfile -File ${PROJECT_SOURCE_DIR}/scripts/test_pdf_export.ps1)
+include("${PROJECT_SOURCE_DIR}/cmake/PowerShell.cmake")
+okuflow_find_powershell(OKUFLOW_PWSH_EXECUTABLE)
+add_test(NAME pdf_export_distribution_contract COMMAND "${OKUFLOW_PWSH_EXECUTABLE}" -NoProfile -File ${PROJECT_SOURCE_DIR}/scripts/test_pdf_export.ps1)
 set(_pdf_inputs "${PROJECT_SOURCE_DIR}/scripts/test_pdf_export.ps1;${PROJECT_SOURCE_DIR}/scripts/stage_pdf_export.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/pdf_bundle.ps1;${PROJECT_SOURCE_DIR}/scripts/qpdf/pins.json;${_qpdf_runtime}/bin/qpdf.exe;${_qpdf_runtime}/bin/qpdf30.dll")
 foreach(_notice LICENSE.txt NOTICE.md OPENSSL_LICENSE.txt ZLIB_LICENSE.txt LIBJPEG_TURBO_LICENSE.txt)
     list(APPEND _pdf_inputs "${PROJECT_SOURCE_DIR}/scripts/qpdf/${_notice}" "${_qpdf_runtime}/licenses/${_notice}")

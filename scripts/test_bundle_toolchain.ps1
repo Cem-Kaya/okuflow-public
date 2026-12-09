@@ -15,7 +15,7 @@ foreach ($name in @('CMAKE_GENERATOR','CMAKE_ARGS','OKUFLOW_BUNDLE_BUILD_DIR',
     'PATH','__VSCMD_PREINIT_PATH')) {
     $saved[$name] = [Environment]::GetEnvironmentVariable($name,'Process')
 }
-$initializationMarker = 'Initializing Visual Studio 2022 x64 toolchain.'
+$initializationMarker = 'Initializing Visual Studio x64 toolchain.'
 $script:initializationsObserved = 0
 function Assert-Toolchain([bool]$Value,[string]$Message) { if (-not $Value) { throw $Message } }
 function Invoke-Preflight([string]$Case,[bool]$ExpectPass,[string]$ExpectedMessage,[bool]$ExpectInitialization = $false) {
@@ -73,11 +73,11 @@ try {
     $claimWatch = [Diagnostics.Stopwatch]::StartNew()
     $configurationOutput = (& $checker -RepositoryPath $repository -BuildDirectory $env:OKUFLOW_BUNDLE_BUILD_DIR -ConfigurationOnly | Out-String)
     Assert-Toolchain ($configurationOutput.Contains('configuration only')) 'Configuration-only check did not identify its limited scope.'
-    Assert-Toolchain (-not $configurationOutput.Contains('Ninja, VS2022 x64 tools')) 'Configuration-only mode certified a claimed toolchain.'
+    Assert-Toolchain (-not $configurationOutput.Contains('Ninja, Visual Studio x64 tools')) 'Configuration-only mode certified a claimed toolchain.'
     $spoofFailure = ''
     try { & $checker -RepositoryPath $repository -BuildDirectory $env:OKUFLOW_BUNDLE_BUILD_DIR | Out-Null }
     catch { $spoofFailure = $_.Exception.Message }
-    Assert-Toolchain ($spoofFailure.Contains('not a registered Visual Studio 2022')) "A forged VS environment claim was not independently refused: $spoofFailure"
+    Assert-Toolchain ($spoofFailure.Contains('not a registered Visual Studio')) "A forged VS environment claim was not independently refused: $spoofFailure"
     $claimWatch.Stop()
     Write-Output ("PASS bundle preflight: reject-forged-environment ({0:F2} s)" -f $claimWatch.Elapsed.TotalSeconds)
     # The actual batch must initialize the installed shell even with those

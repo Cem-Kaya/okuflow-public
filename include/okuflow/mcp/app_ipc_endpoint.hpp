@@ -14,7 +14,6 @@ class AppIpcEndpoint final : public QObject {
     QString InstanceSelector() const;
     QString PendingClientName() const;
     QString PendingPeerId() const;
-    QString ActiveLease() const;
     bool ApprovePending(const QString &expectedPeerId, const agent::ControlGrants &grants);
     void Revoke();
     void SetPendingChanged(std::function<void()> callback);

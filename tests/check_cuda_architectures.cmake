@@ -1,6 +1,6 @@
 # Asserts that the built application embeds native SASS for every CUDA
 # architecture OkuFlow claims to support. A missing architecture only fails
-# at kernel-launch time or depend on driver/PTX compatibility, so
+# at kernel-launch time or depends on driver/PTX compatibility, so
 # this inventory check runs on the build machine instead. Invoke with:
 #   cmake -DOKUFLOW_CUOBJDUMP=<cuobjdump> -DOKUFLOW_EXECUTABLE=<exe>
 #         -DOKUFLOW_EXPECTED_ARCHS=75,80,... -P check_cuda_architectures.cmake
@@ -20,11 +20,33 @@ if(NOT elf_result EQUAL 0)
         "cuobjdump --list-elf failed for ${OKUFLOW_EXECUTABLE}: ${elf_error}")
 endif()
 
+if(OKUFLOW_EXPECTED_ARCHS STREQUAL "native")
+    string(REGEX MATCHALL "sm_[0-9]+\\.cubin" native_cubins "${elf_list}")
+    list(LENGTH native_cubins native_count)
+    if(native_count EQUAL 0)
+        message(FATAL_ERROR
+            "${OKUFLOW_EXECUTABLE} has no embedded native CUDA cubins.\n"
+            "Embedded images:\n${elf_list}")
+    endif()
+    message(STATUS
+        "CUDA native architecture coverage OK (${native_count} cubin(s)) in "
+        "${OKUFLOW_EXECUTABLE}")
+    return()
+endif()
+
 string(REPLACE "," ";" expected_archs "${OKUFLOW_EXPECTED_ARCHS}")
 set(missing_archs "")
+set(expected_cubin_count "")
+set(count_mismatches "")
 foreach(arch IN LISTS expected_archs)
-    if(NOT elf_list MATCHES "sm_${arch}\\.cubin")
+    string(REGEX MATCHALL "sm_${arch}\\.cubin" arch_matches "${elf_list}")
+    list(LENGTH arch_matches arch_count)
+    if(arch_count EQUAL 0)
         list(APPEND missing_archs "sm_${arch}")
+    elseif(expected_cubin_count STREQUAL "")
+        set(expected_cubin_count "${arch_count}")
+    elseif(NOT arch_count EQUAL expected_cubin_count)
+        list(APPEND count_mismatches "sm_${arch}=${arch_count} (expected ${expected_cubin_count})")
     endif()
 endforeach()
 
@@ -35,6 +57,13 @@ if(missing_archs)
         "Embedded images:\n${elf_list}")
 endif()
 
+if(count_mismatches)
+    string(JOIN ", " mismatch_text ${count_mismatches})
+    message(FATAL_ERROR
+        "${OKUFLOW_EXECUTABLE} has uneven CUDA cubin counts across architectures: ${mismatch_text}\n"
+        "Embedded images:\n${elf_list}")
+endif()
+
 message(STATUS
-    "CUDA architecture coverage OK (${OKUFLOW_EXPECTED_ARCHS}) in "
+    "CUDA architecture coverage OK (${OKUFLOW_EXPECTED_ARCHS}, ${expected_cubin_count} cubin(s) each) in "
     "${OKUFLOW_EXECUTABLE}")

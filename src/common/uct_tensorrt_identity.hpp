@@ -57,13 +57,16 @@ inline void CheckKeyInputs(const QByteArray& rawGraphSha256, const QByteArray& r
 }
 inline QByteArray Fp32PlanKey(const QByteArray& rawGraphSha256, const QByteArray& rawUuid,
                              bool detection, int maximumBatch, bool variableWidth,
-                             const QByteArray& builderVersion = kBuilderVersion) {
+                             const QByteArray& builderVersion = kBuilderVersion,
+                             int cudaMajor = 12) {
     CheckKeyInputs(rawGraphSha256,rawUuid);
     if (!RuntimeAtLeastMinimum(builderVersion)) throw std::invalid_argument("invalid TensorRT builder version");
-    const auto bytes=QByteArray("uct-fp32-v2\n")+rawGraphSha256.toHex()+'\n'+rawUuid.toHex()+
+    if (cudaMajor < 12) throw std::invalid_argument("invalid CUDA runtime major");
+    auto bytes=QByteArray("uct-fp32-v2\n")+rawGraphSha256.toHex()+'\n'+rawUuid.toHex()+
         "\ntrt"+builderVersion+"-fp32-tf32-default-opt2-workspace256MiB-aux0\n"+
         (detection ? "det-32-544x960-960x960" : "rec-48x1024")+'\n'+
         QByteArray::number(maximumBatch)+Fp32ProfileTag(detection,maximumBatch,variableWidth);
+    if (cudaMajor >= 13) bytes += "\ncuda" + QByteArray::number(cudaMajor);
     return QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex();
 }
 inline QByteArray LegacyFp32PlanKey(const QByteArray& rawGraphSha256, const QByteArray& rawUuid,

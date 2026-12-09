@@ -30,9 +30,9 @@
     },
     {
       "id": "tensorrt",
-      "version": "11.4.0.106 Windows AMD64 CUDA12.9",
+      "version": "11.4.0.106 Windows AMD64 CUDA13.4",
       "licenseDeclared": "LicenseRef-NVIDIA-TensorRT-11.4",
-      "archiveSha256": "82d29828ff7611b90f524cc13d45e56c752a6f4a3d223b07275012d0a2047bdc",
+      "archiveSha256": "b6fd86301ad803492adf7a06de29ce45e3968d29637a1437d0fb0994f412c980",
       "licenseUrl": "https://docs.nvidia.com/deeplearning/tensorrt/11.4.0/reference/sla.html",
       "noticePaths": [
         "app/ocr/tensorrt/doc/TENSORRT_11_4_LICENSE.html",
@@ -41,14 +41,14 @@
         "app/ocr/tensorrt/doc/PROVENANCE.json"
       ],
       "name": "NVIDIA TensorRT private runtime and local builder",
-      "downloadLocation": "https://developer.nvidia.com/downloads/compute/machine-learning/tensorrt/11.4.0/zip/TensorRT-Enterprise-11.4.0.106-Windows-amd64-cuda-12.9-Release-external.zip",
+      "downloadLocation": "https://developer.nvidia.com/downloads/compute/machine-learning/tensorrt/11.4.0/zip/TensorRT-Enterprise-11.4.0.106-Windows-amd64-cuda-13.4-Release-external.zip",
       "licensePath": "app/ocr/tensorrt/doc/TENSORRT_11_4_LICENSE.html"
     },
     {
       "id": "cuda-nvrtc",
-      "version": "CUDA 12.9.2 NVRTC 12.9.86",
-      "licenseDeclared": "LicenseRef-NVIDIA-CUDA-12.9",
-      "licenseUrl": "https://docs.nvidia.com/cuda/archive/12.9.2/eula/index.html",
+      "version": "CUDA 13.4.92 NVRTC 13.4",
+      "licenseDeclared": "LicenseRef-NVIDIA-CUDA-13.4",
+      "licenseUrl": "https://docs.nvidia.com/cuda/eula/index.html",
       "noticePaths": [
         "app/ocr/tensorrt/cuda/LICENSE"
       ],
@@ -71,9 +71,9 @@
     }
   ],
   "provenance": {
-    "selectedArchiveEntries": "2026-10-24: selected ORT/TRT entries matched cached ZIP bytes. Full TensorRT ZIP freshly rehashed to the independent pins.json SHA256; ORT whole-archive rehash not repeated.",
-    "cuda": "NVRTC, matching builtins and LICENSE hashes match the existing offline-payload-candidate inventory and current installed files; installer archive not checked",
-    "runtimeClosure": "Desktop SM75/86/89/120 plus PTX. Initial SM75+PTX-only cold check refused missing SM89; repair validation pending. Server SM80/90/100 resources are outside this desktop bundle; full external SDK override remains available.",
+    "selectedArchiveEntries": "2026-12-09: full official TensorRT-Enterprise-11.4.0.106-Windows-amd64-cuda-13.4-Release-external.zip downloaded and hashed (b6fd8630...); all 9 TensorRT entries verified bit-for-bit against both the official ZIP and machine-global TensorRT 11.4.0.106.",
+    "cuda": "CUDA 13.4.92 NVRTC (bin/x64/nvrtc64_130_0.dll), matching builtins (bin/x64/nvrtc-builtins64_134.dll), and toolkit LICENSE hashed from installed CUDA v13.4.",
+    "runtimeClosure": "Desktop SM75/86/89/120 plus PTX (CUDA 13.4 drops sm_61 Pascal). Server SM80/90/100 resources are outside this desktop bundle; full external SDK override remains available.",
     "installerAcceptance": "pending disposable Windows VM",
     "tensorRtLicense": "Original versioned HTML retained in third_party/tensorrt/LICENSE-11.4.html; source and Supplement 2 runtime DLL terms reviewed by parent"
   },
@@ -162,8 +162,8 @@
       "root": "tensorrt",
       "source": "bin/nvinfer_11.dll",
       "path": "app/ocr/tensorrt/bin/nvinfer_11.dll",
-      "bytes": 412735600,
-      "sha256": "9f658dc8e7d485371eb56c82db96b1f4f9d883c29098c449c4033f7126e3d17f",
+      "bytes": 394814576,
+      "sha256": "24c40791e950e17e44fc777e81dd22fc9da0db856d5f45fc379211d34d384044",
       "package": "tensorrt"
     },
     {
@@ -171,23 +171,23 @@
       "source": "bin/nvonnxparser_11.dll",
       "path": "app/ocr/tensorrt/bin/nvonnxparser_11.dll",
       "bytes": 2241648,
-      "sha256": "b9ba5e537703cad214479efea1046b773a5a808d69171d922b9bf797682d8faa",
+      "sha256": "4a426d73970ce3af7fc1a1f1f29f8957933a28ce7e0fee18b7fb0227f71d685e",
       "package": "tensorrt"
     },
     {
       "root": "tensorrt",
       "source": "bin/nvinfer_builder_resource_sm75_11.dll",
       "path": "app/ocr/tensorrt/bin/nvinfer_builder_resource_sm75_11.dll",
-      "bytes": 168738416,
-      "sha256": "7bd13f84f0ac1b808ef52f072354920f1a54e33320b45e8c7790940dd9128a05",
+      "bytes": 118533232,
+      "sha256": "7b47a94f3b05f83c3af4f4446a78bc811efad7985ce9909b1a45ed02fa73c267",
       "package": "tensorrt"
     },
     {
       "root": "tensorrt",
       "source": "bin/nvinfer_builder_resource_ptx_11.dll",
       "path": "app/ocr/tensorrt/bin/nvinfer_builder_resource_ptx_11.dll",
-      "bytes": 505629808,
-      "sha256": "7063744c7c77a54812a09947639f2e4b3709f533af4c9ce567a83b682bb3b9f4",
+      "bytes": 242597488,
+      "sha256": "de9c41c6584721101fd57aaa271009e68a59c58a5ccbe860d0b853a9d1169b36",
       "package": "tensorrt"
     },
     {
@@ -224,26 +224,26 @@
     },
     {
       "root": "cuda",
-      "source": "bin/nvrtc64_120_0.dll",
-      "path": "app/ocr/tensorrt/cuda/bin/nvrtc64_120_0.dll",
-      "bytes": 89832960,
-      "sha256": "0cc63349fedffeec1660b30955e8028b6e4e4c26cf1e41c56dc4569fd5eca82c",
+      "source": "bin/x64/nvrtc64_130_0.dll",
+      "path": "app/ocr/tensorrt/cuda/bin/nvrtc64_130_0.dll",
+      "bytes": 106038896,
+      "sha256": "c92027e5eae58b6f272cafb438bf59b55deb02bd326b183956e84e0a180dbd14",
       "package": "cuda-nvrtc"
     },
     {
       "root": "cuda",
-      "source": "bin/nvrtc-builtins64_129.dll",
-      "path": "app/ocr/tensorrt/cuda/bin/nvrtc-builtins64_129.dll",
-      "bytes": 7217664,
-      "sha256": "c405226b0b394ed8bdc593bb1419b94a989f93248ed2873e8f2e0e27c1688ca1",
+      "source": "bin/x64/nvrtc-builtins64_134.dll",
+      "path": "app/ocr/tensorrt/cuda/bin/nvrtc-builtins64_134.dll",
+      "bytes": 7243376,
+      "sha256": "73768e90526e8a43d5eb356f0ffad198468e8c15e95d45a84c6c4b12fb9aa02f",
       "package": "cuda-nvrtc"
     },
     {
       "root": "cuda",
       "source": "LICENSE",
       "path": "app/ocr/tensorrt/cuda/LICENSE",
-      "bytes": 67876,
-      "sha256": "72c22161fc1ebf242443d45158a7dd382d68597b00eeb7a7f539be5c6114be33",
+      "bytes": 68070,
+      "sha256": "088381bc2d891e719a2a9398645b00bb45f3b24231473a8283ac7e3e66b8a028",
       "package": "cuda-nvrtc"
     },
     {
@@ -251,7 +251,7 @@
       "source": "scripts/uct/pins.json",
       "path": "app/ocr/pins.json",
       "bytes": 3996,
-      "sha256": "72b55daa63a5ca6e64a034a65bb3c96d7fa805b3a020eaa44a165265887c4a8a",
+      "sha256": "1c17071d861fc925ff08b7f3c015de41f06bad0d48b5f4ff4a3bae8c4560ea54",
       "package": "okuflow"
     },
     {
@@ -290,24 +290,24 @@
       "root": "tensorrt",
       "source": "bin/nvinfer_builder_resource_sm86_11.dll",
       "path": "app/ocr/tensorrt/bin/nvinfer_builder_resource_sm86_11.dll",
-      "bytes": 255198320,
-      "sha256": "8a25ec5d15fdaa3f51fff2de9d9bcecb308141b1d92d1dc37faabf64b847d1a5",
+      "bytes": 180030576,
+      "sha256": "351cf7eb5fe7b605fa48b1eb811a65b7e6b4746fd2b911c6ca8a768b0434edfd",
       "package": "tensorrt"
     },
     {
       "root": "tensorrt",
       "source": "bin/nvinfer_builder_resource_sm89_11.dll",
       "path": "app/ocr/tensorrt/bin/nvinfer_builder_resource_sm89_11.dll",
-      "bytes": 267857008,
-      "sha256": "47a92f598f96abadbc6076fe07e4abab15aff1a14867a3ecbd1d7996f845d731",
+      "bytes": 189072496,
+      "sha256": "7aced8ca0208605eda8cdd77840ddab2eb5a91b3e3a568571be12c0549c61ac2",
       "package": "tensorrt"
     },
     {
       "root": "tensorrt",
       "source": "bin/nvinfer_builder_resource_sm120_11.dll",
       "path": "app/ocr/tensorrt/bin/nvinfer_builder_resource_sm120_11.dll",
-      "bytes": 402072688,
-      "sha256": "6c9100e8c4ddc55b0ecf8fa878968559a5bab17b84f8d5c64080a1f38d332be1",
+      "bytes": 269390448,
+      "sha256": "cb69e038787ddf4f1a15f18517ec158ba9e5d581a4248831db6c35a9d806bec0",
       "package": "tensorrt"
     }
   ],

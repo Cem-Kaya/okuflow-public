@@ -28,7 +28,6 @@ UpgradeBehavior: install
 AppsAndFeaturesEntries:
 - DisplayName: OkuFlow
   Publisher: OkuFlow
-  DisplayVersion: $version
   ProductCode: '$($receipt.productCode)'
 Installers:
 - Architecture: x64

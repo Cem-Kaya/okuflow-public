@@ -109,9 +109,10 @@ the main agreement requires material application functionality and access only
 by the application. These libraries remain in OkuFlow's private runtime folder.
 Headers, `trtexec`, SDK archives and developer tools are excluded.
 
-The CUDA 12.9 license's Attachment A lists NVRTC and its builtins as
-redistributable. The proposed dependency subset retains that exact toolkit
-license and matching DLL bytes. ONNX Runtime CPU retains Microsoft's MIT license,
+The CUDA 13.4 license's Attachment A lists NVRTC and its builtins as
+redistributable. The shipping dependency subset retains that exact toolkit
+license and matching DLL bytes (`bin/x64/nvrtc64_130_0.dll` and
+`bin/x64/nvrtc-builtins64_134.dll`). ONNX Runtime CPU retains Microsoft's MIT license,
 third-party notices and privacy document. No driver, owner engine cache or
 prebuilt GPU plan is distributed. Runtime dependency closure, the staged SBOM
 and candidate-specific installer checks must be verified before publication;
@@ -593,10 +594,10 @@ on the proprietary runtime.
 ## Microsoft Visual C++ Windows runtime
 
 The Windows ZIP retains Microsoft's unmodified signed x64 redistributable
-14.44.35211.0 and its exact embedded English EULA as
+14.52.37029.0 and its exact embedded English EULA as
 `licenses/MICROSOFT_VC_RUNTIME_LICENSE.rtf`. Version, installer and EULA
 SHA-256 pins live in `scripts/vc-runtime/pins.json`. The build uses the
-licensed Visual Studio 2022 redistributable; Microsoft's redistribution
+licensed Visual Studio 2026 (MSVC 14.52) redistributable; Microsoft's redistribution
 terms apply independently of OkuFlow's dual license. The native launcher
 uses the static CRT (/MT); the Qt application uses a system installation.
 No app-local CRT DLLs are copied. The launcher requests the user's vendor

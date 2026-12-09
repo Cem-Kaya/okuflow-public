@@ -139,7 +139,8 @@ class NativeFormulaEngine final : public formula::Engine {
         b.source=formula::ReadPinned(model_,source,part+".onnx",cancel);
         CheckTime(cancel,deadline);
         const auto sdk=runtime_paths::TensorRtRoot(qEnvironmentVariable("OKUFLOW_UCT_TENSORRT_ROOT"),
-            QCoreApplication::applicationDirPath(),qEnvironmentVariable("LOCALAPPDATA"));
+            QCoreApplication::applicationDirPath(),qEnvironmentVariable("LOCALAPPDATA"),
+            qEnvironmentVariable("TENSORRT_ROOT"));
         s.libraries->PrepareBuilder(sdk);
         b.builder.reset(static_cast<nvinfer1::IBuilder*>(s.libraries->builder(&s.logger,NV_TENSORRT_VERSION)));
         Require(bool(b.builder),"Formula builder creation failed.");

@@ -101,7 +101,7 @@ must show that row only in the opened control-settings section, without a
 tool-triggered popup. `ApprovePending(expectedPeerId, ControlGrants)` is a GUI-only trusted UI
 action that calls the service's external `Begin`. There is no approve, enable,
 lease, grant or shell method in IPC. `Revoke()` ends the exact lease. Use
-`ActiveLease()` and `AppControlService::ContextStatus()` for grant, budget and
+`AppControlService::ContextStatus()` for grant, budget and
 remaining-time UI. `SetEnabled(false)` closes the owned listener, removes its
 descriptor, retires the lease and clears pairing. App shutdown uses the same
 path. The service enforces the 300-second absolute / 60-second idle lease and

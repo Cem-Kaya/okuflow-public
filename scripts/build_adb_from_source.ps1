@@ -155,11 +155,11 @@ try {
     # into this executable. Wireless mDNS discovery is outside our USB feature.
     & $bash -lc 'set -e; root="$(cygpath -u "$OKUFLOW_ADB_BUILD_ROOT")"; cmake -S "$root/prepared/android-tools-37.0.0" -B "$root/repro-adb-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DANDROID_TOOLS_PATCH_VENDOR=OFF -DANDROID_TOOLS_USE_BUNDLED_LIBUSB=ON -DANDROID_TOOLS_USE_BUNDLED_FMT=OFF -DANDROID_TOOLS_ADB_ENABLE_MDNS=OFF -DANDROID_TOOLS_LIBUSB_ENABLE_UDEV=OFF -DCMAKE_CXX_FLAGS=-Wno-narrowing; cmake --build "$root/repro-adb-build" --target adb -j 6'
     if ($LASTEXITCODE -ne 0) { throw 'adb source compilation failed.' }
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    $vs = (& $vswhere -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath).Trim()
-    if (-not $vs) { throw 'Visual Studio 2022 C++ tools are required for the USB DLLs.' }
-    $cmake = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
-    & $cmake -S (Join-Path $prepared 'usb-api\development') -B (Join-Path $BuildRoot 'repro-api-build') -G 'Visual Studio 17 2022' -A x64
+    . (Join-Path $PSScriptRoot 'windows-build\resolve_vs.ps1')
+    $vsInfo = Resolve-OkuFlowVsInstallation -Range '[17.0,)'
+    $cmake = Join-Path $vsInfo.CmakeBinDir 'cmake.exe'
+    $vsGen = if ($vsInfo.Major -ge 18) { 'Visual Studio 18 2026' } else { 'Visual Studio 17 2022' }
+    & $cmake -S (Join-Path $prepared 'usb-api\development') -B (Join-Path $BuildRoot 'repro-api-build') -G $vsGen -A x64
     if ($LASTEXITCODE -ne 0) { throw 'USB DLL configuration failed.' }
     & $cmake --build (Join-Path $BuildRoot 'repro-api-build') --config Release --parallel 6
     if ($LASTEXITCODE -ne 0) { throw 'USB DLL compilation failed.' }

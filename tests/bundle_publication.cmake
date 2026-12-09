@@ -25,6 +25,7 @@ if(WIN32)
     set_property(TEST bundle_toolchain_contract APPEND PROPERTY REQUIRED_FILES
         "${PROJECT_SOURCE_DIR}/scripts/test_bundle_toolchain.ps1"
         "${PROJECT_SOURCE_DIR}/scripts/check_bundle_toolchain.ps1"
+        "${PROJECT_SOURCE_DIR}/scripts/windows-build/resolve_vs.ps1"
         "${PROJECT_SOURCE_DIR}/scripts/build_release_bundle.bat"
         "$ENV{ComSpec}"
         "$ENV{ProgramFiles\(x86\)}/Microsoft Visual Studio/Installer/vswhere.exe"
@@ -51,4 +52,24 @@ if(WIN32)
         set_property(TEST bundle_toolchain_contract APPEND PROPERTY REQUIRED_FILES
             "${bundle_fixture_qt_prefix}/sbom/${module}-${Qt6_VERSION}.spdx.json")
     endforeach()
+
+    add_test(NAME publication_time_contract COMMAND "${OKUFLOW_PWSH_EXECUTABLE}" -NoProfile -File
+        "${PROJECT_SOURCE_DIR}/scripts/test_publication_time.ps1")
+    set_tests_properties(publication_time_contract PROPERTIES TIMEOUT 30 LABELS "headless;packaging"
+        REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_publication_time.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/publication_time.ps1")
+
+    add_test(NAME release_provenance_contract COMMAND "${OKUFLOW_PWSH_EXECUTABLE}" -NoProfile -File
+        "${PROJECT_SOURCE_DIR}/scripts/test_release_provenance.ps1"
+        -CMake "${CMAKE_COMMAND}" -Ninja "${CMAKE_MAKE_PROGRAM}")
+    set_tests_properties(release_provenance_contract PROPERTIES TIMEOUT 120 LABELS "headless;packaging"
+        REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_release_provenance.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/wix_tool.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/release_build_facts.ps1")
+
+    if(TARGET okuflow_launcher AND TARGET okuflow_mcp)
+        add_test(NAME msi_multicab_contract COMMAND "${OKUFLOW_PWSH_EXECUTABLE}" -NoProfile -File
+            "${PROJECT_SOURCE_DIR}/scripts/test_msi_multicab.ps1"
+            -LauncherExe "$<TARGET_FILE:okuflow_launcher>"
+            -McpExe "$<TARGET_FILE:okuflow_mcp>")
+        set_tests_properties(msi_multicab_contract PROPERTIES TIMEOUT 180 LABELS "headless;packaging"
+            REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_msi_multicab.ps1;${PROJECT_SOURCE_DIR}/scripts/build_msi.ps1;${PROJECT_SOURCE_DIR}/scripts/test_msi_package.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/tools.json;${PROJECT_SOURCE_DIR}/scripts/windows-installer/pe_import_audit.ps1;$<TARGET_FILE:okuflow_launcher>;$<TARGET_FILE:okuflow_mcp>")
+    endif()
 endif()

@@ -388,7 +388,6 @@ private:
     void DeleteStoredConversation(const QString& id);
     void CancelAssistantHistoryLoad();
     void SetAssistantBusy(bool busy);
-    void AppendAssistantMessage(const QString& speaker, const QString& text);
     void InitializePlatform();
     void EnumerateCameras();
     void PollPhoneCameraDiscovery();

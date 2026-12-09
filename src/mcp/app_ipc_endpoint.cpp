@@ -505,7 +505,6 @@ QString AppIpcEndpoint::InstanceSelector() const {
 QString AppIpcEndpoint::PendingClientName() const {
     return impl_->session && impl_->context.isEmpty() ? impl_->clientName : QString();
 }
-QString AppIpcEndpoint::ActiveLease() const { return impl_->context; }
 QString AppIpcEndpoint::PendingPeerId() const {
     return !PendingClientName().isEmpty() ? impl_->peerId : QString();
 }

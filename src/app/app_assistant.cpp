@@ -490,24 +490,6 @@ void OkuFlowApp::SetAssistantBusy(bool busy)
     }
 }
 
-void OkuFlowApp::AppendAssistantMessage(const QString& speaker, const QString& text)
-{
-    if (!uiState_->assistantTranscript_ || text.trimmed().isEmpty()) {
-        return;
-    }
-    QScrollBar* scroll = uiState_->assistantTranscript_->verticalScrollBar();
-    const int scrollPosition = scroll->value();
-    const bool followTail = !uiState_->assistantTranscript_->textCursor().hasSelection() &&
-                            scrollPosition >= scroll->maximum() - 2;
-    QTextCursor cursor(uiState_->assistantTranscript_->document());
-    cursor.movePosition(QTextCursor::End);
-    if (!uiState_->assistantTranscript_->document()->isEmpty()) {
-        cursor.insertText(QStringLiteral("\n"));
-    }
-    cursor.insertText(QStringLiteral("%1\n%2\n").arg(speaker, text.trimmed()));
-    scroll->setValue(followTail ? scroll->maximum() : scrollPosition);
-}
-
 void OkuFlowApp::OnVlmAssistToggled(bool checked)
 {
     vlmAssistEnabled_ = checked;

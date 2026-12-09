@@ -6,6 +6,8 @@ param(
     [switch]$ConfigurationOnly
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\resolve_vs.ps1')
+
 if ($env:CMAKE_GENERATOR -and $env:CMAKE_GENERATOR -ne 'Ninja') {
     throw 'Release bundles require Ninja. Select a fresh OKUFLOW_BUNDLE_BUILD_DIR when changing generators; existing caches are never deleted automatically.'
 }
@@ -22,41 +24,41 @@ if (Test-Path -LiteralPath $cachePath) {
     if ($cache.CMAKE_GENERATOR -ne 'Ninja' -or
         -not $cache.CMAKE_HOME_DIRECTORY -or
         [IO.Path]::GetFullPath($cache.CMAKE_HOME_DIRECTORY).TrimEnd('\','/') -ne $source -or
-        $cache.CMAKE_BUILD_TYPE -ne 'Release') {
-        throw 'Bundle cache is incompatible with Ninja/Release or this checkout. Set OKUFLOW_BUNDLE_BUILD_DIR to a fresh directory; existing caches are never deleted automatically.'
+        $cache.CMAKE_BUILD_TYPE -ne 'Release' -or
+        $cache.OKUFLOW_CUDA_ARCH_PROFILE -eq 'native') {
+        throw 'Bundle cache is incompatible with Ninja/Release (or uses native dev CUDA profile) or belongs to another checkout. Set OKUFLOW_BUNDLE_BUILD_DIR to a fresh directory; existing caches are never deleted automatically.'
     }
 }
 if ($ConfigurationOnly) {
     Write-Output 'PASS: bundle configuration only; toolchain identity and Qt readiness remain unchecked.'
     return
 }
-if ($env:VSCMD_VER -notmatch '^17\.' -or $env:VSCMD_ARG_TGT_ARCH -ne 'x64' -or $env:VSCMD_ARG_HOST_ARCH -ne 'x64') {
-    throw 'Initialize the Visual Studio 2022 x64 developer environment before bundle validation.'
+if ($env:VSCMD_VER -notmatch '^(17|18|19)\.' -or $env:VSCMD_ARG_TGT_ARCH -ne 'x64' -or $env:VSCMD_ARG_HOST_ARCH -ne 'x64') {
+    throw 'Initialize the Visual Studio x64 developer environment before bundle validation.'
 }
 # Environment claims alone are not compiler identity. Independently confirm
-# that the selected root is an installed 17.x C++ instance before trusting PATH.
-$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-if (-not (Test-Path -LiteralPath $vswhere -PathType Leaf)) {
-    throw 'Visual Studio Installer vswhere.exe is required to verify the selected VS2022 installation.'
-}
-$installations = @(& $vswhere -version '[17.0,18.0)' -products '*' `
-    -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
-if ($LASTEXITCODE -ne 0) { throw 'Installed Visual Studio 2022 identity discovery failed.' }
+# that the selected root is a registered VS 17+ C++ instance before trusting PATH.
+$installations = @(Find-OkuFlowVsInstallations -Range '[17.0,)')
+if (-not $installations.Count) { throw 'Installed Visual Studio C++ identity discovery failed.' }
 $selectedRoot = if ($env:VSINSTALLDIR) { [IO.Path]::GetFullPath($env:VSINSTALLDIR).TrimEnd('\','/') } else { '' }
-$registeredRoots = @($installations | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
-    [IO.Path]::GetFullPath($_.Trim()).TrimEnd('\','/')
-})
+$registeredRoots = @($installations | ForEach-Object { $_.InstallationPath })
 if (-not $selectedRoot -or $selectedRoot -notin $registeredRoots) {
-    throw 'The claimed environment root is not a registered Visual Studio 2022 C++ installation.'
+    throw 'The claimed environment root is not a registered Visual Studio C++ installation.'
 }
 foreach ($tool in @('cmake.exe','ninja.exe','cl.exe')) {
     if (-not (Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {
-        throw "Required bundle tool is unavailable after VS2022 initialization: $tool"
+        throw "Required bundle tool is unavailable after VS initialization: $tool"
     }
 }
 $compiler = (Get-Command cl.exe -CommandType Application).Source
 $compilerRelative = [IO.Path]::GetRelativePath($selectedRoot,$compiler)
 if ($compilerRelative -notmatch '^VC[\\/]Tools[\\/]MSVC[\\/][^\\/]+[\\/]bin[\\/]Hostx64[\\/]x64[\\/]cl\.exe$') {
-    throw 'The active compiler is outside the selected Visual Studio 2022 x64 host/target toolchain.'
+    throw 'The active compiler is outside the selected Visual Studio x64 host/target toolchain.'
 }
-Write-Output 'PASS: Ninja, VS2022 x64 tools and existing bundle cache preflight. No configuration, compilation or dist mutation was performed.'
+if (Test-Path -LiteralPath $cachePath) {
+    $cachedCompiler = $cache.CMAKE_CXX_COMPILER
+    if ($cachedCompiler -and -not [IO.Path]::GetFullPath($cachedCompiler).StartsWith($selectedRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Bundle cache compiler belongs to a different Visual Studio installation. Select a fresh OKUFLOW_BUNDLE_BUILD_DIR.'
+    }
+}
+Write-Output 'PASS: Ninja, Visual Studio x64 tools and existing bundle cache preflight. No configuration, compilation or dist mutation was performed.'

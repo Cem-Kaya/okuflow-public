@@ -34,13 +34,13 @@ if(WIN32 AND OKUFLOW_ENABLE_CUDA)
 
     add_executable(maxine_navigation_tests maxine_navigation_tests.cpp
         "${PROJECT_SOURCE_DIR}/src/common/maxine_async_producer.cpp"
-        "${PROJECT_SOURCE_DIR}/src/cuda/cuda_interop.cpp"
+        ${OKUFLOW_CUDA_INTEROP_SOURCES}
         "${PROJECT_SOURCE_DIR}/src/cuda/uct_analysis_pool.cpp"
-        "${PROJECT_SOURCE_DIR}/src/cuda/uct_kernels.cu"
-        "${PROJECT_SOURCE_DIR}/src/cuda/cuda_kernels.cu"
+        $<TARGET_OBJECTS:okuflow_uct_kernels_obj>
+        $<TARGET_OBJECTS:okuflow_cuda_kernels_obj>
         "${PROJECT_SOURCE_DIR}/src/cuda/spatial_upscalers.cu"
         "${PROJECT_SOURCE_DIR}/src/common/maxine_superres.cpp"
-        "${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp"
+        ${OKUFLOW_UCT_CORE_SOURCES}
         "${PROJECT_SOURCE_DIR}/src/common/uct_region_planner.cpp"
         "${PROJECT_SOURCE_DIR}/src/common/uct_timing_trace.cpp"
         "${PROJECT_SOURCE_DIR}/src/common/view_transform.cpp")

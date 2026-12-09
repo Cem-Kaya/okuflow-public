@@ -45,12 +45,22 @@ function Get-VerifiedWixTool($Pin, [string]$ToolDirectory) {
     New-Item -ItemType Directory -Path $ToolDirectory -Force | Out-Null
     $archive = Join-Path $ToolDirectory "wix.$($Pin.version).nupkg"
     if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
-        $download = Join-Path $ToolDirectory ('download-' + [Guid]::NewGuid().ToString('N') + '.nupkg')
-        Invoke-WebRequest $Pin.url -OutFile $download
-        if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant() -cne $Pin.sha256) {
-            throw "Downloaded WiX package differs from the reviewed pin; retained: $download"
+        # Seed from globally installed dotnet tool store when exact pinned bytes match,
+        # avoiding unnecessary network downloads while preserving whole-archive SHA-256 verification.
+        $globalNupkg = Join-Path $env:USERPROFILE ".dotnet\tools\.store\wix\$($Pin.version)\wix\$($Pin.version)\wix.$($Pin.version).nupkg"
+        if ((Test-Path -LiteralPath $globalNupkg -PathType Leaf) -and
+            ((Get-FileHash -LiteralPath $globalNupkg -Algorithm SHA256).Hash.ToLowerInvariant() -ceq $Pin.sha256)) {
+            $staged = Join-Path $ToolDirectory ('seed-' + [Guid]::NewGuid().ToString('N') + '.nupkg')
+            Copy-Item -LiteralPath $globalNupkg -Destination $staged
+            [IO.File]::Move($staged, $archive)
+        } else {
+            $download = Join-Path $ToolDirectory ('download-' + [Guid]::NewGuid().ToString('N') + '.nupkg')
+            Invoke-WebRequest $Pin.url -OutFile $download
+            if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash.ToLowerInvariant() -cne $Pin.sha256) {
+                throw "Downloaded WiX package differs from the reviewed pin; retained: $download"
+            }
+            [IO.File]::Move($download, $archive)
         }
-        [IO.File]::Move($download, $archive)
     }
     $tool = [pscustomobject]@{Archive=$archive;Sha256=[string]$Pin.sha256;Version=[string]$Pin.version;Root='';Executable=''}
     Assert-VerifiedWixTree $tool
