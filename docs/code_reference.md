@@ -1653,9 +1653,11 @@ sessions are refused. An idle Store Sandbox server is left running; its `wsb`
 guest inventory must be queryable and empty before a new fixture starts.
 The guest publishes its result atomically.
 `TimeoutSeconds` bounds host waiting (900 seconds by default) without forcibly
-ending a running guest. winget draft headers select the exact 1.9 schema.
-`generate_winget_manifest.ps1` uses the receipt and exact GitHub URL to write
-the three catalog drafts; it does not submit a PR or enable automatic updates.
+ending a running guest.
+`generate_winget_manifest.ps1` writes three WinGet 1.10.0 drafts using the
+MSI receipt and exact GitHub release URL. The default locale links to the
+Windows privacy policy and license on okuflow.com. Generation neither submits
+a PR nor enables automatic updates.
 `build_store_msix.ps1` requires `-ReviewOnly`, uses the public Partner Center
 identity and SDK schema/round-trip validation, and records runtime/certification
 blockers. It neither signs nor installs/submits the review package.

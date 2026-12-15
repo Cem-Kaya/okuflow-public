@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- WinGet drafts now link to OkuFlow’s Windows privacy policy and license on
+  okuflow.com. The companion privacy policy now explains USB streaming,
+  Windows storage and optional AI in shorter sections.
+
 - **Global toolchain & workspace modernization:** Upgraded toolchain discovery
   across build, test, CI, and packaging scripts via unified
   `scripts/windows-build/resolve_vs.ps1` (`vswhere -all -version '[17.0,)'`,

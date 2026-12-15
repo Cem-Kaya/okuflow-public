@@ -339,6 +339,11 @@ pwsh -NoProfile -File scripts/generate_winget_manifest.ps1 `
   -OutputDirectory "$env:LOCALAPPDATA/OkuFlow/winget-drafts"
 ```
 
+The English locale points to `https://okuflow.com/privacy/` and
+`https://okuflow.com/license/`. Before submission, open both URLs and confirm
+that each serves its own document. An unknown path can return the homepage
+with HTTP 200. Verify the full license link against the release's `LICENSE`.
+
 Validate with `winget validate --manifest <version-directory>`. After VM
 acceptance and publication of the exact installer, submit the three manifests
 under `manifests/o/OkuFlow/OkuFlow/<version>` to `microsoft/winget-pkgs`.
