@@ -271,7 +271,7 @@ then published two zero-based asynchronous segments. Its separate actual
 bounded-stream refusal retained HRESULT `0x80030070`, no available history and
 no published segment. Original red receipts and the limited one-based pass
 remain alongside the fixed evidence under
-`Z:/Projects/OkuFlow/local-work-data/recap-repair-a2f009e4/evidence/`.
+`<private-work-root>/recap-repair-a2f009e4/evidence/`.
 
 This is scoped synthetic/offscreen evidence. Those three targets do not compile
 the app-only status/resume wiring, run the camera/CUDA producer or actual
@@ -311,7 +311,7 @@ bookkeeping helper supplied that fixture receipt, then the changed app case
 passed once (0.36 s). The tracked runner reused the other three unchanged,
 fingerprint-matching passes (2.71 / 2.52 / 1.55 s), without repeating GPU work.
 Red/fixed source and binary hashes, patches and original logs remain under
-`Z:/Projects/OkuFlow/local-work-data/recap-repair-a2f009e4/followup/`.
+`<private-work-root>/recap-repair-a2f009e4/followup/`.
 
 These are synthetic private-texture and Qt-offscreen results, not an observed
 pressure/statistics diagnosis of the owner's camera, a real presenter/camera

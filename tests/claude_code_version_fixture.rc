@@ -1,0 +1,15 @@
+#include <winver.h>
+
+// File metadata only. The test copies this fixture to a private claude.exe
+// and checks detection and installation without starting the program.
+1 VERSIONINFO
+ FILEVERSION 2,1,327,0
+ PRODUCTVERSION 2,1,327,0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

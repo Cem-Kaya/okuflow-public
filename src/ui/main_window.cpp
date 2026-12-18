@@ -1128,6 +1128,9 @@ MainWindow::MainWindow()
     auto* notesFilesLayout = sectionLayout(notesFilesSection_);
     sharedLayout->addWidget(notesFilesSection_);
     openNotesButton_ = new QPushButton("Open Notes");
+    transcribeRecordingButton_ = new QPushButton("Transcribe video audio");
+    transcribeRecordingButton_->setObjectName(QStringLiteral("transcribeRecordingButton"));
+    transcribeRecordingButton_->setMinimumHeight(44);
     annotationCaptureOnExitCheckbox_ =
         new QCheckBox(QStringLiteral("Save drawing to notes when leaving Draw"));
     annotationCaptureOnExitCheckbox_->setChecked(true);
@@ -1136,6 +1139,7 @@ MainWindow::MainWindow()
     changeUserDataFolderButton_ =
         new QPushButton(QStringLiteral("Change OkuFlow folder..."));
     notesFilesLayout->addWidget(openNotesButton_);
+    notesFilesLayout->addWidget(transcribeRecordingButton_);
     notesFilesLayout->addWidget(annotationCaptureOnExitCheckbox_);
     notesFilesLayout->addWidget(openUserDataFolderButton_);
     notesFilesLayout->addWidget(changeUserDataFolderButton_);
@@ -1929,6 +1933,7 @@ MainWindow::MainWindow()
             "Brightness of the displayed image");
     setA11y(aiSettingsButton_, "AI Settings",
             "Configure the vision assistant and speech output");
+    setA11y(transcribeRecordingButton_, "Transcribe video audio", "Select file");
     setA11y(openNotesButton_, "Open Notes",
             "Open the lecture notes file written by the assistive features");
     setA11y(openUserDataFolderButton_, "Open my OkuFlow folder",

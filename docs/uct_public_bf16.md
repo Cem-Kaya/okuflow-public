@@ -97,7 +97,7 @@ fallback and real detector inference on the test GPU. Zero-input probability
 checks are not detector recall/geometry/quality acceptance. Small/tiny BF16
 detectors and public cold/warm install behavior remain unvalidated.
 
-Evidence: `Z:/Projects/OkuFlow/local-work-data/uct-bf16-app-default-20261023/`
+Evidence: `<private-work-root>/uct-bf16-app-default-20261023/`
 contains `detector-role-build`, `runtime-medium-0090652`,
 `runtime-small-0090652`, `runtime-tiny-0090652` and
 `actual-runtime-summary-0090652.json`. Ordinary owner caches, GUI and running

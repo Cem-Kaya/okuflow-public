@@ -1,17 +1,18 @@
 # Assistant chat and control consent
 
-This describes the Assistant implementation included in Windows 0.3.1.
+This describes the Windows Assistant, including unreleased development changes.
 The [runtime contract](mcp_control.md) and [control inventory](control_inventory.md)
 describe current authority.
 All controls are native Qt widgets; no design concept image is painted as the UI.
 
-Advanced retains Image / Assistant / Settings. Assistant is one chat view with
-a compact connection, New, History and settings header, a large transcript and
-a fixed composer. History opens a drawer with selected-row Rename/Export/Delete.
+Advanced keeps the Image, Assistant and Settings tabs. The Assistant header
+shows connection status, New, History and Settings. Below the transcript,
+the harness, model and effort selectors sit above the message box.
+History opens a drawer where you can rename, export or delete the selected chat.
 The settings drawer overlays the transcript, closes with Escape and restores
-focus. AI Settings alone owns the persisted embedded/external master switches:
-Assistant control initially on and External MCP control initially off. Saved
-choices are preserved; absent keys and pre-control settings use these defaults.
+focus. AI Settings and chat share the stored Assistant control preference.
+AI Settings owns the External MCP control switch. Assistant control starts
+on and External MCP control starts off. OkuFlow preserves saved choices.
 Enabling Assistant control unchecks/disables ordinary coding and internet
 permissions; saving cannot retain conflicting enabled bits. Session permissions
 are never duplicated as master switches.
@@ -42,12 +43,16 @@ visible but disabled until a completed answer is available. The switch retains
 native checkbox accessibility, Space activation, a 44px hit target, visible
 keyboard focus and the existing camera-permission tooltip. Its thumb position
 and palette colors distinguish on/off; the row mirrors in right-to-left layouts.
-Tab order follows composer, Read Aloud, attachment, Send. Stop/Undo remain in a
-separate strip only while needed.
+When space permits, a label identifies the attachment and shows Off or On.
+The selectors precede the composer in Tab order. The control switch is
+in the picker footer, outside its scrolling lists. Voice
+controls, Read Aloud, attachment and Send follow. Stop and undo remain in a
+separate strip while needed.
 Floating chat uses native Qt traversal within its full view, including routing,
 approval, Stop/Undo and drawer controls, rather than the outer chrome's short
 focus list. Routing and approval controls precede the composer in that chain.
-Attach current view is the current-turn/current-source camera grant.
+Attach current view adds an initial image. Embedded Codex control
+independently permits observations during an explicit Send turn.
 Photos and control-owned recordings have separate session grants in
 the settings drawer, with the recording-permission reminder. No grant is saved.
 Source changes and retired contexts revoke authority in the app service.
@@ -56,11 +61,9 @@ lease identity/times/budgets/revoke and collapsed About control and Activity log
 Incoming traffic never opens or issues a lease; fresh optional grants start off,
 and active bundles cannot be widened. The capability test uses synthetic input,
 no camera image and no settings mutation.
-When control is enabled but provider tool support has not been established,
-the routing row exposes the explicit capability test instead of offering only
-a tool-free fallback. A successful test enables the control-conversation choice.
-The settings drawer shows the disabled-control status; AI Settings remains the
-sole owner of the master permission. Both chat views share connection status,
+When control is enabled and tool support is unknown, Send runs the capability
+test before continuing that message. The settings drawer also offers an
+explicit test. Both chat views share connection status,
 and each Connect ChatGPT button reaches the same login action. A provider
 configuration change invalidates stale capability readiness.
 
@@ -216,7 +219,70 @@ still means control has not been established.
 
 Restricted Codex children replace each inventoried MCP entry with a complete disabled inert transport. This is process-local; it does not edit the user's Codex configuration. Offline startup verification must see no MCP-server startup notifications before the explicit live tool test.
 
-## Send and current-view policy (owner revision, 2026-10-24)
+## Voice messages and permissions
+
+Both composers share one in-memory microphone draft. Ctrl+Shift+D starts and
+stops capture or preview. Escape in the composer stops capture or playback.
+The separate remove button discards the clip. The time display and provider
+disclosure stay visible while attached. A clip can be sent without typing.
+See [Voice messages](acp.md#send-a-voice-message).
+
+A pending ACP bridge exposes **Review lease permissions** in chat. Activating
+it opens the grants and puts keyboard focus on the first optional permission.
+Approving returns to the pending decision or composer. Ctrl+Shift+A focuses
+the pending approval with Deny selected. Escape on that row declines it.
+
+## Asking about the view and changing it
+
+Both chat views show the [harness, model and effort](acp.md#choose-a-harness-model-and-effort)
+above the message box. Open any selector or press **Ctrl+Shift+M**.
+The **Assistant control** switch at the bottom shows the active harness's
+permission state. Turn it on to review access. Turning it off for an ACP
+agent stops sharing tools with that profile and leaves other profiles alone.
+Browsing choices never grants control. A ready connection means chat
+is available. A successful tool result confirms a change. Codex skill-budget
+and under-development feature notices remain readable in the settings drawer.
+
+The program and model lists pair local logos with text. The selected
+items keep checkmarks as keyboard focus moves. A separate microphone
+indicates a model that advertises audio input. With less than 480 logical
+pixels of available screen width after margins, the popup uses tabs.
+Left and Right move between lists when the search field is empty.
+
+1. For a question such as “What does the orange button say?”, share the
+   view you intend to discuss. The assistant should describe, read or
+   calculate as requested, leaving settings alone.
+2. For “Zoom in on the orange button”, enable **Assistant control** and
+   send the request. The assistant can locate a target in a current
+   observation and zoom around that point. “Make the view black and white”
+   means grayscale. For a custom pair, try “Zoom in on START and make
+   the text pink on a black background.” Use **Stop and undo** during a
+   turn to revert eligible changes.
+3. If control is off, the assistant should explain how to enable it.
+   The Codex confirmation defaults to Cancel. Coding or internet settings
+   that conflict with embedded controls open AI Settings for review.
+   A local agent also needs the connection and grants described below.
+   Enabling controls never replays a previous message. Send it again.
+
+Sending with native Codex control enabled permits a view observation for
+that turn, including when the initial camera attachment switch is off.
+Photos and recording require their own permission. **Ctrl+Shift+U**
+requests Stop and undo for supported changes. The picker keeps control
+permission separate from model and effort.
+
+## Local ACP agents
+
+[ACP setup](acp.md) groups **External MCP control** with the selected
+profile's **Offer OkuFlow tools to ACP** checkbox. A Send turn can offer the
+local bridge when both opt-ins are set. The agent may then ask permission for
+one action. Its review card labels the action as ACP and exposes the supplied
+input in expanded Details. Allow once selects a single-use option. Deny, timeout, Stop
+and a session reset discard that request. A separate external lease determines
+what the connected bridge can do inside OkuFlow. Native app approvals take
+priority when both kinds are pending. Tool sharing grants no implicit view of
+the current screen.
+
+## Native Codex Send and current-view policy (owner revision, 2026-10-24)
 
 With embedded Assistant control enabled, sending a message initializes tool
 support when needed and continues that exact pending message. The capability

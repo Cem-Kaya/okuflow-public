@@ -656,10 +656,6 @@
             <translation>Sekce nastavení AI</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>Server kompatibilní s OpenAI</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>Poskytovatel AI:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Vaše pokyny:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>Server pro analýzu obrazu kompatibilní s OpenAI</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>Adresa URL serveru:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API klíč:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Model pro analýzu obrazu:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>Model VLM je připraven.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>Požadavek modelu VLM se nezdařil: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>Odpověď VLM neobsahovala čitelný text.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>Odpověď modelu VLM překročila bezpečný limit velikosti v OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>Model VLM vrátil prázdný popis.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Video bylo nahráno</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Přednastavené zadání pro Codex</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>Adresa URL serveru VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>Klíč API</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Předčítání textu není v této verzi dostupné</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>U místních serverů není povinné</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Sdílená nastavení na kartě Nastavení zůstanou nezměněna.</translation>
             <translation>Funkce Číst, Vysvětlit a Asistent využívají vaše předplatné ChatGPT prostřednictvím Codex CLI. Přihlaste se přes Connect ChatGPT na kartě Asistent v pokročilém režimu.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Funkce Číst a Vysvětlit odesílají obraz z kamery na níže uvedenou adresu serveru. Obrázky zůstanou v tomto počítači pouze tehdy, když server běží místně, například LM Studio nebo Ollama na localhostu. Uložené konverzace funkce Asistent vyžadují předplatné ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow vždy odešle Codexu tento pokyn, za ním vaše pokyny a pravidla oprávnění.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Sdílená nastavení na kartě Nastavení zůstanou nezměněna.</translation>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Tato oprávnění se vztahují pouze na uložené konverzace asistenta, včetně otázek položených v plovoucím panelu asistenta. Funkce Číst a Vysvětlit zůstávají vždy omezené.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Vyberte ChatGPT přes Codex nebo server kompatibilní s OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Přihlaste se přes Connect ChatGPT na kartě Asistent v režimu Upřesnit.</tra
             <translation>Konverzace s ovládáním nemohou používat internet, příkazy pro práci s kódem ani měnit soubory. Funkce „Přečtěte si“ a „Vysvětlete“ zůstávají beze změny.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>Po zapnutí může Asistent upravit zobrazení. Snímky z kamery a pořízené snímky vyžadují samostatné oprávnění. Zastavte ovládání a vraťte změny zpět pomocí Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Při zapnutém ovládání může asistent po odeslání zprávy zobrazit a upravit pohled i bez přílohy. Fotografie a nahrávky vyžadují zvláštní povolení. Stisknutím Ctrl+Shift+U akci zastavíte a vrátíte zpět.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Přihlaste se přes Connect ChatGPT na kartě Asistent v režimu Upřesnit.</tra
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>Připojení USB telefonu používá jiný program. Zavřete ho nebo restartujte počítač.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Místní agent (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Spustitelný soubor ACP</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Argumenty (jeden na řádek)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>Nabídnout nástroje OkuFlow agentovi ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>Povolit agentovi ACP tuto akci jednorázově?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Použijte důvěryhodného agenta. Běží s vašimi oprávněními a může odesílat text a obrázky přes internet. Přihlaste se samostatně. Argumenty se ukládají jako prostý text. Pro sdílení nástrojů zapněte externí ovládání přes MCP.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Hlasovou zprávu nelze přehrát.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Hlasová zpráva</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Nahrát hlasovou zprávu</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Přehrát hlasovou zprávu</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Zvukový vstup není k dispozici.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>Když zprávu odešlete, vybraný poskytovatel AI obdrží vaši nahrávku.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Mikrofon není k dispozici.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Přepsat zvuk z videa</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Přepsat hlasovou zprávu</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Odeslat zvuk k přepisu do služby %1? Žádné snímky videa se neodešlou.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Zvukovou stopu se nepodařilo přečíst.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Probíhá přepis…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Přidat do poznámek z přednášky</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Před přepisem zastavte nahrávání.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Odeslat zvuk</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Přepis je připraven</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Přidáno do poznámek z přednášky</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Uloženo do %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Zahodit neuložený přepis?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Zkusit znovu</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Uložený přepis</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Použít ve zprávě</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Přehrát</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Odeslat tuto hlasovou zprávu službě %1 k přepisu?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Klient agenta</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Úsilí</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Načíst modely</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Načítání modelů...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Hledat modely</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Žádné odpovídající modely</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>Model vybírá agent.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Tento model nebo úroveň úsilí není k dispozici. Zvolte jinou možnost.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>V nastavení AI vyberte místní spustitelný soubor ACP.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Smí asistent při odeslání zprávy zobrazit a upravit aktuální pohled? Fotografie a nahrávky stále vyžadují povolení.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Maximální</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Mimořádné</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Trvalé</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow v případě potřeby stáhne adaptér (%1), ověří ho a načte seznam modelů přes Claude Code. Neodešlou se žádné zprávy ani snímky z kamery.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude se nepodařilo nastavit. Zkontrolujte verzi Claude Code, přihlášení a připojení k internetu.</translation>
     </message>
 </context>
 </TS>

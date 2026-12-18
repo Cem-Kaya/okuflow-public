@@ -23,7 +23,7 @@ protected:
 // Selection remains available by click and keyboard without accidental edits.
 // Long entries (device names) elide in the middle so both the product and the
 // distinguishing suffix stay visible; hovering an elided entry shows it whole.
-class WheelSafeComboBox final : public QComboBox {
+class WheelSafeComboBox : public QComboBox {
 public:
     explicit WheelSafeComboBox(QWidget* parent = nullptr) : QComboBox(parent) {}
 

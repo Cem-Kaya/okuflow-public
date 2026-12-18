@@ -49,7 +49,7 @@ Qt 6.12 / CPU / PCH OFF: the model contract passes 337 Qt checks without skips;
 the changed controller contract passes 164 without skips in 93.30 seconds.
 Initial zoom-fixture identity assertion failures and an existing scheduler
 fixture's queued-callback race remain archived under
-`Z:/Projects/OkuFlow/local-work-data/uct-standalone-freeze-20261022/`.
+`<private-work-root>/uct-standalone-freeze-20261022/`.
 The CPU fixture now checks pixel identity through the CPU API and frame identity
 through the resident API; its synthetic clock advances only after UI admission.
 No deadline, confidence or coverage assertion was loosened. These are scoped
@@ -113,7 +113,7 @@ rejection-code expectation, and one-channel QPicture antialiasing differences
 on the existing floating-color fallback. Source-paper colors and the blue live/
 export images are compared exactly; only that old fallback's edge rounding has
 a one-level bound. Private inputs, first attempts and hashes remain under
-`Z:/Projects/OkuFlow/local-work-data/uct-chat-will-20261022`.
+`<private-work-root>/uct-chat-will-20261022`.
 
 The shipping application compiles successfully. CUDA delta: 14 passed, five
 optional codec skips, zero unresolved. The broader CPU invocation remains

@@ -167,7 +167,7 @@ look-ahead because growing `Reserve()` can free queued device buffers. No
 extra slot, cross-shape look-ahead or prefix-skip change belongs to this arm.
 
 New large evidence/build artifacts belong under
-`Z:/Projects/OkuFlow/local-work-data`; the owner app, desktop, settings,
+`<private-work-root>`; the owner app, desktop, settings,
 devices and credentials remain untouched. Shared desktop/video load is allowed
 and must be recorded when root authorizes measurement. There are no new
 dependencies, downloaded assets or third-party code.

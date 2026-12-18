@@ -4,6 +4,7 @@
 // network. Exits when stdin closes.
 
 #include <QByteArray>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -31,6 +32,7 @@ QString gHistoryThread;
 int gNextThread = 0;
 int gTurnCount = 0;
 QStringList gKeptThreads;
+bool gExperimental{};
 bool gCodingMask{};
 QString gCodingCwd;
 
@@ -68,9 +70,7 @@ void WriteHistory(const QJsonValue& id, const QString& thread)
     const QJsonObject item{{QStringLiteral("type"), QStringLiteral("agentMessage")},
                            {QStringLiteral("text"), thread + QStringLiteral(" history")}};
     const QJsonObject turn{{QStringLiteral("items"), QJsonArray{item}}};
-    const QJsonObject history{{QStringLiteral("id"), thread},
-                             {QStringLiteral("turns"), QJsonArray{turn}}};
-    WriteResult(id, QJsonObject{{QStringLiteral("thread"), history}});
+    WriteResult(id, QJsonObject{{"data",QJsonArray{turn}}});
 }
 
 void ReleaseHistory()
@@ -163,6 +163,9 @@ bool HandleExplainThreads(const QJsonValue& id, const QString& method, const QJs
 }
 bool HandlePermissionMask(const QJsonValue& id,const QString& method,const QJsonObject& params)
 {
+    if (method == "thread/resume" && params.value("threadId").toString() == gThreadId) {
+        WriteResult(id,{{"thread",QJsonObject{{"id",gThreadId}}}}); return true;
+    }
     if (method == "thread/start") {
         gCodingMask = params.value("sandbox").toString() == "workspace-write";
         gCodingCwd = params.value("cwd").toString();
@@ -197,14 +200,81 @@ void HandleMessage(const QJsonObject& message)
     const QString method = message.value(QStringLiteral("method")).toString();
     const QJsonObject params = message.value(QStringLiteral("params")).toObject();
 
+    if (method=="initialize") gExperimental=params["capabilities"].toObject()["experimentalApi"].toBool();
+    if (method=="thread/turns/list" && params["deferImages"].toBool() && !gExperimental) {
+        WriteError(id,-32600,"thread/turns/list.deferImages requires experimentalApi capability");
+        return;
+    }
+    if (method == "mcpServerStatus/list") {
+        if (gScenario != "permission-mask" || !gCodingMask || params.value("threadId").toString() != gThreadId) {
+            WriteError(id,-32602,"wrong status scope"); return;
+        }
+        const auto mode = qEnvironmentVariable("OKUFLOW_FAKE_SCENE_PROFILE_MODE");
+        if (mode == "hold-status") {
+            QFile marker(QDir::temp().filePath("status-requested"));
+            marker.open(QIODevice::WriteOnly | QIODevice::NewOnly);
+            return;
+        }
+        if (mode == "elicitation") {
+            WriteObject({{"id",701},{"method","mcpServer/elicitation/request"},{"params",QJsonObject{}}});
+            return;
+        }
+        if (mode == "empty") { WriteResult(id,{{"data",QJsonArray{}}}); return; }
+        if (mode == "notification") { WriteNotification("mcpServer/started",{}); return; }
+        if (mode == "rpc-error") { WriteError(id,-32601,"fixture-private"); return; }
+        QJsonObject server{{"name","fixture-private"},{"authStatus","unknown"},{"runtimeStatus","disabled"},
+                           {"tools",QJsonObject{}},{"resources",QJsonArray{}},{"resourceTemplates",QJsonArray{}}};
+        if (mode == "active" || (mode == "resume-active" && gTurnCount)) server["runtimeStatus"] = "connected";
+        if (mode == "unknown") server.remove("runtimeStatus");
+        if (mode == "tools") server["tools"] = QJsonObject{{"unexpected",QJsonObject{}}};
+        if (mode == "resources") server["resources"] = QJsonArray{QJsonObject{}};
+        if (mode == "templates") server["resourceTemplates"] = QJsonArray{QJsonObject{}};
+        QJsonObject result{{"data",QJsonArray{server}}};
+        if (mode == "partial") result["nextCursor"] = "another-page";
+        if (mode == "malformed") result["data"] = QJsonObject{};
+        WriteResult(id,result); return;
+    }
     if (gScenario == QStringLiteral("permission-mask") && HandlePermissionMask(id,method,params)) return;
+    if (gScenario.startsWith("audio-")) {
+        if (method=="thread/turns/list") {
+            const bool prior=params.contains("cursor");
+            QJsonObject item=prior ? QJsonObject{{"type","userMessage"},{"content",QJsonArray{QJsonObject{
+                {"type","audio"},{"url","data:audio/wav;base64,private"}}}}} :
+                QJsonObject{{"type","agentMessage"},{"text","heard"}};
+            QJsonObject result{{"data",QJsonArray{QJsonObject{{"items",QJsonArray{item}}}}}};
+            if(!prior)result["nextCursor"]="older";
+            WriteResult(id,result);return;
+        }
+        if (method=="model/list") {
+            QJsonArray modes{"text"};
+            if (gScenario=="audio-supported") modes.append("audio");
+            WriteResult(id,{{"data",QJsonArray{
+                QJsonObject{{"id","astra"},{"isDefault",true},{"inputModalities",modes}},
+                QJsonObject{{"id","silent"},{"inputModalities",QJsonArray{"text","image"}}}}}});
+            return;
+        }
+        if (method=="turn/start") {
+            const auto input=params["input"].toArray();
+            if (gScenario!="audio-supported" || params["model"]!="astra" || input.size()!=2 ||
+                input.last().toObject()["type"]!="audio" ||
+                !input.last().toObject()["url"].toString().startsWith("data:audio/wav;base64,UklGR")) {
+                WriteError(id,-32602,"bad audio"); return;
+            }
+            gThreadId=params["threadId"].toString();
+            WriteResult(id,{{"turn",QJsonObject{{"id","audioTurn"}}}});
+            WriteNotification("item/agentMessage/delta",{{"turnId","audioTurn"},{"delta","heard"}});
+            WriteNotification("turn/completed",{{"turn",QJsonObject{{"id","audioTurn"},{"status","completed"}}}});
+            return;
+        }
+        if (HandleExplainThreads(id,method,params)) return;
+    }
     if (gScenario == QStringLiteral("explain-threads") &&
         HandleExplainThreads(id, method, params)) {
         return;
     }
 
     if (gScenario.startsWith(QStringLiteral("vision-lifecycle"))) {
-        if (gScenario.startsWith(QStringLiteral("vision-lifecycle-history")) && method == QStringLiteral("thread/read")) {
+        if (gScenario.startsWith(QStringLiteral("vision-lifecycle-history")) && method == QStringLiteral("thread/turns/list")) {
             const QString thread = params.value(QStringLiteral("threadId")).toString();
             if (thread == QStringLiteral("A")) {
                 gHistoryId = id;
@@ -291,6 +361,13 @@ void HandleMessage(const QJsonObject& message)
     }
     if (gScenario.startsWith(QStringLiteral("vision-"))) {
         if (method == QStringLiteral("model/list")) {
+            if (gScenario=="vision-happy") {
+                WriteNotification("warning",{{"message","Exceeded skills context budget. Test notice."}});
+                WriteNotification("warning",{{"message","Under-development features enabled: test feature"}});
+                WriteResult(id,{{"data",QJsonArray{QJsonObject{{"id","alternative"},{"isDefault",true}},
+                                                   QJsonObject{{"id","gpt-6-luna"}}}}});
+                return;
+            }
             WriteResult(id, QJsonObject{{QStringLiteral("data"), QJsonArray{
                 QJsonObject{{QStringLiteral("id"), QStringLiteral("gpt-6-luna")},
                             {QStringLiteral("inputModalities"), QJsonArray{QStringLiteral("text"), QStringLiteral("image")}},
@@ -305,6 +382,8 @@ void HandleMessage(const QJsonObject& message)
                   params.value(QStringLiteral("sandbox")).toString() != QStringLiteral("read-only") ||
                   !params.value(QStringLiteral("developerInstructions")).toString().contains(
                       QStringLiteral("For verbatim reading or transcription requests, preserve the source wording and language")) ||
+                  !params.value("developerInstructions").toString().contains("no OkuFlow control tools") ||
+                  !params.value("developerInstructions").toString().contains("model picker (Ctrl+Shift+M) and choose Assistant control") ||
                   params.value(QStringLiteral("model")).toString() != QStringLiteral("gpt-6-luna")) {
                 WriteError(id, -32602, QStringLiteral("incorrect vision thread policy or model"));
             } else {
@@ -376,8 +455,10 @@ void HandleMessage(const QJsonObject& message)
 
 int main(int argc,char** argv)
 {
+    if (qEnvironmentVariable("OKUFLOW_FAKE_SCENE_PROFILE_MODE") == "empty" &&
+        QDir::current() != QDir(qEnvironmentVariable("TEMP"))) return 9;
     QStringList arguments;for(int i=1;i<argc;++i)arguments.append(QString::fromLocal8Bit(argv[i]));
-    if(arguments.value(0)=="--version") {puts("codex-cli 0.160.1");return 0;}
+    if(arguments.value(0)=="--version") {puts("codex-cli 0.178.0");return 0;}
     if(arguments.value(0)=="features") {
         QFile profile(QStringLiteral(OKUFLOW_AGENT_PROFILE_FIXTURE));if(!profile.open(QIODevice::ReadOnly))return 1;
         for(const auto& row:QJsonDocument::fromJson(profile.readAll()).object().value("featureInventory").toArray()) {

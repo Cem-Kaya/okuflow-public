@@ -97,6 +97,13 @@ struct PipeChannel::Impl {
                                   {"mcpSessionEpoch", epoch},
                                   {"pipeEpoch", RandomHex()},
                                   {"clientName", client}};
+        // Session binding identifies OkuFlow's own ACP offer. It is never a lease.
+        char session[34]{};
+        const auto length = GetEnvironmentVariableA("OKUFLOW_ACP_SESSION",session,sizeof(session));
+        if (length) {
+            if (length!=32) return false;
+            hello.Members().emplace("acpSession",std::string(session,length));
+        }
         std::string bytes;
         if (!WriteFrame(next.value, hello.Dump(), stop) || !ReadFrame(next.value, bytes, stop, 2000))
             return false;

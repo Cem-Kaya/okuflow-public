@@ -197,6 +197,7 @@ public:
     QSlider* brightnessSlider() const;
     QPushButton* aiSettingsButton() const;
     QPushButton* openNotesButton() const;
+    QPushButton* transcribeRecordingButton() const { return transcribeRecordingButton_; }
     QPushButton* setupAssistantButton() const;
     QLabel* assistantConnectionLabel() const;
     QLabel* assistantUsageLabel() const;
@@ -550,6 +551,7 @@ private:
     QSlider* brightnessSlider_{};
     QPushButton* aiSettingsButton_{};
     QPushButton* openNotesButton_{};
+    QPushButton* transcribeRecordingButton_{};
     QPushButton* openUserDataFolderButton_{};
     QPushButton* changeUserDataFolderButton_{};
     QPushButton* setupAssistantButton_{};

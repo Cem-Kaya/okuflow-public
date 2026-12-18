@@ -2,6 +2,52 @@
 
 ## [Unreleased]
 
+- The Assistant picker detects Claude Code for Windows and offers a verified
+  adapter setup. It checks the connection before switching profiles and keeps
+  tool sharing off for the new agent.
+- Moved **Assistant control** into the picker footer and made GPT-6-Luna the
+  default for an empty model choice. Codex startup advisories appear in the
+  settings drawer. The Assistant can request exact text and background colors
+  and use an on-demand view to zoom in on a word.
+- Added program and model logos in Assistant and AI Settings. The picker
+  keeps the voice indicator separate from the logo, marks saved choices
+  with a check and uses tabs on very narrow screens.
+- Assistant now has a searchable model picker, effort options, saved local
+  agents and a control switch in both chat views. Codex and ACP
+  receive guidance to describe and read the view first, then use available
+  controls for requested changes such as targeted zoom and grayscale.
+  With control off, the assistant can explain how to enable it. Codex skill
+  warnings appear in Assistant settings so the connection status stays legible.
+- Enter in the Assistant message box stops an active recording for review.
+  Voice transcripts can be inserted into the draft as editable text.
+  Empty chats show recording and transcription shortcuts. File transcription
+  can continue after a stop without sending completed sections again.
+  Unsaved transcripts get a warning before closing.
+- Increased the voice message limit to 90 seconds. **Notes and files**
+  now offers on-demand transcription after recording and can append the
+  result to lecture notes. New notes no longer open a transcription website.
+  Existing HTML and saved transcripts are left intact.
+- Added audio-only transcription for microphone drafts and saved MP4, M4A
+  and WAV files. Review the provider before sending, follow the timestamped
+  transcript and save completed text even if you stop early.
+- Added voice messages to both Assistant views. Use the microphone or
+  Ctrl+Shift+D to record, review and send to compatible ACP agents or Codex
+  models. ACP tool review opens from chat and access ends with the prompt.
+- Added [local ACP agents](docs/acp.md) for Assistant, Read and Explain.
+  Send can share OkuFlow tools with explicit permission. The direct VLM API
+  provider has been removed. Existing users must choose an agent or Codex.
+- Added the reviewed native Codex 0.178.0 profile alongside 0.160.1 and
+  discovery of the Windows executable in supported npm installations.
+
+- Codex coding sessions now check the reviewed CLI profile, disable configured
+  integrations and verify the active thread before sending a prompt or image.
+  A different CLI version or an unverifiable integration list blocks the request.
+- Math now builds fractions, roots, scripts and other supported symbols directly
+  from bounded input. Unsupported layouts such as matrices and cases leave the
+  original image visible.
+- Picture viewing and annotation export now require the file contents to match
+  the supported filename extension. New release manifests omit local build paths.
+
 - WinGet drafts now link to OkuFlow’s Windows privacy policy and license on
   okuflow.com. The companion privacy policy now explains USB streaming,
   Windows storage and optional AI in shorter sections.

@@ -114,7 +114,7 @@ Release at `2026-10-23T13:29:55.8070068Z` preceded the unchanged
 A byte-verified archive of 87 evidence files, including the executable/object, cache,
 compile commands, source snapshot, all controller attempts, gate ledger,
 JUnit and detailed 35-case logs, is retained under
-`Z:/Projects/OkuFlow/local-work-data/uct-quarantine-20261023/archive-0962cc5-C1-20261023T132955Z`.
+`<private-work-root>/uct-quarantine-20261023/archive-0962cc5-C1-20261023T132955Z`.
 Its `archive_receipt.json` binds the tested source, executable and manifest.
 Original logs and failed prerequisites remain untouched. The validation
 documentation is a subsequent docs-only commit; it does not change the tested
@@ -134,7 +134,7 @@ Any further run needs a fresh finite `ROOTSTART`; the coordinating root may
 request a maximum 900-second, eight-job CPU-only window. Stop on the first failure; preserve its
 original output and do not repeat to obtain a pass. Use the existing tracked
 MSVC 2022 environment and Qt 6.12.0, with new build/evidence storage under
-`Z:\Projects\OkuFlow\local-work-data` and the CPU preset's expected build path
+the configured private work root and the CPU preset's expected build path
 preserved. Do not replace a populated build directory or run another agent's
 build concurrently.
 

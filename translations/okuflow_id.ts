@@ -656,10 +656,6 @@
             <translation>Bagian Pengaturan AI</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>Server yang kompatibel dengan OpenAI</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>Penyedia AI:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Instruksi Anda:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>Server visi yang kompatibel dengan OpenAI</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>URL server:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>Kunci API:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Model visi:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM siap.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>Permintaan VLM gagal: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>Respons VLM tidak berisi teks yang dapat dibaca.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>Respons VLM melampaui batas ukuran aman OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM mengembalikan deskripsi kosong.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Video direkam</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Perintah Codex bawaan</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>URL Server VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>Kunci API</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Text-to-speech tidak tersedia dalam build ini</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Opsional untuk server lokal</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Pengaturan bersama pada tab Pengaturan tidak akan berubah.</translation>
             <translation>Baca, Jelaskan, dan Asisten gunakan langganan ChatGPT Anda melalui Codex CLI. Masuk dengan Hubungkan ChatGPT pada tab Asisten dalam mode Tingkat Lanjut.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Fitur Baca dan Jelaskan mengirim tampilan kamera ke URL server di bawah ini. Gambar hanya tetap berada di komputer ini jika server tersebut berjalan di komputer ini, misalnya LM Studio atau Ollama di localhost. Percakapan Asisten yang disimpan memerlukan langganan ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow selalu mengirimkan instruksi ini ke Codex, diikuti dengan instruksi Anda dan aturan izin.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Pengaturan bersama pada tab Pengaturan tidak akan berubah.</translation>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Pengaturan ini hanya berlaku untuk percakapan Asisten yang disimpan, termasuk pertanyaan melalui Asisten mengambang. Fitur Baca dan Jelaskan selalu tetap dibatasi.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Pilih ChatGPT melalui Codex atau server yang kompatibel dengan OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Pilih Hubungkan ChatGPT di tab Asisten pada mode Tingkat Lanjut untuk masuk.</tr
             <translation>Percakapan kontrol tidak dapat mengakses internet, menjalankan perintah coding, atau mengubah file. Fitur Baca dan Jelaskan tetap seperti semula.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>Saat diaktifkan, Asisten dapat menyesuaikan tampilan. Gambar kamera dan foto memerlukan izin terpisah. Tekan Ctrl+Shift+U untuk menghentikan dan membatalkan tindakan.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Saat kontrol aktif, mengirim pesan memungkinkan Asisten melihat dan menyesuaikan tampilan meski tanpa lampiran. Foto dan rekaman memerlukan izin terpisah. Tekan Ctrl+Shift+U untuk berhenti dan mengurungkan perubahan.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Pilih Hubungkan ChatGPT di tab Asisten pada mode Tingkat Lanjut untuk masuk.</tr
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>Program lain sedang menggunakan koneksi USB ponsel. Tutup program itu atau mulai ulang komputer.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Agen lokal (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Berkas ACP yang dapat dijalankan</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Argumen (satu per baris)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>Tawarkan alat OkuFlow ke agen ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>Izinkan tindakan agen ACP ini satu kali?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Gunakan agen tepercaya. Agen berjalan dengan hak akses Anda dan dapat mengirim teks dan gambar melalui internet. Masuk secara terpisah. Argumen disimpan sebagai teks biasa. Aktifkan kontrol MCP eksternal untuk berbagi alat.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Pesan suara tidak dapat diputar.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Pesan suara</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Rekam pesan suara</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Putar pesan suara</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Input audio tidak tersedia.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>Saat Anda mengirim pesan, rekaman Anda dibagikan kepada penyedia AI yang dipilih.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Mikrofon tidak tersedia.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Transkripsikan audio dari video</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Transkripsikan pesan suara</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Kirim audio ke %1 untuk ditranskripsikan? Tidak ada gambar dari video yang akan dikirim.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Trek audio tidak dapat dibaca.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Sedang mentranskripsikan…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Tambahkan ke catatan kuliah</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Hentikan perekaman sebelum memulai transkripsi.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Kirim audio</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Transkrip sudah siap</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Ditambahkan ke catatan kuliah</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Disimpan di %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Buang transkrip yang belum disimpan?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Coba lagi</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Transkrip tersimpan</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Gunakan dalam pesan</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Putar</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Kirim pesan suara ini ke %1 untuk ditranskripsikan?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Program agen</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Upaya penalaran</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Muat model</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Memuat model...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Cari model</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Tidak ada model yang cocok</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>Agen memilih model.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Model atau tingkat upaya ini tidak tersedia. Pilih opsi lain.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Pilih berkas eksekusi ACP lokal di Pengaturan AI.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Izinkan Asisten melihat dan menyesuaikan tampilan saat Anda mengirim pesan? Foto dan rekaman tetap memerlukan izin.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Maksimal</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Ekstrem</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Berkelanjutan</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>Jika perlu, OkuFlow akan mengunduh adaptor (%1), lalu memverifikasinya dan mengambil daftar model yang tersedia melalui Claude Code. Tidak ada pesan atau gambar kamera yang akan dikirim.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude tidak dapat disiapkan. Periksa versi Claude Code, status masuk akun, dan koneksi internet Anda.</translation>
     </message>
 </context>
 </TS>

@@ -29,7 +29,7 @@ explicit tiers, batch and width settings are preserved; only medium/medium,
 N8, fixed1024 without width preparation qualifies for this variant.
 
 The reviewed local manifest is
-`Z:/Projects/OkuFlow/local-work-data/uct-quantization-20261022/manifests/bf16-linear-rec-cached.json`.
+`<private-work-root>/uct-quantization-20261022/manifests/bf16-linear-rec-cached.json`.
 Its artifact root is the sibling `uct-quantization-20261022` directory. Root
 owns enabling the environment and launching the integrated app; implementation
 does not persist environment/settings changes or launch the owner's process.

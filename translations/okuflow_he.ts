@@ -656,10 +656,6 @@
             <translation>מקטעים בהגדרות ה-AI</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>שרת תואם OpenAI</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>ספק AI:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>ההוראות שלך:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>שרת חזון תואם ל-OpenAI</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>כתובת אתר של שרת:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>מפתח API:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>מודל חזון:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM מוכן.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>בקשת VLM נכשלה: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>תגובת VLM לא הכילה טקסט קריא.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>תגובת VLM חרגה ממגבלת הגודל הבטוח של OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM החזיר תיאור ריק.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>סרטון הוקלט</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>הנחיית Codex המובנית</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>כתובת URL של שרת VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>מפתח API</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>הקראת טקסט אינה זמינה בגרסה הזו</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>אופציונלי עבור שרתים מקומיים</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>התכונות Read, Explain ו־Assistant משתמשות במינוי ChatGPT שלך דרך Codex CLI. כדי להתחבר, בחר Connect ChatGPT בכרטיסייה Assistant במצב Advanced.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Read ו־Explain שולחות את תצוגת המצלמה לכתובת השרת שמופיעה למטה. התמונות נשארות במחשב הזה רק אם השרת פועל בו, למשל LM Studio או Ollama ב־localhost. שיחות Assistant שמורות דורשות מינוי ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow תמיד שולח ל־Codex את ההוראה הזו, ואחריה את ההוראות שלך ואת כללי ההרשאה.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>הגדרות אלה חלות רק על שיחות Assistant שמורות, כולל שאלות שנשאלות דרך Assistant הצף. Read ו־Explain נשארות תמיד מוגבלות.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>בחר ChatGPT דרך Codex או שרת תואם OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>הפעולות „קרא” ו„הסבר” נשארות ללא שינוי.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>כשהתכונה מופעלת, העוזר יכול לכוונן את התצוגה. תמונות מהמצלמה ותמונות או הקלטות דורשות הרשאה נפרדת. לעצירת השליטה ולביטול השינויים, הקישו Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>כשהשליטה מופעלת, שליחת הודעה מאפשרת לעוזר לראות ולהתאים את התצוגה גם ללא קובץ מצורף. צילום והקלטה דורשים הרשאה נפרדת. לעצירה וביטול השינויים יש ללחוץ על Ctrl+Shift+U.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>תוכנה אחרת משתמשת בחיבור ה־USB של הטלפון. סגור אותה או הפעל מחדש את המחשב.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>סוכן מקומי (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>קובץ ההפעלה של ACP</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>ארגומנטים (אחד בכל שורה)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>הצעת כלי OkuFlow לסוכן ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>לאפשר לסוכן ACP לבצע את הפעולה הזו פעם אחת?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>יש להשתמש בסוכן מהימן. הוא פועל בהרשאות שלך ועשוי לשלוח טקסט ותמונות באינטרנט. יש להתחבר בנפרד. הארגומנטים נשמרים בטקסט גלוי. כדי לשתף כלים יש להפעיל שליטה חיצונית דרך MCP.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>לא ניתן להשמיע את ההודעה הקולית.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>הודעה קולית</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>הקלטת הודעה קולית</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>השמעת ההודעה הקולית</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>קלט שמע אינו זמין.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>בעת השליחה ההקלטה מועברת לספק הבינה המלאכותית שנבחר.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>המיקרופון אינו זמין.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>תמלול השמע בסרטון</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>תמלול ההודעה הקולית</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>לשלוח את השמע אל %1 לתמלול? לא יישלחו תמונות מהסרטון.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>לא ניתן היה לקרוא את רצועת השמע.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>התמלול מתבצע…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>הוספה להערות ההרצאה</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>יש לעצור את ההקלטה לפני תחילת התמלול.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>שליחת שמע</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>התמליל מוכן</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>נוסף להערות ההרצאה</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>נשמר ב־%1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>למחוק את התמליל שלא נשמר?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>ניסיון נוסף</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>תמליל שמור</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>הוספה להודעה</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>השמעה</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>לשלוח את ההודעה הקולית הזו אל %1 לתמלול?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>מפעיל הסוכן</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>מאמץ חשיבה</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>טעינת מודלים</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>טוען מודלים...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>חיפוש מודלים</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>אין מודלים תואמים</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>הסוכן בוחר את המודל.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>המודל או רמת המאמץ אינם זמינים. יש לבחור אפשרות אחרת.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>בהגדרות הבינה המלאכותית יש לבחור קובץ הפעלה מקומי של ACP.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>לאפשר לעוזר לראות ולהתאים את התצוגה הנוכחית בעת שליחת הודעה? צילום והקלטה עדיין דורשים הרשאה.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>מרבי</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>קיצוני</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>מתמשך</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>‏OkuFlow יוריד את המתאם במידת הצורך (%1), יאמת אותו ויטען את רשימת המודלים הזמינים דרך Claude Code. לא יישלחו הודעות או תמונות מהמצלמה.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>לא ניתן היה להגדיר את Claude. יש לבדוק את גרסת Claude Code, את מצב הכניסה לחשבון ואת החיבור לאינטרנט.</translation>
     </message>
 </context>
 </TS>

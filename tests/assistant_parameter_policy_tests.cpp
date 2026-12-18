@@ -15,18 +15,28 @@ private slots:
         QVERIFY(notes.error.isEmpty());QCOMPARE(notes.writes.size(),size_t(1));QCOMPARE(notes.writes[0].field,Field::LectureNotes);
         QVERIFY(!notes.requiresApproval);
     }
+    void acpLaunchAndConsentCannotBeChangedByTools() {
+        for (const auto& key : {"assistant.acpExecutable","assistant.acpArguments","assistant.acpTools",
+                                "assistant_preferences.httpModel"}) {
+            const auto plan=PrepareAssistantPreferencePatch({}, {}, {},{{key,"forbidden"}},false);
+            QVERIFY(!plan.error.isEmpty()); QVERIFY(plan.writes.empty());
+        }
+        QVERIFY(!PrepareAssistantPreferencePatch({}, {}, {},{{"assistant_preferences.provider","openai-compatible"}},false).error.isEmpty());
+    }
     void sensitiveConfigurationRequiresDistinctExactApproval() {
         okuflow::settings::AssistiveSettings cfg;
-        for(const auto& patch:{QJsonObject{{"assistant_preferences.provider","openai-compatible"}},
+        for(const auto& patch:{QJsonObject{{"assistant_preferences.provider","acp"}},
             QJsonObject{{"assistant_preferences.instructions","Concise answers"}},
-            QJsonObject{{"assistant_preferences.explainPrompt","Describe this image"}},
-            QJsonObject{{"assistant_preferences.httpModel","fixture-model"}}}) {
+            QJsonObject{{"assistant_preferences.explainPrompt","Describe this image"}}}) {
             const auto plan=PrepareAssistantPreferencePatch(cfg,{}, {},patch,false);
             QVERIFY(plan.error.isEmpty());QVERIFY(plan.requiresApproval);QCOMPARE(plan.approvalDomain,ApprovalDomain::Configuration);
         }
         const auto scene=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.sceneExplain",true}},false);
         QVERIFY(scene.error.isEmpty());QVERIFY(!scene.requiresApproval);QCOMPARE(scene.approvalDomain,ApprovalDomain::None);
         QVERIFY(scene.requiresFrames);
+        cfg.aiProvider="acp";
+        const auto denied=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.sceneExplain",true}},false);
+        QCOMPARE(denied.error,QString("denied_by_policy"));
     }
     void changedModelAndReasoningAreValidatedTogether() {
         okuflow::settings::AssistiveSettings cfg;cfg.codexModel="old";cfg.codexReasoningEffort="high";
@@ -41,8 +51,8 @@ private slots:
         QVERIFY(old.error.isEmpty()); // Existing legacy preference is not silently rewritten by missing catalog.
     }
     void secretsControlsAndBoundsCannotEnterPreferenceWrites() {
-        okuflow::settings::AssistiveSettings cfg;cfg.vlmApiKey="private-token";
-        for(const auto& text:{QString("private-token"),QString("environment-token"),QString(4097,'x'),QString("bad\x01text")}) {
+        okuflow::settings::AssistiveSettings cfg;
+        for(const auto& text:{QString("environment-token"),QString(4097,'x'),QString("bad\x01text")}) {
             const auto plan=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.instructions",text},{"assistant_preferences.overlayEnabled",true}},false,"environment-token");
             QCOMPARE(plan.error,QString("invalid_argument"));QVERIFY(plan.writes.empty());
         }
@@ -102,7 +112,7 @@ private slots:
         okuflow::settings::AssistiveSettings cfg;
         for(const auto control:{char16_t(0x200b),char16_t(0x200e),char16_t(0x200f),char16_t(0x202e),char16_t(0x2066),char16_t(0xfeff)}) {
             const auto text=QStringLiteral("model")+QChar(control);
-            const auto plan=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.httpModel",text}},false);
+            const auto plan=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.codexModel",text}},false);
             QCOMPARE(plan.error,QString("invalid_argument"));QVERIFY(plan.writes.empty());
         }
         const auto rtl=QStringLiteral("Arabic ")+QChar(0x200f)+QStringLiteral("\nHebrew ")+QChar(0x200e);
@@ -110,7 +120,7 @@ private slots:
         const auto overrideText=QStringLiteral("text ")+QChar(0x202e);
         QCOMPARE(PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.instructions",overrideText}},false).error,QString("invalid_argument"));
         const auto supplementaryFormat=QString::fromUcs4(U"\U000E0001");
-        for(const auto& field:{QString("assistant_preferences.httpModel"),QString("assistant_preferences.instructions")}) {
+        for(const auto& field:{QString("assistant_preferences.codexModel"),QString("assistant_preferences.instructions")}) {
             const auto plan=PrepareAssistantPreferencePatch(cfg,{}, {},{{field,QString("text")+supplementaryFormat}},false);
             QCOMPARE(plan.error,QString("invalid_argument"));QVERIFY(plan.writes.empty());
         }
@@ -125,7 +135,7 @@ private slots:
     void nativeSceneCannotBeResumedByOverlayOrConfiguration() {
         okuflow::settings::AssistiveSettings cfg;
         for(const auto& patch:{QJsonObject{{"assistant_preferences.overlayEnabled",true}},
-            QJsonObject{{"assistant_preferences.provider","openai-compatible"}},
+            QJsonObject{{"assistant_preferences.provider","acp"}},
             QJsonObject{{"assistant_preferences.instructions","changed"}},
             QJsonObject{{"assistant_preferences.ttsRate",0.333}}}) {
             const auto plan=PrepareAssistantPreferencePatch(cfg,{}, {},patch,false,{},true,false);
@@ -137,18 +147,18 @@ private slots:
         QVERIFY(bounded.error.isEmpty());QVERIFY(bounded.requiresFrames);
         const auto off=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.overlayEnabled",false}},false,{},true,true);
         QVERIFY(off.error.isEmpty());
-        const auto ordinary=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.provider","openai-compatible"}},false,{},false,false);
+        const auto ordinary=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.provider","acp"}},false,{},false,false);
         QVERIFY(ordinary.error.isEmpty());QVERIFY(ordinary.requiresApproval);
         const auto unchanged=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.provider","codex"}},false,{},true,false);
         QVERIFY(unchanged.error.isEmpty());QVERIFY(!unchanged.requiresApproval);
-        const auto mixed=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.provider","openai-compatible"},{"assistant_preferences.sceneExplain",true}},false);
+        const auto mixed=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.provider","acp"},{"assistant_preferences.sceneExplain",true}},false);
         QCOMPARE(mixed.error,QString("denied_by_policy"));QVERIFY(mixed.writes.empty());
     }
     void oversizedLegacyEditorValuesAreDistinctFromBudgetRetry() {
         const auto finite=QString::fromUcs4(U"\U0001F642").repeated(4096);
         QVERIFY(AssistantPreferenceValueInContract(Field::AssistantInstructions,finite));
         QVERIFY(!AssistantPreferenceValueInContract(Field::AssistantInstructions,finite+"x"));
-        QVERIFY(!AssistantPreferenceValueInContract(Field::AssistantHttpModel,QString(257,'x')));
+        QVERIFY(!AssistantPreferenceValueInContract(Field::AssistantCodexModel,QString(257,'x')));
         QVERIFY(!AssistantPreferenceValueInContract(Field::AssistantTtsRate,2.0));
         const auto legacy=QString::fromUcs4(U"\U0001F642").repeated(14000);
         const QJsonObject row{{"requested",legacy},{"effective",legacy},{"saved",legacy},{"available",true}};

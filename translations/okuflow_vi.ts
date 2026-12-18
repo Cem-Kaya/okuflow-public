@@ -656,10 +656,6 @@
             <translation>Các mục cài đặt AI</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>Máy chủ tương thích với OpenAI</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>Nhà cung cấp AI:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Hướng dẫn của bạn:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>Máy chủ thị giác tương thích với OpenAI</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>URL máy chủ:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>Khóa API:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Mô hình thị giác:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM đã sẵn sàng.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>Yêu cầu VLM không thành công: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>Phản hồi VLM không chứa văn bản có thể đọc được.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>Phản hồi VLM đã vượt quá giới hạn kích thước an toàn của OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM trả về một mô tả trống.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Video đã được ghi lại</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Lời nhắc Codex tích hợp sẵn</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>URL máy chủ VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>Khóa API</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Tính năng chuyển văn bản thành giọng nói không khả dụng trong bản dựng này</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Tùy chọn cho máy chủ cục bộ</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Cài đặt được chia sẻ trên tab Cài đặt sẽ không thay đổi.</t
             <translation>Đọc, Giải thích và Trợ lý sử dụng đăng ký ChatGPT của bạn thông qua Codex CLI. Đăng nhập bằng Connect ChatGPT trên tab Trợ lý ở chế độ Nâng cao.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Đọc và Giải thích gửi hình ảnh camera đến URL máy chủ bên dưới. Hình ảnh chỉ ở lại máy tính này nếu máy chủ chạy ngay trên máy tính, chẳng hạn LM Studio hoặc Ollama tại localhost. Các cuộc trò chuyện Trợ lý đã lưu cần gói đăng ký ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow luôn gửi chỉ dẫn này đến Codex, tiếp theo là chỉ dẫn của bạn và các quy tắc về quyền.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Cài đặt được chia sẻ trên tab Cài đặt sẽ không thay đổi.</t
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Những điều này chỉ áp dụng cho các cuộc trò chuyện đã lưu của Trợ lý, bao gồm cả các câu hỏi được đặt ra từ Trợ lý nổi. Đọc và Giải thích luôn bị hạn chế.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Chọn ChatGPT thông qua Codex hoặc máy chủ tương thích với OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Chọn Kết nối ChatGPT trong tab Trợ lý của chế độ Nâng cao để
             <translation>Các cuộc trò chuyện điều khiển không thể truy cập Internet, chạy lệnh lập trình hoặc sửa tệp. Tính năng Đọc và Giải thích vẫn giữ nguyên.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>Khi bật, Trợ lý có thể điều chỉnh khung nhìn. Hình ảnh camera và ảnh chụp cần quyền riêng. Nhấn Ctrl+Shift+U để dừng và hoàn tác.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Khi bật quyền điều khiển, việc gửi tin nhắn cho phép Trợ lý xem và điều chỉnh khung nhìn ngay cả khi không có tệp đính kèm. Việc chụp ảnh và ghi hình cần được cấp quyền riêng. Nhấn Ctrl+Shift+U để dừng và hoàn tác.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Chọn Kết nối ChatGPT trong tab Trợ lý của chế độ Nâng cao để
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>Một chương trình khác đang dùng kết nối USB của điện thoại. Hãy đóng chương trình đó hoặc khởi động lại máy tính.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Tác nhân cục bộ (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Tệp thực thi ACP</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Đối số (mỗi dòng một đối số)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>Cung cấp công cụ OkuFlow cho tác nhân ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>Cho phép tác nhân ACP thực hiện thao tác này một lần?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Hãy dùng tác nhân đáng tin cậy. Tác nhân chạy với quyền của bạn và có thể gửi văn bản và hình ảnh qua Internet. Hãy đăng nhập riêng. Các đối số được lưu dưới dạng văn bản thuần túy. Bật quyền điều khiển bên ngoài qua MCP để chia sẻ công cụ.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Không thể phát tin nhắn thoại.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Tin nhắn thoại</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Ghi âm tin nhắn thoại</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Phát tin nhắn thoại</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Không thể sử dụng đầu vào âm thanh.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>Khi bạn gửi tin nhắn, bản ghi âm sẽ được chia sẻ với nhà cung cấp AI đã chọn.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Không thể sử dụng micrô.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Chép lời từ video</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Chép lời tin nhắn thoại</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Gửi âm thanh đến %1 để chép lời? Sẽ không gửi bất kỳ khung hình nào của video.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Không đọc được rãnh âm thanh.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Đang chép lời…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Thêm vào ghi chú bài giảng</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Hãy dừng ghi hình trước khi chuyển lời nói thành văn bản.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Gửi âm thanh</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Bản chép lời đã sẵn sàng</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Đã thêm vào ghi chú bài giảng</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Đã lưu vào %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Bỏ bản chép lời chưa lưu?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Thử lại</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Bản chép lời đã lưu</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Chèn vào tin nhắn</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Phát</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Gửi tin nhắn thoại này đến %1 để chép lời?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Trình chạy tác nhân</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Mức suy luận</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Tải mô hình</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Đang tải mô hình...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Tìm mô hình</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Không có mô hình phù hợp</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>Tác nhân chọn mô hình.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Mô hình hoặc mức suy luận này không khả dụng. Hãy chọn tùy chọn khác.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Chọn tệp thực thi ACP trên máy trong phần cài đặt AI.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Cho phép Trợ lý xem và điều chỉnh khung nhìn hiện tại khi bạn gửi tin nhắn? Việc chụp ảnh và ghi hình vẫn cần được cấp quyền.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Tối đa</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Siêu cao</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Bền bỉ</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow sẽ tải bộ điều hợp xuống nếu cần (%1), xác minh rồi tải danh sách mô hình qua Claude Code. Ứng dụng sẽ không gửi tin nhắn hay hình ảnh từ camera.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Không thể thiết lập Claude. Hãy kiểm tra phiên bản Claude Code, trạng thái đăng nhập và kết nối Internet.</translation>
     </message>
 </context>
 </TS>

@@ -281,14 +281,11 @@ Minimum-height comparison permits 1e-5 source pixels of arithmetic error.
 An unfitted padded single-scalar baseline with absolute cosine below 0.5 keeps
 original pixels under the existing high-risk disposition.
 
-## Owner workstation work storage (2026-10-21)
+## Local work storage
 
-Large private work folders physically reside under `Z:\Projects\OkuFlow`;
-legacy LocalAppData and inactive T3 checkout paths use directory junctions.
-The active checkout retains about 20 MiB of source on C: while its build
-directory redirects to Z:. Private credentials/app state and small loose files
-remain on C:. These are local filesystem aliases, not new application defaults.
-Use Z: for new large outputs; see [storage layout](local_work_storage.md).
+Builds use `<repo>\.work` or an absolute `OKUFLOW_WORK_DIR` override.
+Legacy LocalAppData and checkout paths may use directory junctions.
+Keep machine-specific destinations private. See [storage layout](local_work_storage.md).
 
 ## Optional embedded video SDK (development)
 
@@ -500,20 +497,18 @@ cells, 8192 source columns or 4096 source rows; CUDA uses fixed shared scratch
 and at most 64 propagation scans, otherwise preserving detector geometry.
 See [source diagnosis and scoped validation](uct_color_startup_repair.md#small-upright-source-ink-2026-10-22-development).
 
-## Browser notes transcription
+## Notes preview and recording transcription
 
 The opt-in notes renderer defaults to `%LOCALAPPDATA%\OkuFlow\notes-preview\`.
 `--out` selects another fixture folder; `--lang en|tr|de` renders a local draft
-whose media and transcription folder grants follow the real data-root layout.
+whose media follow the real data-root layout.
 It uses PowerShell 7 for optional synthetic speech and FFmpeg when available;
 these are development helpers, not bundled runtime dependencies.
 
-New notes use `https://okuflow.com/transcribe/?ui=<document-language>` only to
-open the static browser tool. Recording bytes and segments travel over a
-private MessageChannel, not URL parameters or a local server. Chrome stores
-the user-selected directory handle in `okuflow-notes-files` IndexedDB and
-saves `.okuflow-transcript-<mediaId>.json` beside the recording. The
-desktop does not infer a fixed Documents path or read/transcribe those files.
+The native picker starts in `UserDataPaths::Recordings()`. Notes have no
+transcription service URL or browser folder grants. Optional TXT exports go
+to the user-selected destination. Adding a transcript to lecture notes uses
+the normal notes storage queue.
 
 This document tracks machine-specific defaults, generated output locations, and other fixed values that should be reviewed when the toolchain or deployment story changes.
 
@@ -528,7 +523,9 @@ post-build step binds it to the executable in `<configuration>.seal.json`.
 Metadata requires that matching seal. Its effective compiler,
 linked static runtime, architecture list and toolkit-license path replace
 ambient CUDA variables as packaging provenance. These paths are build-tool
-evidence, not application settings or additional shipped dependencies.
+evidence. The public `buildFacts` schema 2 omits local paths and retains
+the target, generator, configuration and CUDA versions, linkage, architectures
+and hashes. The private CMake facts and seal keep their existing format.
 
 Release orchestration uses `%LOCALAPPDATA%\OkuFlow\release-runs\<version>-<guid>`
 for logs, immutable payload snapshots, upload verification and temporary notes.
@@ -841,8 +838,8 @@ these two files to a failure report.
 - `cameraSymbolicLink` stores physical camera selection; documents without it
   retain legacy `cameraIndex` startup selection until an identity is saved.
   A missing identified camera falls back to the first available device.
-- `assistive.pendingCredentialRemovals` stores only opaque credential ids.
-  Failed removal or settings cleanup remains durable until a later save retries.
+- Legacy VLM endpoint, key, model and pending credential-removal fields are ignored.
+  Existing Windows credential entries remain under the owner's control.
 - Host CUDA upload admission has three event-guarded pinned slots; busy slots
   cause an immediate frame drop while retaining the previous completed scene.
 - Recording canvas selection is captured at session start; live selection
@@ -872,7 +869,14 @@ these two files to a failure report.
 - Viewport motion remains in the high-rate state for `150 ms` after the last
   input update, then idles at the negotiated camera rate. Native-window resize
   requests are coalesced for `16 ms` before resizing the swap chain.
-- Assistive analysis cadence: roughly `1600 ms` between periodic HTTP vision submissions
+- ACP sessions start on user requests only. There is no background frame polling.
+- Claude setup detects `claude.exe` on PATH or in `%USERPROFILE%\.local\bin`.
+  The optional adapter lives in `%LOCALAPPDATA%\OkuFlow\agents\claude-agent-acp\<version>\<key>\`.
+  The key hashes the normalized CLI path. The adjacent `claude.path` receipt
+  contains that path only. The pinned Windows x64 release comes from
+  [agentclientprotocol/claude-agent-acp v0.118.1](https://github.com/agentclientprotocol/claude-agent-acp/releases/tag/v0.118.1).
+  See `common/claude_adapter.hpp` and `src/common/claude_adapter.cpp` for the
+  minimum version, accepted download hosts, lengths and SHA-256 values.
 - Pipeline timing windows retain `240` samples. Advanced Diagnostics reports
   nearest-rank p50/p95/p99 for camera-processing tick time and
   capture-to-present latency; the processing warning budget is the negotiated
@@ -883,7 +887,7 @@ these two files to a failure report.
 - Default Codex reasoning effort: `low`.
 - Default Assistant Instructions: reply in the request's language unless asked
   otherwise, using concise and easy-to-understand answers. The field is editable
-  and shared by Codex and the OpenAI-compatible provider.
+  and shared by Codex and the selected ACP agent.
 - Read Aloud engine preference: Qt `winrt`, with `sapi` used only after a WinRT
   engine error; default speech rate is `0.0` (normal) on Qt's `-1.0..1.0` scale.
 - The voice picker enumerates every locale exposed by the selected public
@@ -935,7 +939,8 @@ these two files to a failure report.
 - Codex discovery fallbacks:
   `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe` and
   `%LOCALAPPDATA%\Microsoft\WinGet\Links\codex.exe`
-- Codex app-server working directory: `%TEMP%\OkuFlow\assistant\`
+- Ordinary Assistant threads use `%TEMP%\OkuFlow\assistant\`. Coding preflight,
+  app-server and threads use the chosen workspace.
 - Optional Advanced Assistant coding workspace: user-selected in AI Settings; no default folder is granted.
   Enabling it changes persistent Assistant sessions to `workspaceWrite` for
   that folder, which intentionally permits local coding tools including Python
@@ -948,19 +953,13 @@ these two files to a failure report.
   `90 s`; on-demand vision turns cap at `180 s`, persistent Assistant turns at
   `30 minutes`, and an unanswered interrupt gets a forced local reset after
   `5 s`.
-- Codex protocol buffering is capped at `4 MiB`, one message at `2 MiB`, one
+- Codex protocol buffering is capped at `16 MiB`, one message at `16 MiB`, one
   answer at `256 Ki` characters, and loaded transcripts at `200` messages of
   at most `32 Ki` characters each.
-- Optional VLM endpoint configuration:
-  - `OKUFLOW_VLM_API_URL`
-  - `OKUFLOW_VLM_API_KEY`
-  - `OKUFLOW_VLM_MODEL`
-  - `OKUFLOW_VLM_PROMPT`
-- A VLM key entered in AI Settings is stored under Windows Credential Manager
-  target `OkuFlow/VLM API Key`. Settings JSON stores only
-  `vlmCredentialId`; plaintext `vlmApiKey` fields are ignored because no
-  plaintext-key release was ever deployed. `OKUFLOW_VLM_API_KEY` is a
-  process-only development override and is never persisted.
+- `OKUFLOW_VLM_PROMPT` remains an optional Explain prompt override.
+  `OKUFLOW_VLM_API_KEY` is used only to redact old secrets and filter child environments.
+- Codex profiles pin separate feature inventories for 0.160.1 and 0.178.0.
+  The native executable may be resolved from a known npm installation.
 
 ## Redistributed Runtime Files
 - New bundles have one root launcher, `oku_flow.exe`; supporting EXEs, Qt DLLs,
@@ -971,8 +970,9 @@ these two files to a failure report.
 - The bundle script copies the executable, Qt deployment output, `LICENSE`,
   `COMMERCIAL.md`, `README.md` as `README.txt`,
   `docs/portable_start_here.txt` as `START_HERE.txt`,
-  `docs/THIRD_PARTY_LICENSES.md`, the Lucide
-  notice, the applicable Qt/FFmpeg texts, exact Qt module SPDX documents,
+  `docs/THIRD_PARTY_LICENSES.md`, the Lucide and Lobe Icons notices
+  (`licenses/LUCIDE_LICENSE.txt` and `licenses/LOBE_ICONS_LICENSE.txt`),
+  the applicable Qt/FFmpeg texts, exact Qt module SPDX documents,
   CUDA/FSR/NIS/Maxine-header notices for CUDA builds.
 - `scripts/build_release_bundle.bat` validates `Qt6Core.dll`,
   `Qt6Gui.dll`, `Qt6Widgets.dll`, `Qt6Network.dll`, and
@@ -1245,25 +1245,40 @@ Observation limits: three images/turn or six/lease, 256 KiB base64/image,
 768 KiB/turn or 1536 KiB/lease. Observation deadline 3 s; other async delivery
 5 s (wait uses its 0-5000 ms timeout plus a 250 ms delivery margin).
 
-## HTTP agent loop bounds
+## Local ACP sessions
 
-The new HTTP agent adapter has no provider URL/model/key default. Caller-owned
-configuration supplies the exact completion endpoint; Off is the tool-mode default.
-Capability verdicts are session-only per endpoint/model/wire mode and a credential
-change clears them. Explicit Test sends one frame-free request (128 response tokens,
-15-second deadline); optional parallel-flag acceptance is tested only when requested.
-Agent turns use non-streaming 2048-token rounds, at most 8 rounds and 32 calls,
-a 180-second wall deadline and 60-second per-request transfer timeout. Each response
-is capped at 1 MiB; each serialized outbound request at 2 MiB; arguments at 16 KiB
-and result JSON at 32 KiB. At most 3 observation images, 256 KiB base64 each and
-768 KiB aggregate are admitted, independently of the authorized initial viewport.
-Initial images also obey the 256 KiB per-image cap. Earlier images are stripped.
-Context ownership is rechecked between calls/requests and every 100 ms while active.
-Origin keys are app-issued, at most 100 characters; model IDs at most 256 characters;
-prompt strings at most 65536 characters each and header credentials at most 8192
-bytes, accepting visible ASCII only and rejecting whitespace/control bytes. HTTP
-redirects are never followed. These are transport
-bounds, not live-provider acceptance or public-release evidence.
+`assistive.acpName`, `acpModel` and `acpEffort` accompany the selected
+profile. `acpAlternatives` holds up to 15 additional profiles. Each includes
+the executable, literal arguments and its own opt-in. The profile editor
+offers templates for `grok.exe`, `agy.exe`, `opencode.exe` and
+`claude-agent-acp.exe`. A background lookup checks absolute drive paths in
+PATH. For OpenCode it also checks `node_modules/@opencode/cli/bin/opencode.exe`
+beside an npm shim. This lookup launches nothing. It reads no T3 profiles
+or credentials. Select a trusted program explicitly before connecting.
+
+`assistive.acpExecutable` and `acpArguments` select the owner's installed
+agent. There is no default command. `acpTools` is off by default. Tool sharing
+also needs External MCP control and the adjacent `okuflow_mcp.exe`.
+[ACP sessions](acp.md) use a temporary directory, at most 64 arguments
+of 4096 characters each, 4 MiB per received JSON line, 16 MiB per outgoing line,
+128 Ki characters each for
+prompt and answer, and a 2 MiB JPEG limit. Startup and negotiation stages
+each have 30 seconds. Prompt inactivity is limited to 180 seconds, with a
+five-minute deadline and 60 seconds for a one-time decision. Retired children
+get 500 ms to exit on EOF. The single offered MCP server gets a random
+32-hex-character `OKUFLOW_ACP_SESSION` environment binding.
+
+A voice draft uses Qt Multimedia with the default input and output devices.
+Mono 16-bit PCM at 16, 48 or 44.1 kHz is limited to 90 seconds, at most
+8,640,044 bytes with the WAV header. There is no microphone draft path.
+Codex accepts up to 16 MiB per protocol line for echoed media. Native
+Codex asks for up to 100 models and loads at most 200 recent turn pages.
+
+File transcription reads local MP4/M4A (ftyp) or WAV (RIFF/WAVE) media
+through Qt Multimedia. Its 16 kHz mono PCM16 chunks each fit a 2,880,044-byte
+WAV, allowing 90 seconds each. Look back up to 3 seconds for 120 ms
+of quiet. The decoder has a 30-second inactivity deadline while pulling
+audio. One request runs at a time. Only an explicit Save writes UTF-8 text.
 
 ## Agent-control offscreen evidence defaults
 
@@ -1336,14 +1351,12 @@ Beside each finalized Original video used by new notes, the serial storage worke
 publishes `<actual-video-name>.okuflow-media.json`. This immutable version-1 marker
 holds its UUID, basename, exact byte size and `sha256-chain-1m-v1` fingerprint;
 chunk size is fixed at 1 MiB, with a 32-zero-byte initial chain state. It has no
-machine path or transcript text. A selected root's basename is only a lookup hint;
-the exact marker and freshly hashed file bytes authorize handoff/sidecar access.
-Transcript sidecars are version 2 and include that complete identity. Their
-UUID-addressed filename `.okuflow-transcript-<mediaId>.json` is always 61 ASCII
-characters; it never shares a write target with a successor UUID at the same
-video path. Legacy `<video>.okuflow-transcript.json` files remain untouched and
-are not trusted or migrated automatically. Keep markers
-with recordings when moving the tree. No fixed Documents location is inferred.
+machine path or transcript text. Older version-2 transcripts are read-only.
+The app looks up `.okuflow-transcript-<mediaId>.json` beside the MP4
+and verifies the marker and freshly hashed file bytes. The marker must fit
+4 KiB and the transcript 8 MiB, with up to 50,000 segments of fewer than
+20,000 characters and timestamps within 24 hours. Basename-only files and
+size/time matches are insufficient. Keep markers with recordings when moving the tree. No fixed Documents location is inferred.
 
 ## Optional performance diagnostic bounds
 

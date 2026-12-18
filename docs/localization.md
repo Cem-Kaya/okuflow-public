@@ -68,8 +68,8 @@ acceptance. Android and website surfaces are unchanged by this feature.
 
 Windows 0.2.4 and the Android companion source support 25 UI languages. This
 includes the website's 14 homepage languages, Dutch and ten additional widely
-used languages. The browser transcription tool and newly generated local notes
-use the same 25-language set. Marketing homepages remain at 14 languages.
+used languages. New notes and the native transcription controls use
+the same 25-language set. Marketing homepages remain at 14 languages.
 
 Published Windows v0.2.4 includes the completed wording review. Play Android
 0.1.2 (code 3), the last independently verified tester build, predates this work.
@@ -158,7 +158,7 @@ Every new or changed translated string must be checked by a small,
 language-capable review agent, such as Luna. For large catalogs, assign chunks
 of about 100-200 entries per agent. Supply the English source, stable key,
 target text and UI context. Cover every affected surface: Qt, Android, launcher,
-notes, transcription bridge, marketing pages and browser transcription.
+notes, native transcription controls and marketing pages.
 
 Reviewers remain read-only and return an OK/flagged/unread verdict for each
 assigned entry, with a proposed natural replacement and reason for each finding.

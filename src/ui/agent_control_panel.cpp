@@ -110,6 +110,7 @@ QString NativeChangeSummary(const QJsonObject& record)
 }
 QString ActionQuestion(const QJsonObject& record)
 {
+    if (record.value("kind") == "acp") return Ui("Allow this ACP agent action once?");
     const QString tool=record.value("tool").toString();
     if(record.value("kind").toString()=="frame-grant"||tool=="view.observe"||tool=="view_observe")return Ui("Send this camera view to the selected provider?");
     if(tool=="capture.photo.take"||tool=="capture_photo_take")return Ui("Take a photo of this view?");
@@ -243,7 +244,7 @@ AgentControlPanel::AgentControlPanel(QWidget* parent) : QWidget(parent)
     layout->addWidget(transcript_);transcript_->hide();connect(activity,&QPushButton::toggled,transcript_,&QWidget::setVisible);
     auto* about=Button(layout,QStringLiteral("About control"),"agentAboutDisclosure");about->setCheckable(true);
     auto* aboutContent=new QWidget;auto* aboutLayout=new QVBoxLayout(aboutContent);
-    Text(aboutLayout,QStringLiteral("When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U."));
+    Text(aboutLayout,QStringLiteral("With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U."));
     Text(aboutLayout,QStringLiteral("External control lasts at most 5 minutes and ends after 60 seconds without activity. Disconnect the MCP client or choose Revoke lease to stop it."));
     Text(aboutLayout,QStringLiteral("This explicit test sends a synthetic tool request to the configured endpoint. It sends no camera image and changes no settings."));
     layout->addWidget(aboutContent);aboutContent->hide();connect(about,&QPushButton::toggled,aboutContent,&QWidget::setVisible);
@@ -293,11 +294,19 @@ void AgentControlPanel::SetPendingApproval(const QJsonObject& record)
     approvalRecord_ = record;
     approvalRemainingMs_ = std::clamp<qint64>(record.value("expiresInMs").toInteger(300000), 0, 300000);
     approvalClock_.restart();
-    const auto reviewText = record.value("tool").toString()+QStringLiteral("\n")+record.value("targetDisplay").toString().left(256)+QStringLiteral("\n")+record.value("targetIdentity").toString()+QStringLiteral("\n")+QString::fromUtf8(reviewed);
+    // The ACP question already shows the provider type and title. Start the
+    // expanded details with the actual call, keeping short inputs in view.
+    const bool acp = record.value("kind") == "acp";
+    const auto reviewText = acp
+        ? QString::fromUtf8(args.size() <= 256
+            ? QJsonDocument(record.value("arguments").toObject()).toJson(QJsonDocument::Compact) : args)
+        : record.value("tool").toString() + "\n" + record.value("targetDisplay").toString().left(256)
+            + "\n" + record.value("targetIdentity").toString() + "\n" + QString::fromUtf8(reviewed);
     // Lease/countdown refreshes must not replace the document a user is reading.
     if (distinct || approvalArguments_->toPlainText() != reviewText)
         approvalArguments_->setPlainText(reviewText);
-    if(distinct){approvalDetails_->hide();approvalRow_->findChild<QPushButton*>(QStringLiteral("agentApprovalDetails"))->setChecked(false);}
+    if (distinct) approvalRow_->findChild<QPushButton*>(QStringLiteral("agentApprovalDetails"))
+        ->setChecked(acp);
     approvalRow_->show(); // Never raise, activate, focus, or open a dialog.
     UpdateCountdowns();
     if (distinct) {
@@ -338,13 +347,21 @@ bool AgentControlPanel::eventFilter(QObject* watched, QEvent* event)
             grid->addWidget(approvalDetails_,compact?3:2,0,1,3);
         }
     }
-    if (!approvalId_.isEmpty() && event->type() == QEvent::KeyPress) {
+    if (!approvalId_.isEmpty() && (event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride)) {
         auto* key = static_cast<QKeyEvent*>(event);
         if (key->key() == Qt::Key_Escape && key->modifiers() == Qt::NoModifier) {
-            ResolvePending(false); key->accept(); return true;
+            if (event->type()==QEvent::KeyPress) ResolvePending(false);
+            key->accept(); return true;
         }
     }
     return QWidget::eventFilter(watched, event);
+}
+void AgentControlPanel::ReviewExternalLease()
+{
+    if (connectionId_.isEmpty() || !reviewLease_->isEnabled()) return;
+    findChild<QPushButton*>(QStringLiteral("agentExternalDisclosure"))->setChecked(true);
+    reviewLease_->click();
+    leaseFrames_->setFocus(Qt::ShortcutFocusReason);
 }
 void AgentControlPanel::SetExternalConnection(const QString& id, const QString& identity)
 {
@@ -360,6 +377,7 @@ void AgentControlPanel::SetExternalConnection(const QString& id, const QString& 
 }
 void AgentControlPanel::SetExternalLease(const QJsonObject& status)
 {
+    const bool wasActive = !leaseRecord_.isEmpty();
     leaseRecord_ = status.value("active").toBool() && status.value("ownerKind").toString() == "external-lease" ? status : QJsonObject{};
     leaseAbsoluteMs_ = std::max<qint64>(0, status.value("remainingAbsoluteMs").toInteger());
     leaseIdleMs_ = std::max<qint64>(0, status.value("remainingIdleMs").toInteger());
@@ -370,7 +388,7 @@ void AgentControlPanel::SetExternalLease(const QJsonObject& status)
         leaseSource_->setChecked(grants.value("source").toBool());
         leasePhotos_->setChecked(grants.value("photos").toBool());
         leaseRecording_->setChecked(grants.value("recording").toBool());
-    } else bundle_->hide();
+    } else if (wasActive) bundle_->hide();
     UpdateCountdowns(); UpdateAvailability();
 }
 void AgentControlPanel::UpdateCountdowns()

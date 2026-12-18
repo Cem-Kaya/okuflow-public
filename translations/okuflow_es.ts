@@ -656,10 +656,6 @@
             <translation>Secciones de configuración de IA</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>Servidor compatible con OpenAI</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>Proveedor de IA:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Tus instrucciones:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>Servidor de visión compatible con OpenAI</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>URL del servidor:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>Clave API:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Modelo de visión:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM listo.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>La solicitud de VLM falló: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>La respuesta de VLM no contenía texto legible.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>La respuesta de VLM superó el límite de tamaño seguro de OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM devolvió una descripción vacía.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Vídeo grabado</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Prompt integrado de Codex</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>URL del servidor VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>Clave API</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>La conversión de texto a voz no está disponible en esta compilación</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Opcional para servidores locales</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Los ajustes compartidos de la pestaña Configuración no se modificarán.</trans
             <translation>Las funciones Leer, Explicar y Asistente usan su suscripción de ChatGPT mediante Codex CLI. Inicie sesión con «Connect ChatGPT» en la pestaña Asistente del modo avanzado.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Las funciones Leer y Explicar envían la vista de la cámara a la URL del servidor que aparece abajo. Las imágenes solo permanecen en este equipo si el servidor se ejecuta en él, por ejemplo, LM Studio u Ollama en localhost. Para guardar conversaciones del Asistente se necesita una suscripción de ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow siempre envía esta instrucción a Codex, seguida de las instrucciones que usted indique y las reglas de permisos.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Los ajustes compartidos de la pestaña Configuración no se modificarán.</trans
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Estos permisos solo se aplican a las conversaciones guardadas del Asistente, incluidas las preguntas que se hagan desde el asistente flotante. Las funciones Leer y Explicar siempre mantienen las mismas restricciones.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Elija ChatGPT a través de Codex o un servidor compatible con OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use «Connect ChatGPT» en la pestaña Asistente del modo avanzado para iniciar 
             <translation>Las conversaciones de control no pueden acceder a Internet, ejecutar comandos de código ni modificar archivos. Leer y explicar siguen igual.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>Con el control activado, el Asistente puede ajustar la vista. Las imágenes de cámara y las fotos o grabaciones requieren un permiso aparte. Detén el control y deshaz los cambios con Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Con el control activo, al enviar un mensaje el asistente puede ver y ajustar la vista incluso sin archivos adjuntos. Las fotos y las grabaciones requieren un permiso aparte. Pulsa Ctrl+Shift+U para detener y deshacer.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use «Connect ChatGPT» en la pestaña Asistente del modo avanzado para iniciar 
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>Otro programa está usando la conexión USB del teléfono. Ciérrelo o reinicie el equipo.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Agente local (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Ejecutable de ACP</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Argumentos (uno por línea)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>Ofrecer las herramientas de OkuFlow al agente ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>¿Permitir esta acción del agente ACP una sola vez?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Usa un agente de confianza. Se ejecuta con tus permisos y puede enviar texto e imágenes por internet. Inicia sesión por separado. Los argumentos se guardan en texto sin cifrar. Activa el control externo por MCP para compartir herramientas.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>No se puede reproducir el mensaje de voz.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Mensaje de voz</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Grabar mensaje de voz</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Reproducir mensaje de voz</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>La entrada de audio no está disponible.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>Al enviar el mensaje, se comparte la grabación con el proveedor de IA seleccionado.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Micrófono no disponible.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Transcribir el audio del vídeo</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Transcribir el mensaje de voz</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>¿Enviar el audio a %1 para transcribirlo? No se enviará ninguna imagen del vídeo.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>No se pudo leer la pista de audio.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Transcribiendo…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Añadir a las notas de clase</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Detenga la grabación antes de transcribir.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Enviar audio</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Transcripción lista</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Se añadió a las notas de clase</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Se guardó en %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>¿Descartar la transcripción sin guardar?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Volver a intentar</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Transcripción guardada</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Usar en el mensaje</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Reproducir</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>¿Enviar este mensaje de voz a %1 para que lo transcriba?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Cliente del agente</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Esfuerzo</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Cargar modelos</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Cargando modelos...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Buscar modelos</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>No hay modelos que coincidan</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>El agente elige el modelo.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Este modelo o nivel de esfuerzo no está disponible. Elige otra opción.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Elige un ejecutable ACP local en los ajustes de IA.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>¿Permitir que el asistente vea y ajuste la vista actual al enviar un mensaje? Las fotos y las grabaciones siguen requiriendo permiso.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Máximo</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Extremo</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Persistente</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow descargará el adaptador si hace falta (%1), lo verificará y obtendrá la lista de modelos a través de Claude Code. No se enviarán mensajes ni imágenes de la cámara.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>No se pudo configurar Claude. Comprueba la versión de Claude Code, el inicio de sesión y la conexión a internet.</translation>
     </message>
 </context>
 </TS>

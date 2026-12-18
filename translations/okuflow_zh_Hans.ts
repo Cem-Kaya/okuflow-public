@@ -656,10 +656,6 @@
             <translation>AI 设置部分</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI 兼容服务器</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>人工智能提供商：</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>您的指示：</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>兼容 OpenAI 的视觉服务器</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>服务器网址：</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API 密钥：</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>视觉模型：</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM 准备就绪。</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM 请求失败：%1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>VLM 响应不包含可读文本。</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>VLM 回复超出 OkuFlow 的安全长度限制。</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM 返回空描述。</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>已录制视频</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>内置 Codex 提示词</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>VLM 服务器 URL</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API密钥</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>此版本中文本转语音功能不可用</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>本地服务器可选</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>“阅读”“解释”和“助手”功能通过 Codex CLI 使用你的 ChatGPT 订阅。请在高级模式的“助手”选项卡中点击“连接 ChatGPT”登录。</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>“阅读”和“解释”会将相机画面发送到下方的服务器 URL。只有当服务器运行在本机时（例如通过 localhost 运行 LM Studio 或 Ollama），图像才会留在这台电脑上。保存的“助手”对话需要 ChatGPT 订阅。</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow 每次都会先向 Codex 发送此指令，再发送你的指令和权限规则。</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>这些权限仅适用于已保存的“助手”对话，包括通过浮动助手提出的问题。“阅读”和“解释”始终受限。</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>选择通过 Codex 使用 ChatGPT，或连接兼容 OpenAI API 的服务器</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>控制对话无法访问互联网、运行编码命令或更改文件。朗读和讲解功能保持不变。</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>启用后，助手可以调整视图。摄像头图像和拍摄的照片需要单独授权。按 Ctrl+Shift+U 可停止并撤销操作。</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>启用控制后，即使没有附件，发送消息也会允许助手查看并调整视图。拍照和录制需要单独授权。按 Ctrl+Shift+U 停止并撤销。</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>另一个程序正在使用手机的 USB 连接。请关闭该程序或重启电脑。</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>本地智能体 (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ACP 可执行文件</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>参数（每行一个）</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>向 ACP 智能体提供 OkuFlow 工具</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>仅允许 ACP 智能体执行这项操作一次吗？</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>请使用可信的智能体。它以你的权限运行，可能通过互联网发送文本和图像。请单独登录。参数以明文保存。要共享工具，请启用外部 MCP 控制。</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>无法播放语音消息。</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>语音消息</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>录制语音消息</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>播放语音消息</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>无法使用音频输入。</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>发送消息时，所选的 AI 服务提供商会收到你的录音。</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>麦克风不可用。</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>转写视频中的语音</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>转写语音消息</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>要将音频发送给 %1 进行转写吗？不会发送任何视频画面。</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>无法读取音轨。</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>正在转写…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>添加到课堂笔记</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>请先停止录制，再进行转写。</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>发送音频</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>转写完成</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>已添加到课堂笔记</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>已保存到 %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>要舍弃未保存的转写文本吗？</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>已保存的转写文本</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>将文本添加到消息中</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>播放</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>要将这条语音消息发送给 %1 进行转写吗？</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>智能体客户端</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>推理强度</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>加载模型</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>正在加载模型...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>搜索模型</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>没有匹配的模型</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>由智能体选择模型。</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>此模型或推理强度不可用。请选择其他选项。</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>请在 AI 设置中选择本地 ACP 可执行文件。</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>是否允许助手在您发送消息时查看并调整当前视图？拍照和录制仍需授权。</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>最大</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>超高</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>持续</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow 将在需要时下载适配器（%1），验证后通过 Claude Code 获取可用模型列表。不会发送任何消息或摄像头图像。</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>无法设置 Claude。请检查 Claude Code 版本、登录状态和网络连接。</translation>
     </message>
 </context>
 </TS>

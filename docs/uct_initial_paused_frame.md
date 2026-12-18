@@ -40,7 +40,7 @@ PNG conversion is provenance evidence; it is not a Media Foundation decoder
 comparison, OCR run or native presentation trace. The clip and extracted images
 stay outside Git and release payloads. The path is private, not a default.
 The extraction log and `provenance.json` are under
-`Z:/Projects/OkuFlow/local-work-data/uct-initial-frame-zero-20261022/`.
+`<private-work-root>/uct-initial-frame-zero-20261022/`.
 The receipt binds the source, PTS, image hashes and inspected base
 `76cbd4ff329bfd74b6ab1e9a800888d841e7dd39`.
 
@@ -176,7 +176,7 @@ compiler jobs. The tracked serial/ExcludeGui gate reported:
   cache lacked the built Ninja dependency inventory. Its scope was not widened.
 
 The actual private capture was
-`Z:/Projects/OkuFlow/local-work-data/uct-geometry-r3-20261021/evidence/proofs/uct-pause-proof-20261022-015915-253564f5-a277-4d96-a4ae-b33e69be2d48/proof.json`,
+`<private-work-root>/uct-geometry-r3-20261021/evidence/proofs/uct-pause-proof-20261022-015915-253564f5-a277-4d96-a4ae-b33e69be2d48/proof.json`,
 SHA-256 `bdd475b10294bb7dfdbee9f174739730e1ed6c39af64f55481496205a1e388d2`.
 It uses genuine selected 6000-ms and neighbour 6033-ms images. Both initial and
 Play/Pause bridge rows reported `Head required=2 painted=1 ScreenLines=3
@@ -189,7 +189,7 @@ diagnostic's counts. They do not establish the cause of native OCR coordinates.
 No mask, overlap, painter or proof threshold was relaxed to make them pass.
 
 Evidence is retained under
-`Z:/Projects/OkuFlow/local-work-data/uct-initial-frame-zero-20261022/validation-1/`:
+`<private-work-root>/uct-initial-frame-zero-20261022/validation-1/`:
 `first-captured-attempt/` contains the failing Qt report and tracked attempt
 logs/ledger; `captured-controller/` contains all four per-row full/zoom reports.
 The gate's environment fingerprints the private proof path, but this checkout
@@ -211,7 +211,7 @@ remain parent-owned and pending.
 
 The parent supplied a separate real bridge capture after correcting native
 Windows OCR angle coordinates. Its absolute path is
-`Z:/Projects/OkuFlow/local-work-data/uct-geometry-r3-20261021/evidence/proofs/uct-pause-proof-20261022-133746-cc11f6c0-7554-4a3a-94cf-d5731222fa1c/proof.json`,
+`<private-work-root>/uct-geometry-r3-20261021/evidence/proofs/uct-pause-proof-20261022-133746-cc11f6c0-7554-4a3a-94cf-d5731222fa1c/proof.json`,
 SHA-256 `5de577bc630233dfa85fb5bd488dfb3a193a3dd6d8a9dbdd30a631ec1442ce62`.
 The selected and neighbour source PNG bytes are identical to the first capture.
 No controller merge, mask, geometry or threshold was weakened for this replay.
@@ -233,7 +233,7 @@ The required button surfaces pass; other literal recognition conflicts and
 the documented full-scene-output reuse during zoom remain outside that claim.
 
 New evidence is separate under
-`Z:/Projects/OkuFlow/local-work-data/uct-initial-frame-zero-20261022/validation-2/`:
+`<private-work-root>/uct-initial-frame-zero-20261022/validation-2/`:
 `controller-ctest-inputs.json`, `corrected-captured-attempt/`,
 `captured-controller/` and `receipt.json`. The first capture and failing
 `validation-1/` archive remain unchanged. Ordinary synthetic mode, combined

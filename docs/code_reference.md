@@ -1,5 +1,25 @@
 # OkuFlow Code Reference
 
+`formula::Typeset` uses a per-call `FormulaReader` in `uct_formula_layout.cpp`.
+`Read`, `Sequence`, `Group`, `Script` and `Delimiter` enforce bounded structure.
+`Peek`, `Take`, `Spaces`, `Name` and `Require` handle input validation.
+`Letter`, `Literal`, `Word`, `Command` and `Symbol` construct known layout atoms
+directly. `TeXRenderBuilder` consumes the tree without parsing recognized
+source. `PathGraphics::add` and `outline` check vector size, coordinates and
+stroke width. A failed layout has no path and the worker keeps the original.
+`FormulaLayoutTests` covers vector fractions, scripts, nesting, unsupported
+syntax and consistent output across 100 repeated rejection/recovery cycles.
+
+`PictureFormat` and `ConfigurePictureReader` in `src/common/picture_reader.hpp`
+select one decoder by original suffix with format auto-detection off.
+`FileDocument::SupportsPath` and the file worker use the same mapping as
+`Identify` and `SaveFileAnnotations`, even for a suffixless staged original.
+`pictureReaderStaysWithDeclaredFormat` exercises viewing and saving.
+
+`generate_release_metadata.ps1` projects the already verified private facts
+into public `buildFacts.schema` 2. `test_release_provenance.ps1` checks the
+published field set, absence of local paths and retention of CUDA build facts.
+
 `FinishWindowsApplication` (`app/process_exit.hpp`) is the final Windows
 application boundary, after `OkuFlowApp` destruction, settings/capture writes,
 owned-child shutdown and log/stdio flushing. It preserves the application exit
@@ -883,7 +903,7 @@ admission callbacks before advancing, so setup cannot expire otherwise current
   revoke stale delivery. The app switches saved playback to live only from this
   acknowledgement, so an encoder failure preserves the prior file/cursor.
 - `AssistiveRuntime::NoteCapturedVideo` and the feature-manager forwarding API
-  write one video card with its existing transcript identity and sidecar handoff.
+  write one video card with the finalized Original recording identity.
   Its `AppendNoteHtmlSection` submission uses a single-media layout; legacy video
   pairs and photo pairs retain both views. `ParseSettingsRoot` ignores retired recording canvas values
   and serialization omits them. `SetRecordingCanvasMode` is a compatibility slot;
@@ -1455,20 +1475,6 @@ generation with guarded synthetic signature results. Optional `-WixPackage`
 also runs the real pin's version check and compiles/extracts a tiny synthetic
 MSI from a private copy; the fixture never installs that package.
 
-## Immutable transcript publication (audit PW-003)
-
-The compiled notes bridge's `saveTranscriptSnapshot` serializes sidecar writes
-by stable recording UUID. Completed segments and metadata become an immutable
-JSON payload before file-handle awaits. Each card's `transcribeJobGeneration`
-fences delayed save success/failure updates, while prior durable results still
-finish writing. Failed writes abort their stream and do not prevent successor
-writes. `scripts/test_notes_transcribe_bridge.mjs` executes the actual C++ raw
-script literals under Node with only DOM/file-handle primitives simulated. It
-holds the first file open while a successor clears its UI or finishes, proving
-snapshot preservation, write ordering and status ownership without a browser,
-model, real media or desktop. Exact media contracts below complement these
-publication checks; neither establishes codec timing or Chrome grant acceptance.
-
 ## Fresh test-input hashing (audit TB-001)
 
 `run_test_gate.ps1::Initialize-HashCache` starts an empty pass-local memo rather
@@ -1495,18 +1501,100 @@ fence use the same typed authority. Initial chat preview work and scoped-scene
 requests carry the original record rather than sampling a later stamp. These
 records are never serialized as provider credentials or model-writable grants.
 
-## Protected credential generations (audit AS-002)
+## Local agent settings
 
-`SettingsController::CredentialBinding` records the runtime id/provider/endpoint/
-secret tuple loaded by `LoadProtectedSecrets` or staged by
-`PrepareProtectedSecrets`. An unchanged binding is reused without rewriting the
-secret. Any change stages a fresh UUID-suffixed id, preserving earlier primary
-and backup references. A failed JSON publication retries that exact staged
-generation; a failed secret write leaves the old reference untouched. Older
-generations are deliberately retained for recoverable settings rather than
-automatically deleted during rotation. The fake-secret-store regressions cover
-failed publication, corrupt-primary backup recovery, endpoint-only changes and
-unchanged-save stability, without accessing Windows Credential Manager.
+`settings::AcpProfile` groups display name, executable, literal arguments,
+model, tool opt-in and reasoning choice. `AssistiveSettings::CurrentAcp`
+and `SetAcp` keep the active profile in `acpName`, `acpExecutable`,
+`acpArguments`, `acpModel`, `acpTools` and `acpEffort`. `acpAlternatives`
+holds the remaining saved profiles, up to 16 total. `AcpTemplates` and
+`FindAcpPrograms` supply inert setup suggestions. `AiSettingsDialog`
+keeps edits in memory through `AddAcpAgent`, `EditAcpProfile` and
+`EditedAcpProfile`. A change to executable or arguments clears prior
+tool, model and effort choices. The chat selectors can activate a saved
+profile. Legacy API providers
+load as unconfigured ACP with bridge sharing off. The serializer drops the
+obsolete fields on save. It leaves existing Windows credentials alone.
+
+`FindAcpPrograms` also checks the user-local Windows application directory
+for Claude Code. `NeedsClaudeAdapter` distinguishes a detected CLI from an
+ACP server. `OkuFlowApp::ConnectClaudeCode` opens `ClaudeSetupDialog`.
+Its `Start`, `ShowStatus` and `Failed` handlers coordinate cancellation,
+download progress, retry and discovery. It applies the profile only after
+the agent replies, preserving the previous active profile as an alternative.
+
+`claude::AdapterRoot` and `AdapterPath` derive the local cache location.
+`CodeVersion` checks the CLI's file metadata. `Install` uses `IsReleaseUrl`,
+`Progress` and pinned hashes before publishing a staged copy. `Verify`
+checks the receipt, path and image on reuse. `AcpClient::Launch` defers
+`StartProcess` for `IsManaged` paths until the worker returns a
+`VerifiedLaunch` for the same launch generation. It retains the executable
+lock and selects the local CLI and ACP v1 in the child environment.
+
+## Assistant harness, model, effort and control
+
+- `OkuFlowApp::BindChatPickers` connects the two `AssistantChatView`
+  instances to `RefreshChatPickers`, `SelectChatHarness`,
+  `SelectChatModel` and `ToggleChatControl`. `ChatPickersAvailable` blocks
+  conflicting operations. `EditAssistantSettings` and
+  `ApplyAssistantSettings` share the settings transaction. `AssistantChange`
+  distinguishes a settings edit, an explicit profile change and a model
+  or effort selection. Selecting another profile starts a fresh conversation
+  even if both launch the same command. Only unsubmitted text carries over.
+  An attached voice draft permits model or effort changes in chat and
+  prevents a harness switch. `AiSettingsDialog::FocusControl` opens the
+  relevant permissions when a single control toggle is insufficient.
+- `SetProviderChoices` feeds `ChatChoice` controls and their shared
+  searchable popup in `src/ui/assistant_picker.hpp`. `RefreshProviderLabels`
+  translates interface text separately from agent values. A plain ACP
+  effort ID such as `xhigh` gets the same localized label as Codex while
+  descriptive agent labels and the submitted IDs stay intact.
+  `RefreshProviderIcons` uses the fixed resource mapping in
+  `src/ui/assistant_icons.hpp`. `assistant_icons::Harness` identifies the
+  program by basename. `Model` tries the model ID and display name before
+  falling back to the program mark. `Icons` reuses each rendered mark within
+  a catalog. The popup renders the same marks using its own text color
+  when the chat and popup have different palettes.
+  `ChatChoiceDelegate` draws the separate voice and saved-choice
+  indicators. `ChatPickerPopup` shares the same lists between its column
+  layout and its narrow-screen tabs. Its `ChatSwitch` footer emits
+  `ControlRequested` through the chat action. The active settings own
+  its checked state throughout permission review and cancellation. A
+  negative response grants no access. Switching an ACP profile off
+  clears only that profile's tool offer.
+  `InstallPickerShortcuts` includes the reparented floating header.
+  `RefreshAttachmentLabel` uses spare footer width for a localized camera
+  attachment state and updates the switch's accessible description.
+  `CodexAppServerClient::ProviderAdvisory` reaches `SetProviderAdvisory`
+  via `AssistiveRuntime::CodexProviderAdvisory`. Skill-budget and
+  experimental-feature notices stay in the drawer.
+- `codex::RequestModels` bounds `model/list` to eight pages and 512 rows,
+  rejects repeated cursors and preserves provider metadata.
+  `codex::EffortId` validates the protocol identifier independently of
+  `ReasoningLabel`. The model's offered efforts drive the menu.
+- `AssistiveRuntime::DiscoverAcpModels` uses a separate `AcpClient` and
+  emits `AcpModelsChanged` and `AcpDiscoveryFinished`. `DiscoverModels`
+  negotiates `session/options` where available or opens a temporary session
+  with no bridge. `UpdateOptions` handles grouped and flat selections.
+  `SelectModel` and `SelectEffort` apply `AcpConnection` choices before
+  `session/prompt`. Responses to `session/set_config_option` must confirm
+  the choice. Legacy agents use `session/set_model`. The same profile
+  choices apply to Read, Explain, Send and audio transcription.
+- `assistant::VisualHelp` describes OkuFlow's visual assistance role.
+  `WithoutControls` explains how to request access. `WithControls` describes
+  requests for actual changes, including grayscale and a zoom anchored to a
+  current observation. `CodexAgentClient::StartThread` shows how to split
+  the metadata and image in a code-mode observation. The control registry
+  and `AppControlService` validate `intent=custom` with distinct six-digit
+  RGB text and background fields. The native target uses
+  `PrepareImageParameters` for the atomic two-stop reading recipe.
+  Native dynamic tools use the `okuflow_` wire names
+  and the external bridge uses the catalog's dotted IDs. ACP hosts may
+  expose aliases such as `tools.okuflow.view_zoom_set` through discovery. Observation
+  coordinates accompany the submitted frame outside the visible transcript.
+  The restricted Codex profile sets `project_doc_max_bytes=0` to avoid
+  inheriting repository instructions via temporary folders. The explicit
+  coding profile keeps its workspace instructions.
 
 ## Recording session retirement (audit NP-003)
 
@@ -1564,10 +1652,8 @@ markup and line-ending checks. Its French and Dutch identical-cognate tables
 also permit genuine identical words such as French `Microphone`/`Photo` and
 Dutch `Contrast`, without permitting untranslated English sentences.
 
-`common/notes_document_template.hpp` and `common/notes_transcribe_bridge.hpp`
-retain their 25 inline language maps. The corrected viewer labels distinguish
-video recordings from audio, and bridge guidance matches the visible Transcribe
-action. `launcher::kText` retains 25 rows of 14 preflight messages; corrections
+`common/notes_document_template.hpp` retains its 25 inline viewer language maps.
+`launcher::kText` retains 25 rows of 14 preflight messages; corrections
 change wording and agreement without changing runtime-preflight behavior.
 No translation keys or runtime dependencies were added.
 
@@ -1597,7 +1683,7 @@ or reading live credentials. See [CLI publishing](android_cli_publishing.md).
 ## Installer and brand tooling (2026-10-13)
 
 The opt-in MCP SDK fixtures assert the current expanded catalog (43 tools,
-98 parameters, 17 protected entries and 46 actions). Synthetic metadata and
+99 parameters, 17 protected entries and 46 actions). Synthetic metadata and
 `devFullProcessSubset` execute for both `dev-full` and `v1`; native fixture
 handshakes report their compiled edition and use the sibling image name chosen
 by deployed identity policy. Native offscreen acceptance permits CPU V1 builds
@@ -1674,30 +1760,15 @@ compares all seven embedded PNG frames in both deployed executables to the ICO.
 `build_release_bundle.bat::find_built_executable` selects the active generator's
 layout, derives the launcher beside its Qt child and rejects missing outputs;
 old output directories cannot override current Ninja binaries.
-The browser fixture discovers static transcription caches by prefix and checks
-the page's actual icon URL, so a new cache version does not reopen an old cache.
 
-## Browser transcription notes handoff (2026-10-12)
+## Offline lecture notes
 
-`AssistiveRuntime::EnsureNotesFile` composes the append-safe local notes shell
-from `common/notes_document_template.hpp` and the inline file-access/port bridge
-in `common/notes_transcribe_bridge.hpp`. `AppendNoteMediaPair` adds one browser
-Transcribe control for a recorded video pair, using the Original audio. The
-desktop does no speech processing. The browser writes/restores versioned JSON
-sidecars beside recordings and never rewrites the actively appended notes HTML.
-The shell preserves native disclosure cards, conversation grouping, theme,
-expand/collapse and escaped content, with larger controls and narrow layouts.
-
-The 2026-10-13 shell redesign keeps every placeholder and entry class. Its
-inline viewer script adds a remembered text scale (`okuflow-notes-scale`,
-87.5-200%), a four-state colour scheme (`okuflow-notes-theme`: auto, light,
-dark, contrast), SVG kind icons, kind filter chips, Read aloud/Copy on
-`.note-text` answers (Web Speech and Clipboard APIs, local only) and
-playback-synchronised transcript highlighting using the bridge's
-`data-start`/`data-end` row attributes. Its toolbar labels are an inline
-25-language table keyed on the full document language tag, then its primary
-subtag. The inline bridge uses the same lookup and the preview renderer supports
-all 25 languages. RTL locales use logical spacing and per-section `lang`/`dir`.
+`AssistiveRuntime::EnsureNotesFile` uses `common/notes_document_template.hpp`.
+`AppendNoteMediaPair` and `NoteCapturedVideo` preserve the original recording
+identity on the disclosure element. The self-contained viewer supports theme,
+text scale, filters, media playback and Read aloud/Copy on text. Toolbars use
+the full document language tag then its primary subtag across 25 languages.
+The transcription workflow lives in the Windows app.
 The template is
 split into adjacent raw-string pieces to stay within MSVC literal limits and
 must not contain `http://` or a literal `<details` (asserted by the notes
@@ -1715,14 +1786,13 @@ fixtures, profiles and screenshots stay in local app data.
 Its scene-count assertion follows actual slides and requires matching navigation
 dots; notes checks include localized toolbar text and Arabic computed direction.
 
-Transcript timestamps retain 44 px targets. Playback follows only the transcript
-panel's internal scroll position, without moving the document. The small-screen
+Transcript timestamps are plain text in the notes document. The small-screen
 toolbar stays in normal flow, and Stop reading resets its state immediately.
 Conversation grouping uses a dictionary without inherited property names.
 
-`AssistiveRuntime` revokes an active HTTP Explain answer's eligibility for history
-when provider, URL, model, API key or the conversation is reset. A late response
-cannot repopulate cleared history or carry it into a new configuration. Read
+`AssistiveRuntime` resets the ACP session when the agent, arguments, model,
+effort, tool access or conversation changes. Late replies cannot attach to a
+replacement conversation. Read
 discards any supplied thread ID at the Codex client boundary and starts a fresh
 ephemeral thread. New conversation is blocked throughout request/capture work.
 
@@ -2518,12 +2588,8 @@ so metadata generation cannot silently accept an incomplete copy.
   to `CodexAppServerClient::CancelConversationLoad`; `conversationLoadGeneration_`
   rejects history replies after newer loads/turns. App callbacks also validate
   selected thread and pending answer/capture state.
-- `SettingsController::StorageOperations` injects read/write/remove/save adapters
-  for deterministic regressions. `PrepareProtectedSecrets` queues deletion ids;
-  `AssistiveSettings::pendingCredentialRemovals` persists them before deletion
-  and clears them only after successful removal and settings cleanup.
-  A replacement key uses a fresh opaque id if the old id is still pending
-  deletion, preventing a persisted old intent from deleting the new key.
+- `SettingsController` preserves the previous committed snapshot if
+  publishing a settings change fails.
 - Assistant append cursors no longer replace selected editor cursors; scroll
   follows only an unselected tail. Draw tool/action rails use bounded scroll
   areas.
@@ -2938,10 +3004,7 @@ source changes make no measured throughput or latency claim.
   validation before backup rotation and secret-commit ordering are unchanged.
 - Rewrites a successfully loaded document when `LoadResult::migrationApplied`
   is true, preserving the pre-migration file through the normal backup path.
-- Loads/saves the runtime VLM secret through `ProtectedSecretStore` while
-  keeping only its credential id in the settings document. A credential read
-  error prevents an unrelated save from silently erasing the protected
-  secret.
+- Agent configuration is plain data. Sign-in belongs to the selected CLI.
 - Distinguishes first run from invalid, unreadable, oversized, and
   future-version settings. It preserves the failed document (oversized files
   as `.too-large-<timestamp>`), restores a valid `.backup` when possible, and
@@ -2950,15 +3013,6 @@ source changes make no measured throughput or latency claim.
   A missing primary also recovers a valid bounded backup; absent/invalid
   backups keep first-run defaults. Late publication failure reports an I/O
   retry message without falsely promising an unchanged backup generation.
-
-### `include/okuflow/app/protected_secret_store.hpp`
-`okuflow::ProtectedSecretResult`, `okuflow::ProtectedSecretStore`
-- Windows Credential Manager adapter for user secrets. Results distinguish
-  found, missing, and API error states.
-- `DefaultVlmCredentialId()` returns `OkuFlow/VLM API Key`;
-  `Read(...)`, `Write(...)`, and `Remove(...)` operate on opaque target ids.
-  Secret blobs are UTF-8 and are cleared from temporary/native buffers after
-  use.
 
 ### `include/okuflow/app/ui_state_manager.hpp`
 `okuflow::UIStateManager`
@@ -3109,16 +3163,13 @@ Namespace `okuflow::settings`
   - AI/assistive configuration: `aiProvider`, `codexExecutablePath`,
     `codexModel`, `codexReasoningEffort`, `codexInternetEnabled`,
     `codexCodingEnabled`, `codexWorkspaceDirectory`,
-    `assistantInstructions`, `vlmApiUrl`, runtime-only `vlmApiKey`,
-    persisted `vlmCredentialId`, `vlmModel`, `vlmPrompt`,
+    `assistantInstructions`, `acpExecutable`, `acpArguments`, `acpTools`,
+    `acpName`, `acpModel`, `acpEffort`, `acpAlternatives`, `vlmPrompt`,
     `ttsEngine`, `ttsVoiceName`, `ttsVoiceLocale`, `ttsRate`,
     and `lectureNotesEnabled`
   - defaults to Codex model `gpt-6-luna`; the former misspelled
     `gpt-5.6-tera` value is normalized during load
-  - `vlmApiKey` is never serialized and a JSON field with that name is
-    ignored. `SettingsController` resolves `vlmCredentialId` through Windows
-    Credential Manager. Matching environment variables remain runtime
-    fallbacks.
+  - ignores the legacy HTTP endpoint, model, credential and key fields
 - `struct CodexConversation`
   - OkuFlow-owned thread index entry: `threadId`, `title`, `preview`, `createdAt`, `updatedAt`, and `explain` (serialized only when true; marks a thread opened by Explain, whose empty title displays as the translated "Explain conversation"); transcripts remain in the Codex thread store
 - `struct PresetDefinition`
@@ -3469,7 +3520,7 @@ Types:
 - Shared JSONL/JSON-RPC stdio transport for local Codex app-server children,
   extracted from `CodexAppServerClient` (plan 36 Phase 1). Owns the
   `QProcess` lifecycle, request ids and per-request reply deadlines (default
-  60 s), newline framing with hard bounds (2 MiB per message, 4 MiB buffered),
+  60 s), newline framing with hard bounds (16 MiB per message and buffer),
   one payload-free stderr indication per child, and default denial (`-32601`) of unexpected
   server-to-client requests; a client-installed handler may answer known
   request methods instead.
@@ -3567,21 +3618,16 @@ Supporting types:
   canceled work; queued completions start requests on the runtime thread.
 - `StartVlm(..., bool readText, bool continueExplain)` chooses either a verbatim transcription prompt
   or the configured scene prompt. Read omits interface-language directives and
-  HTTP conversational preferences to preserve source text. It keeps answers up to the
-  existing 256 Ki-character cap and records them under `Text on screen`;
-  Explain keeps its full shared-chat answer and full notes text. The HTTP
-  `BuildVlmRequestBody` token limit is 4096 for Read, 180 for Explain, and
-  2048 for a typed tool-free followup.
+  ACP conversation instructions to preserve source text. Notes use
+  `Text on screen` for Read. Explain keeps the full accepted response.
 - Explain continuity (`continueExplain`, set by `SubmitFrameForced` for
   Explain only): with Codex, `StartCodexVlm(..., bool retainThread)` continues
   `explainThreadId_`, or opens a stored thread whose id arrives through
   `RetainedThreadStarted`. Read always uses a new ephemeral thread. A
   continuing request appends `ExplainContinuationPrompt` (describe this view,
-  use earlier views only as context). With an OpenAI-compatible server,
-  the shared store supplies the last 4 completed exchanges (each answer at
-  most 1200 characters, text only, in memory); `BuildVlmRequestBody` resends
-  role/content pairs before the current request. Read and periodic analyses
-  neither send nor extend it; a provider, server URL, or model change clears it.
+  use earlier views only as context). ACP uses the current in-process
+  client session while its agent and tool configuration stay the same.
+  Read runs in a separate short-lived agent process.
   Explain results reach lecture notes exactly as before (`FinishVlmSuccess`).
 - There is one vision busy state. A second forced request reports status
   without clearing the active answer or its retained notes image. Codex
@@ -3598,7 +3644,7 @@ Supporting types:
   busy state after the runtime finishes its transition.
 - VLM path:
   - default: saves a temporary JPEG and submits it as `localImage` through `CodexAppServerClient`; Codex explanations are on-demand rather than periodic
-  - fallback: JPEG-encodes the frame and posts an OpenAI-compatible `chat/completions` request; API keys are optional for local servers
+  - ACP sends a prepared JPEG only after the agent advertises image prompts
   - streams/finalizes text into the overlay, notes, and Assistant signals; TTS is invoked separately by `ReadAloud(...)`
   - emits a deduplicated `PrivacyNotice` naming whether a camera frame is
     attached, the local/remote provider, persistence (saved Explain
@@ -3625,8 +3671,8 @@ Supporting types:
   - Codex/Assistant control: `StartCodexLogin()`, `StopAssistant()`, `SubmitAssistantPrompt(...)`, `LoadAssistantConversation(...)`, `RenameAssistantConversation(...)`, `DeleteAssistantConversation(...)`
   - Explain conversation: `SetExplainConversationId(const QString&)` restores
     the persisted id without signaling; `ExplainConversationId()`;
-    `StartNewExplainConversation()` forgets the id and the OpenAI-compatible
-    history. Signals: `ExplainConversationCreated(const QJsonObject& thread)`
+    `StartNewExplainConversation()` forgets the id and retires any current
+    ACP chat. Signals include `ExplainConversationCreated(const QJsonObject& thread)`
     for a new/replacement thread, and `ExplainConversationChanged(const QString&)`
     whenever the id changes (empty after reset or after
     `AssistantConversationDeleted` for that thread). `OkuFlowApp` mirrors the
@@ -3672,7 +3718,7 @@ Supporting types:
 - Keeps built-in and user-authored model instructions intact while appending
   `Respond in <registry English language name>.` for the selected UI language.
   English adds no directive. This helper is shared by the Codex and
-  OpenAI-compatible VLM request paths.
+  ACP request paths.
 
 ### `include/okuflow/common/image_processing.hpp`
 Namespace `okuflow::processing`
@@ -4822,10 +4868,13 @@ Namespace `okuflow`
 
 ### `include/okuflow/ui/ai_settings_dialog.hpp`
 `okuflow::AiSettingsDialog`
+- `RefreshProviderIcons()` updates the provider, model, saved profile and
+  New menu icons after profile, model or palette changes. It uses the same
+  embedded artwork as Assistant chat.
 - Modal editor for AI provider selection and assistive configuration. Supports
   Codex subscription mode with executable/model overrides, explicit internet
   and workspace-scoped coding permissions, and an
-  OpenAI-compatible server mode, including local servers without an API key.
+  ACP executable with literal arguments and opt-in MCP sharing.
   Its fixed action row surrounds a vertically scrollable content area with
   AI service, provider-specific connection, shared Assistant instructions and
   Explain prompt, Advanced Assistant permissions, Read Aloud, and notes groups.
@@ -4834,7 +4883,7 @@ Namespace `okuflow`
   follows the visible groups. The built-in Codex prompt is read-only and
   initially collapsed. User instructions and the Explain prompt remain editable
   for both providers. `result()` preserves initial fields not edited by the
-  dialog, including the saved credential id needed to replace or delete a key.
+  dialog, including the hidden provider's preferences.
   `SetCodexModelCatalog`
   fills the model selector and model-specific reasoning selector from the live
   app-server catalog while keeping an unavailable saved selection visible.
@@ -5007,8 +5056,8 @@ Namespace `okuflow`
 
 ### `tests/ai_settings_dialog_tests.cpp`
 - `AiSettingsDialogTests` exercises the production dialog through accessible
-  controls and its save button: protected credential-id retention after key
-  clearing, editable Codex Explain prompts, and provider switching with hidden
+  controls and its save button. It covers ACP arguments, the external MCP
+  master switch, editable Codex Explain prompts and provider switching with hidden
   coding preferences preserved. Workspace cases reject an existing relative
   folder or nonexistent absolute folder, then accept a temporary absolute folder
   in the same dialog. The fixture dismisses only its own validation warnings.
@@ -5484,32 +5533,91 @@ exercise malformed arguments, deduplication, approval replacement, cancellation,
 user edits, safe durable outcomes and exact-session stop without windows.
 These fixtures do not establish completed provider/MCP or native acceptance.
 
-### Bounded HTTP agent transport
+### Local ACP client and MCP handoff
 
-`common/http_agent_client.hpp` defines `HttpAgentToolMode` (Off, Tools,
-LegacyFunctions), `HttpAgentConfig` (exact endpoint/model/header-only API key),
-`HttpAgentTurn` (app-issued context/origin and authorized initial viewport),
-`HttpAgentOutcome` (text/fixed error code/interruption) and
-`HttpAgentCapability` (session verdict and optional parallel-flag acceptance).
-`HttpAgentClient::Configure` and `SetControlService` cancel obsolete work without
-performing inference. Independent configuration/service epochs retain the newest
-settings when cancellation callbacks change them again. `TestCapability` is the explicit one-request, frame-free
-capability action; its optional boolean tests `parallel_tool_calls:false`.
-`Capability` is session-only and keyed by endpoint/model/wire mode; credentials
-invalidate cached verdicts. `Start` requires an active app-issued embedded context,
-validated configuration and successful capability test; `Busy` reports ownership.
-`Cancel` aborts the exact reply/pending core call; generation and context checks
-retire late callbacks. The adapter never issues a context, consent or grant.
+[`AcpConnection` and `AcpClient`](../include/okuflow/common/acp_client.hpp)
+describe a Windows program, literal arguments and optional bridge/instance pair.
+`Submit` negotiates ACP v1, creates a session and sends one prompt at a time.
+`Handle` forwards only current-session assistant text. `Cancel` sends
+`session/cancel` for a running turn. `Reset` also retires an idle child.
+`PendingPermission` exposes a bounded review record only for an opted-in
+session. `ResolvePermission` consumes an app-generated token once and
+selects only an explicit `allow_once` option. Timeout and stop cancel it.
 
-The implementation's `Descriptors` converts the authoritative registry to provider
-function schemas; `ParseCalls` validates the entire round, including exact service
-argument validation, before `RunNextCall` submits calls sequentially. Original
-assistant objects preserve argument strings/objects; tool replies retain call order,
-then authorized observations form a user image message. `StripImages` removes prior
-images before another round. `Post` bounds serialized requests and refuses redirects;
-`ReplyFinished` bounds response bytes and maps failures to fixed codes. `Finish`
-clears image-bearing memory and emits one completion. Private `IsCurrent`,
-`ConfigurationValid` and `ProfileKey` enforce origin/configuration/capability rules.
+`OkuFlowApp::RefreshAgentControlSettings` binds the external MCP instance
+to `AssistiveRuntime::SetAcpBridge`. `SendAcp` offers that bridge only on
+eligible Send turns. `PendingAcpPermission` and `ResolveAcpPermission` let
+the two native approval views present one decision. Native MCP approval
+takes priority. `RevokeAcpTools` retires a linked agent on revoke or undo.
+[ACP setup and boundaries](acp.md) describes the separate MCP lease.
+
+`NativeCodexExecutable` and `FindCodexOnPath` resolve installed native
+Codex binaries, including known npm layouts. `CodexAgentProfile` verifies
+0.160.1 and 0.178.0 against separate offline feature inventory digests.
+
+## Audio-only transcription
+
+- [`AudioTranscription`](../include/okuflow/common/audio_transcription.hpp)
+  accepts a single `StartFile` or `StartVoice`. `Provider` carries the provider
+  choice, executable, arguments and optional Codex model. `Pump` reads
+  `QAudioDecoder` buffers as 16 kHz mono PCM and `Cut` chooses a quiet boundary.
+  `Send` submits one clip via a restricted ephemeral Codex turn or an ACP
+  connection with no MCP offer. `Accept` emits `Segment` with decoded sample
+  times, then resumes decoding. `Cancel` and `Finish` retire pending work.
+  `Finished` distinguishes cancellation from failure.
+  `CompletedAudio` returns the last accepted `Checkpoint`, a sample count
+  and SHA-256 digest. `StartFile` accepts this in-memory position for a
+  user-requested continuation. `Pump` locally verifies the decoded prefix
+  before submitting the remaining sections. No checkpoint goes to the CLI.
+- `voice::WaveHeader` and `voice::Valid` enforce 90 seconds at the declared
+  mono PCM rate. File sections use 16 kHz. `AssistantVoice::Suspend` stops
+  the microphone or playback when switching to a saved recording.
+- `AssistantChatView::TranscriptionRequested` selects a file or microphone
+  draft. `OpenTranscript` in `app_assistant.cpp` opens a `TranscriptDialog`.
+  `TranscriptIdentity` shortens long filenames in the middle and preserves
+  their accessible names. Provider tooltips identify custom executable
+  paths without exposing command arguments.
+  `LoadPrevious` can show verified text before the first attempt. `Start`
+  creates a fresh job per explicit attempt. `ShowOutput` displays section
+  starts formatted by `TranscriptTime`. `Status` announces outcomes and
+  `OfferExport` enables notes and atomic text export via `Save`.
+  `reject` stops an active job. `ConfirmDiscard` protects unsaved text.
+  The voice-only insertion callback checks the conversation, clip and
+  combined draft length before appending text and clearing the attachment.
+- `MainWindow::transcribeRecordingButton` opens the same picker in
+  **Notes and files**. `InitializeAssistantVoice` checks recording state
+  before opening the picker and again before each submission. Active and finalizing
+  recordings cannot start transcription.
+- `AssistiveRuntime::AddTranscriptToNotes` queues an escaped text section
+  using the current notes target. `NoteSectionMetadata::transcriptTicket`
+  identifies the matching `TranscriptStored` acknowledgement. A model's
+  output cannot request an app action or create raw HTML.
+
+## Assistant voice and scoped tools
+
+- [`AssistantVoice`](../include/okuflow/app/assistant_voice.hpp) owns a
+  `QAudioSource`, an in-memory WAV draft and a `QAudioSink` preview.
+  `InitializeAssistantVoice` connects the two views. `Prepare`, `Submitted`
+  and `Completed` separate recording from admission and recover a clip
+  rejected by capability negotiation. `Clear` retires both draft and playback.
+- [`voice_message.hpp`](../include/okuflow/common/voice_message.hpp) defines
+  `WaveHeader`, `Wave`, `Valid`, `AudioModel` and `CodexInput`.
+  `AssistiveRuntime::PrepareChatTurn` binds one clip to a follow-up ticket.
+  `TakeChatVoice` consumes it once. `AcpClient::Prompt` emits an audio block.
+  `CodexAgentClient::SubmitTurn` and `CodexAppServerClient::SubmitPendingTurn`
+  check the live model before sending a WAV data URL. `AiSettingsDialog::SetCodexModelCatalog`
+  marks models that advertise audio, preserving the original model IDs.
+  The reviewed 0.178.0 client negotiates `experimentalApi` for deferred images.
+  `LoadTurnPage` reduces history to bounded text. The older CLI uses
+  `LoadLegacyTranscript`.
+- `AcpClient::SetToolScope` publishes session and prompt transitions through
+  `AssistiveRuntime::AcpToolScopeChanged`. `AppIpcEndpoint::SetAcpToolScope`
+  gates native admissions. `AcpPeer` selects the in-chat review shortcut.
+  `AssistantChatView::SetVoiceState`, `SetForegroundBusy` and
+  `SetLeaseReviewVisible` update both surfaces. During recording, the composer
+  routes Enter to Stop and `SubmitAssistantPromptText` guards alternate submissions.
+  `AgentControlPanel::ReviewExternalLease`
+  opens the native grant controls without granting access.
 
 ## Assistant chat and consent widgets
 
@@ -5524,7 +5632,10 @@ clears image-bearing memory and emits one completion. Private `IsCurrent`,
   belong to the app model; selection/scroll remain per view. `SetSettingsWidget`,
   `SetApprovalWidget` and `SetRoutingWidget` place native consent content.
   `ShowSettings`, `ShowHistory` and `CloseDrawer` provide overlays with Escape
-  and focus restoration. `FocusApproval` deliberately focuses Deny.
+  and focus restoration. A new approval scrolls into view without taking
+  focus. An explicit `FocusApproval` request closes the drawer and focuses Deny.
+  `StopActiveVoice` stops recording or preview on Escape or drawer entry.
+  `DrawerOpen` lets Escape close a drawer even from the floating header.
   `DrawerContainsFocus` lets the main window defer its outer Tab bridge to
   native traversal inside an open overlay drawer.
   `RefreshTabOrder` inserts native approval/routing controls between the
@@ -5535,13 +5646,17 @@ clears image-bearing memory and emits one completion. Private `IsCurrent`,
   Finite Explain-origin metadata adds a trusted camera tag.
   `SetConnectionState` and `SetUndoAvailable` mirror app state without authority.
   Accessors expose header, transcript, composer and history actions for binding.
-  The composer footer orders manual Read Aloud, flexible space, attachment and
-  Send; `RefreshActions` keeps Read Aloud visible but disabled without a completed
-  idle answer and reserves the transient action strip for Stop/Undo.
-  The private `ChatAttachmentSwitch` is a `QCheckBox` with fixed 80x44 size hints,
+  The pinned footer orders manual Read Aloud, flexible space, attachment and
+  Send. `RefreshActions` shows the two audio shortcuts in an empty chat.
+  Read Aloud requires a completed idle answer. Stop, Undo and lease review
+  stay outside the scroll area. During a busy lease review the disabled
+  footer yields space to the request unless a view is attached.
+  The private `ChatSwitch` is a `QCheckBox` with 80x44 camera size hints,
   a whole-widget `hitButton` and palette-aware `paintEvent` for the bundled camera
   icon, track, position-changing thumb and focus outline. Native checkable state,
   Space handling, translated name/tooltip and model bindings are preserved.
+  Its `AssistantControl` variant paints the localized state beside the
+  track and defers `nextCheckState` to the permission workflow.
   `RefreshIcons` also refreshes its camera icon. Tab order follows the footer and
   all geometry mirrors with the layout direction.
   `ChatDraftEdited`, `ChatAttachmentChanged`, `ChatSubmitted`, `ChatNewRequested`,
@@ -5554,6 +5669,8 @@ clears image-bearing memory and emits one completion. Private `IsCurrent`,
   restores turn/session state without authorization signals. `SetPendingApproval`
   displays a human question from a finite tool map, immutable target display and
   expiry; collapsed Details retains exact canonical identity/normalized JSON.
+  ACP requests open Details with the full agent call as plain JSON, using
+  compact formatting for small requests so inputs fit in short windows.
   `ClearPendingApproval`, `hasPendingApproval`, `approvalDenyButton` and
   `FocusPendingApproval` support explicit navigation and single-use decisions.
   Orientation uses canonical `degreesClockwise`; recording time is localized.
@@ -5667,18 +5784,14 @@ Both UCT boolean rows require a ready backend for `effective:true`, returning
 actual UCT checkbox captions; both are included in the translation catalog.
 
 The planner, receipt, metadata-page and MCP fixtures retain their complete
-per-field assertions with the expanded 100-parameter/55-image inventory. The
+per-field assertions with the expanded 99-parameter/55-image inventory. The
 first scoped run's obsolete count failures remain separate from its passing
 native Send/cancellation/current-view and UCT controller rows.
 The second attempt's uncataloged UCT receipt caption is preserved as a separate
 failure; its eleven passing contracts do not make that attempt a pass.
 Native routing rows exercise restored histories, direct configuration refresh,
-a diagnostic click during preparation, and loopback HTTP probe success,
-no-tool completion and invalid-configuration refusal. All providers are private
-fixtures; these rows do not submit account-backed inference or open devices.
-The HTTP fixture uses the HTTP adapter's unprefixed `view_zoom_set` name and no
-API credential (its storage deliberately refuses credential writes). Earlier
-fixture failures and their effect on later saved-state assertions are retained.
+a diagnostic click during preparation and a local ACP fixture. These rows
+do not submit account-backed inference or open devices.
 The native UCT row also compares receipt sources with both checkbox captions.
 Manual and installer acceptance remain pending.
 `CodexAgentClient` is a separate, restricted JSONL child. `Configure` retires its
@@ -5795,9 +5908,8 @@ Ordinary `CodexAppServerClient::RequestVisionTurn` adds a trusted
 `permitCoding` argument. Pending turns freeze coding/internet/workspace
 permissions at admission; saved Assistant histories force read-only while
 Coding histories require the current explicit workspace grant. Explain never
-borrows persistent/coding authority. `HttpAgentTurn::textHistory` accepts only
-bounded completed user/assistant role pairs and never carries historical images.
-Tool-free HTTP followups use the runtime path independently of agent probes.
+borrows persistent/coding authority. ACP followups use an ephemeral agent
+session and never open a saved Codex thread.
 
 `OkuFlowApp::LoadAssistantConversationById` preserves immutable saved kinds.
 Agent histories restore presentation only and never enter the ordinary loader.
@@ -5805,7 +5917,7 @@ One control event sink and trusted panel binding feed both native control panels
 New/history transitions stop manual speech and retire the old control owner.
 `NewConversationKind` applies the trusted native New policy: Codex with control
 off starts Coding only with the explicit coding setting, otherwise Assistant;
-HTTP or embedded-control New starts Explain. `StartNewAssistantConversationAs`
+ACP or embedded-control New starts Explain. `StartNewAssistantConversationAs`
 keeps the Qt New slot unchanged while Explain explicitly resets to Explain.
 `ResetVisibleChat(kind)` accepts that immutable initial kind. Explain itself
 always uses the restricted retained backend even after a Coding New.
@@ -5895,7 +6007,7 @@ Cancellation/reset rejects both the late thumbnail and continuation; a busy
 worker pool omits this optional preview without blocking the request.
 `SubmitAgentPrompt` rechecks frame permission and source epoch after this wait.
 `ChatImagePreview` derives a maximum-320-pixel JPEG from the exact preparation
-worker frame; both HTTP and Codex publish it only after existing generation
+worker frame. Both ACP and Codex publish it only after existing generation
 checks and successful image preparation. `CompleteAssistantPreparation` accepts
 an optional prepared preview, publishing it only after its existing saved-image
 and generation guards.
@@ -5934,15 +6046,11 @@ must verify identity and age. CPU-only surfaces return an unknown snapshot.
 `SettingsController::LastCommittedSettings` returns an optional immutable
 snapshot of the last successfully loaded or committed persistent configuration.
 Defaults without a settings file remain unknown; live `MutableSettings` edits
-do not change it. `RememberCommittedSettings` omits runtime plaintext API keys
-and mirrors the serializer's canonical language token. Each successful storage
-commit advances the snapshot, including migration/recovery and the first phase
-of credential deletion. A later credential-cleanup failure may therefore return
-false from `Save` while the snapshot accurately reflects the settings bytes
-already committed. Failed writes retain the preceding snapshot. A recovered
-valid backup remains last known persisted state even if primary writeback fails;
-the snapshot does not assert that a primary file exists or that credentials were
-successfully deleted. MCP getters must project only allowlisted knob fields from
+do not change it. `RememberCommittedSettings` mirrors the serializer's
+canonical language token. Successful storage commits advance the snapshot.
+Failed writes retain the preceding snapshot. A recovered valid backup remains
+the last known persisted state even if primary writeback fails. MCP getters
+must project only allowlisted knob fields from
 this object and never return the full persistent settings object.
 
 ### Scoped scene analysis and finite assistant preferences (Plan 52)
@@ -5973,7 +6081,7 @@ frame/byte budget. Exact context, source epoch and full frame stamp are checked
 before delivery. Scope cancellation affects only its independent request lane.
 
 `AssistiveRuntime::{SubmitScopedScene,CancelScopedScene,FinishScopedScene}` run
-independent tool-free HTTP or temporary restricted Codex requests. They add no
+temporary restricted Codex requests. They add no
 chat rows or automatic speech, and write each accepted answer to runtime-owned
 notes once. Permission/configuration retirement suppresses late presentation
 and notes. `CodexAppServerClient::RequestVisionTurn` accepts an optional
@@ -6242,12 +6350,23 @@ constrained. Configure retires changed executable/security/workspace profiles,
 retaining the old profile identity if retirement is incomplete so no new turn
 can silently reuse wider authority. `restrictedStageFinished_` tracks only the
 current preflight stage; the persistent finished handler resumes current work
-after a canceled earlier preflight exits. `CodexAgentProfile::Validate` accepts
-an explicit web-search grant for ordinary non-coding Assistant turns; it still
-disables ambient MCP, shell/code/computer/plugin/hooks and local `view_image`
-tools before app-server starts. Dedicated control/scoped vision callers retain
-the default offline profile. Attached input images are independent of the local
-file-image tool. Tests log child argv and exercise profile transitions.
+after a canceled earlier preflight exits. `CodexAppServerClient::Start` routes
+all modes through `StartRestrictedPreflight`. `CodexJsonRpcProcess::SetProgram`
+uses the same executable and working directory as the inventory. The optional
+coding workspace in `CodexAgentProfile::Validate` retains the shell and adds
+one writable root and the chosen network policy. Every profile disables
+inventoried MCP servers, plugins, hooks, apps and other ambient tools.
+`CheckThreadBeforeTurn` checks new and resumed coding threads with
+`McpIsDisabled` before conversation publication, frame authorization or
+`turn/start`. `RetireCodingChild` retires the child on failed status
+checks, MCP requests or notifications, and cancellation during admission.
+`CodexJsonRpcProcess::Shutdown` discards buffered messages. `ConsumeStdout`
+drops late output until `Start` begins a fresh session.
+`RequestVisionTurn` validates the workspace and `RequestInterrupt` cancels
+a pending coding preflight. Dedicated control and
+scoped vision callers retain the default offline profile. The profile tests
+and `assistive_preparation` fake-server cases cover launch arguments, workspace,
+permission transitions, inventory failures and thread checks.
 
 `OkuFlowApp::StartCameraCapture` routes ordinary initial/reopen/format/reconnect
 starts through `QueueInitialCameraStart`, retaining its revocable ingress,
@@ -6289,8 +6408,7 @@ checks UI events, retirement retention, None, timeout and successor identity.
 `SettingsController::PromoteCurrentConfig` now returns an optional committed
 preset. It assigns unique UUID-based config/preset identities, saves the staged
 mode immediately and restores only its affected live vectors/selection/config
-if publication fails. A post-commit credential-cleanup failure retains the
-committed mode with LastError as a warning. `PromoteCurrentConfigToPreset`
+if publication fails. `PromoteCurrentConfigToPreset`
 refreshes the native list only after durable publication and displays storage
 errors. Tests reopen immediately without shutdown save and force a failed
 commit followed by retry while preserving prior mode/live settings.
@@ -6508,32 +6626,15 @@ The marker contains version 1, `mediaId`, actual `name`, exact byte `size`,
 starts at 32 zero bytes; for each consecutive 1 MiB chunk (the last may be
 shorter), its next state is SHA-256(previous state || chunk). This bounded-memory
 fingerprint deliberately has its own algorithm name; it is not a whole-file
-SHA-256 digest. Empty recordings have no identity. Native/Node/Python fixtures
+SHA-256 digest. Empty recordings have no identity. Native and Python fixtures
 share the fixed `fixture recording` vector
 `2e0fa70301bb1ee4a5875308ff4df614d95578a0d19cf1788dce6a0c11aa64ba`.
 
-The compiled bridge's `validIdentity`, `sameIdentity`, `fingerprint`,
-`verifyRecording` and `recording` require the exact marker plus a fresh byte
-fingerprint for the granted directory's resolved file. Native UUID, filename,
-size, algorithm and fingerprint bind the File handoff and every returned message.
-`saveTranscriptSnapshot` revalidates the current file before its serialized write;
-`transcriptName` addresses the target as `.okuflow-transcript-<mediaId>.json`
-(61 ASCII characters, independent of video basename). An older writer held at
-`createWritable` can therefore only publish to its old UUID's file after the
-recording path acquires new bytes, marker and transcript. Version-2 sidecars
-restore only against the complete expected identity. Legacy basename-only
-`<video>.okuflow-transcript.json`, size/mtime-only version-1 sidecars and old
-notes without identity are refused; legacy files are not migrated or modified.
-The browser can still play existing media and choose a file directly in Transcribe.
-
-The sibling website validates declaration shape in `recordingIdentity`, then
-`verifyRecordingFile` checks bounded slices before result reuse, cache/model work
-or decoding. Those awaits use the existing job-cancellation fence. `notify`
-echoes the immutable identity; `resultKey` binds notes results to UUID/fingerprint
-and isolates standalone selections by job. `render_notes_preview.py` mirrors the
-identity with `recording_identity`, including atomic no-replace marker publication;
-changed preview bytes require a fresh output folder. No cryptographic library or
-runtime dependency is added: Qt, WebCrypto and Python's standard library are used.
+`AssistiveRuntime::ReadRecordingTranscript` reads older version-2 transcript
+sidecars from the original MP4 directory. `NotesRecordingIdentity(path, false)`
+validates the complete marker and recording without creating a new identity.
+The lookup runs on a worker and cannot overwrite a new transcript. No old
+files are changed. The preview generator keeps the same identity format.
 
 ## Performance measurement helpers (NP-010 / PF-001)
 
@@ -8217,7 +8318,7 @@ model and 113 controller rows with no skips; three accessibility scales each
 selectors each three passed/no skips. Gate result: eight passed CTest cases,
 zero skipped tests/unresolved failures; 497 Qt rows passed, three scale-only
 skips covered separately by the explicit timing selector. First-attempt evidence
-is byte-verified under `Z:/Projects/OkuFlow/local-work-data/uct-original-mask-f6-20261022/evidence/`.
+is byte-verified under `<private-work-root>/uct-original-mask-f6-20261022/evidence/`.
 No retries, GPU/native/model work or full-release/PCH-ON acceptance is claimed.
 ## Standalone paused/Freeze admission (2026-10-22)
 

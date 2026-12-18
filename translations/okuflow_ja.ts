@@ -656,10 +656,6 @@
             <translation>AI 設定セクション</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI対応サーバー</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>AIプロバイダー:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>あなたの指示:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI互換の画像認識サーバー</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>サーバーURL:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>APIキー:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>ビジョンモデル:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM の準備ができました。</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM リクエストが失敗しました: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>VLM 応答には判読可能なテキストが含まれていませんでした。</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>VLM 応答が OkuFlow の安全なサイズ制限を超えました。</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM は空の説明を返しました。</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>録画しました</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>内蔵 Codex プロンプト</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>VLM サーバーの URL</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>APIキー</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>このビルドではテキスト読み上げは利用できません</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>ローカルサーバーの場合はオプション</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>「読み取り」「説明」「アシスタント」はCodex CLI経由でChatGPTサブスクリプションを使用します。詳細モードの[アシスタント]タブで[ChatGPTに接続]を選び、サインインしてください。</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>「読み取り」と「説明」では、カメラ映像を以下のサーバーURLに送信します。LM StudioやOllamaなどのサーバーをこのコンピューター上（localhost）で実行している場合に限り、画像は外部に送信されません。保存した「アシスタント」の会話にはChatGPTサブスクリプションが必要です。</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow は常にこの指示を Codex に送信し、その後にあなたの指示と許可ルールが続きます。</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>これらは、フローティング アシスタントからの質問を含む、保存されたアシスタントの会話にのみ適用されます。 「読み取りと説明」は常に制限されたままになります。</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Codex 経由の ChatGPT または OpenAI 互換サーバーを選択してください</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>操作の会話では、インターネットアクセス、コード作成用のコマンド、ファイル変更は利用できません。「読む」と「説明する」はこれまでどおり利用できます。</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>有効にすると、アシスタントが表示を調整できます。カメラ画像と撮影画像には別途許可が必要です。Ctrl+Shift+U で停止して元に戻します。</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>操作を有効にすると、添付ファイルがなくても、メッセージ送信時にアシスタントが表示を確認し、調整できます。撮影と録画には別途許可が必要です。Ctrl+Shift+U で停止して元に戻せます。</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>別のプログラムがスマートフォンの USB 接続を使用しています。そのプログラムを閉じるか、コンピューターを再起動してください。</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>ローカルエージェント（ACP）</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ACP 実行ファイル</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>引数（1 行に 1 つ）</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>OkuFlow のツールを ACP エージェントに提供</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>ACP エージェントのこの操作を一度だけ許可しますか？</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>信頼できるエージェントを使用してください。エージェントはユーザーの権限で実行され、インターネット経由でテキストや画像を送信する場合があります。別途サインインしてください。引数は平文で保存されます。ツールを共有するには、外部 MCP 制御を有効にしてください。</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>音声メッセージを再生できません。</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>音声メッセージ</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>音声メッセージを録音</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>音声メッセージを再生</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>音声入力は利用できません。</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>「送信」を押すと、選択したAIプロバイダーに録音した音声が送られます。</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>マイクを利用できません。</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>動画の音声を文字起こし</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>音声メッセージを文字起こし</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>文字起こしのために音声を %1 に送信しますか？動画の映像は送信されません。</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>音声トラックを読み取れませんでした。</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>文字起こし中…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>講義ノートに追加</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>文字起こしを始める前に録画を停止してください。</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>音声を送信</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>文字起こしが完了しました</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>講義ノートに追加しました</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>%1 に保存しました</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>未保存の文字起こしを破棄しますか？</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>保存済みの文字起こし</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>メッセージに挿入</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>再生</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>文字起こしのために、この音声メッセージを %1 に送信しますか？</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>エージェントの実行環境</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>推論の強度</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>モデルを読み込む</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>モデルを読み込み中...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>モデルを検索</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>一致するモデルがありません</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>エージェントがモデルを選択します。</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>このモデルまたは推論の強度は利用できません。別の項目を選択してください。</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>AI 設定でローカルの ACP 実行ファイルを選択してください。</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>メッセージ送信時にアシスタントが現在の表示を確認し、調整することを許可しますか？撮影と録画には引き続き許可が必要です。</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>最大</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>超高</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>継続</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>必要に応じて OkuFlow がアダプターをダウンロード（%1）し、検証してから Claude Code 経由で利用可能なモデルの一覧を取得します。メッセージやカメラ画像は送信されません。</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude を設定できませんでした。Claude Code のバージョン、サインイン状態、インターネット接続を確認してください。</translation>
     </message>
 </context>
 </TS>

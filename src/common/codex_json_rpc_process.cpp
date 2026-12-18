@@ -54,8 +54,10 @@ CodexJsonRpcProcess::~CodexJsonRpcProcess()
     Shutdown();
 }
 
-void CodexJsonRpcProcess::SetProgram(const QString& program, const QStringList& arguments)
+void CodexJsonRpcProcess::SetProgram(const QString& program, const QStringList& arguments,
+                                     const QString& workingDirectory)
 {
+    process_->setWorkingDirectory(workingDirectory);
     process_->setProgram(program);
     process_->setArguments(arguments);
 }
@@ -86,6 +88,7 @@ void CodexJsonRpcProcess::Start()
         return;
     }
     stdoutBuffer_.clear();
+    discardOutput_ = false;
     stderrObserved_ = false;
     FailAllPendingReplies(QStringLiteral("Codex is restarting."));
     nextRequestId_ = 1;
@@ -94,6 +97,10 @@ void CodexJsonRpcProcess::Start()
 
 void CodexJsonRpcProcess::Shutdown()
 {
+    // A reply handler can retire the child while ConsumeStdout is dispatching
+    // several lines. Drop the rest, including any output during waitForFinished.
+    discardOutput_ = true;
+    stdoutBuffer_.clear();
     if (!IsRunning()) {
         return;
     }
@@ -179,7 +186,9 @@ void CodexJsonRpcProcess::SendObject(const QJsonObject& object)
 
 void CodexJsonRpcProcess::ConsumeStdout()
 {
-    stdoutBuffer_.append(process_->readAllStandardOutput());
+    const auto bytes = process_->readAllStandardOutput();
+    if (discardOutput_) return;
+    stdoutBuffer_.append(bytes);
     qsizetype newline = -1;
     while ((newline = stdoutBuffer_.indexOf('\n')) >= 0) {
         if (newline > kMaximumProtocolMessageBytes) {

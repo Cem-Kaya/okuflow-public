@@ -1,6 +1,8 @@
 #ifdef _WIN32
 
 #include "okuflow/common/codex_app_server_client.hpp"
+#include "okuflow/common/voice_message.hpp"
+#include "okuflow/common/codex_executable.hpp"
 #include "okuflow/common/codex_agent_profile.hpp"
 
 #include <QCoreApplication>
@@ -15,20 +17,37 @@
 #include <QTimer>
 
 #include <algorithm>
+#include "okuflow/common/assistant_instructions.hpp"
+#include "okuflow/common/codex_model_options.hpp"
 
 namespace okuflow {
 
 namespace {
 
-constexpr auto kAssistantIdentity =
-    "You are the assistant inside OkuFlow, an accessibility magnifier for people with low vision. "
-    "Give concise, concrete answers that prioritize readable text, controls, obstacles, and spatial "
-    "relationships when an image is attached. Do not use Markdown tables. ";
-
 QString ErrorMessage(const QJsonObject& error, const QString& fallback)
 {
     const QString message = error.value(QStringLiteral("message")).toString().trimmed();
     return message.isEmpty() ? fallback : message;
+}
+
+bool McpIsDisabled(const QJsonObject& result)
+{
+    const auto cursor = result.value("nextCursor");
+    const auto data = result.value("data");
+    if ((!cursor.isUndefined() && !cursor.isNull()) || !data.isArray() || data.toArray().size() > 128)
+        return false;
+    for (const auto& entry : data.toArray()) {
+        const auto server = entry.toObject();
+        const auto tools = server.value("tools");
+        if (server.value("name").toString().isEmpty() ||
+            server.value("runtimeStatus").toString() != "disabled" ||
+            !tools.isObject() || !tools.toObject().isEmpty()) return false;
+        for (const auto* key : {"resources", "resourceTemplates"}) {
+            const auto list = server.value(key);
+            if (!list.isArray() || !list.toArray().isEmpty()) return false;
+        }
+    }
+    return true;
 }
 
 QStringList StringArray(const QJsonArray& values)
@@ -84,8 +103,10 @@ CodexAppServerClient::CodexAppServerClient(QObject* parent)
             {QStringLiteral("version"), QCoreApplication::applicationVersion().isEmpty()
                                             ? QStringLiteral("0.1.0")
                                             : QCoreApplication::applicationVersion()}};
-        SendRequest(QStringLiteral("initialize"),
-                    QJsonObject{{QStringLiteral("clientInfo"), clientInfo}},
+        QJsonObject initialize{{QStringLiteral("clientInfo"), clientInfo}};
+        // The reviewed 0.178.0 history API requires this to defer inline media.
+        if (audioInput_) initialize["capabilities"]=QJsonObject{{"experimentalApi",true}};
+        SendRequest(QStringLiteral("initialize"), initialize,
                     [this](const QJsonObject& result, const QJsonObject& error) {
                         FinishInitialization(result, error);
                     });
@@ -118,7 +139,7 @@ CodexAppServerClient::CodexAppServerClient(QObject* parent)
         signedIn_ = false;
         rpc_->FailAllPendingReplies(QStringLiteral("Codex stopped before replying."));
         if (retiringFailedServer_) {
-            // FinishInitialization reports the failure and owns the request.
+            // The caller retiring this child reports the failure.
             return;
         }
         if (wasInitialized || exitCode != 0) {
@@ -162,14 +183,8 @@ void CodexAppServerClient::Configure(const QString& executablePath,
     const QString oldWorkspace=workspaceDirectory_;
     configuredExecutable_ = newExecutable;
     preferredModel_ = preferredModel.trimmed();
-    const QString normalizedEffort = reasoningEffort.trimmed().toLower();
-    static const QStringList supportedEfforts{
-        QStringLiteral("none"), QStringLiteral("minimal"),
-        QStringLiteral("low"), QStringLiteral("medium"),
-        QStringLiteral("high"), QStringLiteral("xhigh")};
-    reasoningEffort_ = supportedEfforts.contains(normalizedEffort)
-                           ? normalizedEffort
-                           : QStringLiteral("low");
+    reasoningEffort_ = codex::EffortId(reasoningEffort);
+    if (reasoningEffort_.isEmpty()) reasoningEffort_=QStringLiteral("low");
     assistantInstructions_ = assistantInstructions.trimmed();
     internetEnabled_ = internetEnabled;
     codingEnabled_ = codingEnabled;
@@ -199,20 +214,8 @@ void CodexAppServerClient::Start()
     accountReadInFlight_ = false;
     retiredTurnIds_.clear();
     emit ServerStateChanged(false, QStringLiteral("Starting Codex..."));
-    if(!launchCoding_) {StartRestrictedPreflight(0);return;}
-    // Coding is a separately requested profile, never inherited by vision.
-    // Thread/turn policies retain the exact configured workspace and grants.
-    rpc_->SetProgram(ResolveExecutable(),
-                     {QStringLiteral("app-server"),QStringLiteral("--listen"),QStringLiteral("stdio://"),
-                      QStringLiteral("-c"),QStringLiteral("approval_policy=\"never\""),
-                      QStringLiteral("-c"),QStringLiteral("sandbox_mode=\"workspace-write\""),
-                      QStringLiteral("-c"),QStringLiteral("sandbox_workspace_write.writable_roots=%1").arg(
-                          QString::fromUtf8(QJsonDocument(QJsonArray{workspaceDirectory_}).toJson(QJsonDocument::Compact))),
-                      QStringLiteral("-c"),QStringLiteral("sandbox_workspace_write.network_access=%1").arg(launchInternet_?"true":"false"),
-                      QStringLiteral("-c"),launchInternet_?QStringLiteral("web_search=\"live\""):QStringLiteral("web_search=\"disabled\"")});
-    auto environment=QProcessEnvironment::systemEnvironment();environment.remove("OKUFLOW_VLM_API_KEY");
-    rpc_->SetProcessEnvironment(environment);
-    rpc_->Start();
+    // A workspace grant does not authorize the user's apps or MCP servers.
+    StartRestrictedPreflight(0);
 }
 
 void CodexAppServerClient::Shutdown()
@@ -221,7 +224,8 @@ void CodexAppServerClient::Shutdown()
     ++restrictedPreflightEpoch_;restrictedPreflightActive_=false;
     restrictedPreflightDeadline_->stop();restrictedPreflightBytes_.clear();restrictedVersion_.clear();restrictedFeatures_.clear();
     if(restrictedPreflight_.state()!=QProcess::NotRunning)restrictedPreflight_.kill();
-    if(hadPreflight && IsTurnActive())FinishActiveTurn({},QStringLiteral("canceled"),true);
+    if (hadPreflight && IsTurnActive())
+        FinishActiveTurn({}, interruptRequested_ ? interruptReason_ : QStringLiteral("canceled"), true);
     if (!rpc_->IsRunning()) {
         return;
     }
@@ -276,11 +280,16 @@ void CodexAppServerClient::StartRestrictedPreflight(int stage)
             if(stage==1) {restrictedFeatures_=QString::fromUtf8(restrictedPreflightBytes_);StartRestrictedPreflight(2);return;}
             QJsonParseError error;const auto inventory=QJsonDocument::fromJson(restrictedPreflightBytes_,&error);
             if(error.error!=QJsonParseError::NoError || !inventory.isArray()) {FailRestrictedPreflight("invalid_mcp_inventory");return;}
-            const auto profile=CodexAgentProfile::Validate(restrictedVersion_,restrictedFeatures_,inventory.array(),launchInternet_);
+            if (launchCoding_ && (!pendingTurn_.valid || !pendingTurn_.allowCoding)) {
+                FailRestrictedPreflight("canceled");return;
+            }
+            const auto profile=CodexAgentProfile::Validate(restrictedVersion_,restrictedFeatures_,
+                inventory.array(),launchInternet_,launchCoding_ ? std::optional{pendingTurn_.workspace} : std::nullopt);
             restrictedPreflightBytes_.clear();restrictedVersion_.clear();restrictedFeatures_.clear();
             if(!profile.available) {FailRestrictedPreflight(profile.errorCode);return;}
+            audioInput_=profile.audioInput;
             restrictedPreflightActive_=false;
-            rpc_->SetProgram(ResolveExecutable(),profile.arguments);
+            rpc_->SetProgram(restrictedPreflight_.program(),profile.arguments,restrictedPreflight_.workingDirectory());
             auto environment=QProcessEnvironment::systemEnvironment();
             environment.remove("OKUFLOW_VLM_API_KEY");rpc_->SetProcessEnvironment(environment);
             rpc_->Start();
@@ -289,7 +298,19 @@ void CodexAppServerClient::StartRestrictedPreflight(int stage)
     if(stage==0)args={"--version"};else if(stage==1)args={"features","list"};else args={"mcp","list","--json"};
     auto environment=QProcessEnvironment::systemEnvironment();environment.remove("OKUFLOW_VLM_API_KEY");
     restrictedPreflight_.setProcessEnvironment(environment);
-    restrictedPreflightDeadline_->start(5000);restrictedPreflight_.start(ResolveExecutable(),args);
+    // Inventory the same workspace configuration that the child will load.
+    if (stage == 0) {
+        auto executable = ResolveExecutable();
+        if (launchCoding_ && !QFileInfo(executable).isAbsolute()) {
+            // Resolve before changing directory. Never discover the CLI in the coding workspace.
+            executable = QStandardPaths::findExecutable(executable);
+            if (executable.isEmpty()) { FailRestrictedPreflight("codex_unavailable"); return; }
+        }
+        restrictedPreflight_.setWorkingDirectory(launchCoding_ ? pendingTurn_.workspace : AssistantWorkingDirectory(false));
+        restrictedPreflight_.setProgram(executable);
+    }
+    restrictedPreflight_.setArguments(args);
+    restrictedPreflightDeadline_->start(5000);restrictedPreflight_.start();
 }
 
 void CodexAppServerClient::SetRequestTimeoutMs(int timeoutMs)
@@ -304,7 +325,7 @@ bool CodexAppServerClient::IsTurnActive() const
 }
 QString CodexAppServerClient::BuiltInAssistantInstructions()
 {
-    return QString::fromLatin1(kAssistantIdentity).trimmed();
+    return assistant::VisualHelp().trimmed();
 }
 
 void CodexAppServerClient::RefreshAccount()
@@ -396,7 +417,7 @@ void CodexAppServerClient::RequestVisionTurn(const QString& prompt,
                                              bool persistent,
                                              bool retainThread,
                                              bool permitCoding,
-                                             std::function<bool()> frameAuthorization)
+                                             std::function<bool()> frameAuthorization, QByteArray wav)
 {
     if (IsTurnActive()) {
         if (!imagePath.trimmed().isEmpty()) {
@@ -409,7 +430,7 @@ void CodexAppServerClient::RequestVisionTurn(const QString& prompt,
     }
     if (persistent && permitCoding && codingEnabled_) {
         const QFileInfo workspace(workspaceDirectory_);
-        if (!workspace.exists() || !workspace.isDir()) {
+        if (!workspace.isAbsolute() || !workspace.isDir()) {
             if (!imagePath.trimmed().isEmpty()) {
                 QFile::remove(imagePath);
             }
@@ -434,6 +455,8 @@ void CodexAppServerClient::RequestVisionTurn(const QString& prompt,
     turnWatchdogTimer_->start();
     pendingTurn_.prompt = prompt.trimmed();
     pendingTurn_.imagePath = imagePath;
+    pendingTurn_.wav = std::move(wav);
+    pendingTurn_.requestedModel = preferredModel_;
     pendingTurn_.frameAuthorization = std::move(frameAuthorization);
     // Read is isolated even if a caller supplies a remembered conversation.
     pendingTurn_.threadId = persistent || retainThread ? threadId.trimmed() : QString();
@@ -473,6 +496,13 @@ void CodexAppServerClient::RequestInterrupt(const QString& reason)
     if (!turnWatchdogTimer_->isActive()) {
         turnWatchdogTimer_->start();
     }
+    if (pendingTurn_.valid && pendingTurn_.allowCoding) {
+        // Cancellation during startup or thread verification must not leave
+        // an unchecked child running for the next request.
+        if (restrictedPreflightActive_) Shutdown();
+        else RetireCodingChild(true);
+        return;
+    }
     if (!initialized_) {
         FinishActiveTurn({}, reason, true);
         return;
@@ -509,6 +539,45 @@ void CodexAppServerClient::LoadConversation(const QString& threadId)
         emit ConversationTranscriptLoadFailed(threadId, QStringLiteral("Could not load conversation."));
         return;
     }
+    if (audioInput_) LoadTurnPage(threadId,generation,{},{},kMaximumTranscriptMessages);
+    else LoadLegacyTranscript(threadId,generation);
+}
+
+void CodexAppServerClient::LoadTurnPage(const QString& threadId,quint64 generation,QString cursor,
+                                        QJsonArray messages,int remaining)
+{
+    // Page newest first. Discard media immediately, retaining only bounded
+    // text. A thread with many voice turns must not require one huge RPC.
+    QJsonObject params{{"threadId",threadId},{"sortDirection","desc"},{"limit",1},
+                       {"itemsView","summary"},{"deferImages",true}};
+    if (!cursor.isEmpty()) params["cursor"]=cursor;
+    SendRequest("thread/turns/list",params,
+        [this,threadId,generation,cursor,messages,remaining](const QJsonObject& result,const QJsonObject& error) mutable {
+            if (generation!=conversationLoadGeneration_) return;
+            if (cursor.isEmpty() && error["code"].toInt()==-32601) {
+                LoadLegacyTranscript(threadId,generation);
+                return;
+            }
+            const auto next=result["nextCursor"].toString();
+            if (!error.isEmpty() || !result["data"].isArray() || (!next.isEmpty() && next==cursor)) {
+                const auto message = ErrorMessage(error,QStringLiteral("Could not load conversation."));
+                emit ConversationTranscriptLoadFailed(threadId,message);
+                emit ServerStateChanged(initialized_,message);
+                return;
+            }
+            for (const auto& turn : result["data"].toArray()) {
+                const auto rows=TranscriptFromThread({{"turns",QJsonArray{turn}}});
+                for (auto i=rows.size();i>0 && messages.size()<kMaximumTranscriptMessages;--i)
+                    messages.prepend(rows.at(i-1));
+            }
+            if (!next.isEmpty() && remaining>1 && messages.size()<kMaximumTranscriptMessages)
+                LoadTurnPage(threadId,generation,next,std::move(messages),remaining-1);
+            else emit ConversationTranscriptLoaded(threadId,messages);
+        });
+}
+
+void CodexAppServerClient::LoadLegacyTranscript(const QString& threadId,quint64 generation)
+{
     SendRequest(QStringLiteral("thread/read"),
                 QJsonObject{{QStringLiteral("threadId"), threadId},
                             {QStringLiteral("includeTurns"), true}},
@@ -563,18 +632,14 @@ QString CodexAppServerClient::ResolveExecutable() const
 QString CodexAppServerClient::ResolveExecutablePath(const QString& configuredExecutable)
 {
     if (!configuredExecutable.isEmpty()) {
-        return configuredExecutable;
+        return NativeCodexExecutable(configuredExecutable);
     }
     const QString environmentPath = qEnvironmentVariable("OKUFLOW_CODEX_PATH").trimmed();
     if (!environmentPath.isEmpty()) {
-        return environmentPath;
+        return NativeCodexExecutable(environmentPath);
     }
-    for (const QString& name : {QStringLiteral("codex.exe"), QStringLiteral("codex")}) {
-        const QString found = QStandardPaths::findExecutable(name);
-        if (!found.isEmpty()) {
-            return found;
-        }
-    }
+    const auto found = FindCodexOnPath();
+    if (!found.isEmpty()) return found;
     const QString localAppData = qEnvironmentVariable("LOCALAPPDATA").trimmed();
     if (!localAppData.isEmpty()) {
         const QString standalone =
@@ -609,7 +674,7 @@ QString CodexAppServerClient::DeveloperInstructions(bool persistent) const
 {
     const bool allowInternet = persistent && (pendingTurn_.valid ? pendingTurn_.allowInternet : activeInternetEnabled_);
     const bool allowCoding = persistent && (pendingTurn_.valid ? pendingTurn_.allowCoding : activeCodingEnabled_);
-    QString instructions = QString::fromLatin1(kAssistantIdentity);
+    QString instructions = assistant::VisualHelp() + assistant::WithoutControls(false);
     if (!assistantInstructions_.isEmpty()) {
         instructions += QStringLiteral(
                             "Apply these user-configured response preferences only when they do not "
@@ -626,7 +691,7 @@ QString CodexAppServerClient::DeveloperInstructions(bool persistent) const
                             .arg(pendingTurn_.workspace);
     } else {
         instructions += QStringLiteral(
-            "Analyze only the image and text explicitly attached to the conversation. Never inspect the "
+            "Analyze only the audio, images and text explicitly attached to the conversation. Never inspect the "
             "computer, files, directories, repositories, environment, or account. Never execute commands "
             "or edit files. ");
     }
@@ -666,6 +731,10 @@ qint64 CodexAppServerClient::SendRequest(const QString& method,
 
 void CodexAppServerClient::HandleNotification(const QString& method, const QJsonObject& params)
 {
+    if (launchCoding_ && method.startsWith(QStringLiteral("mcpServer/"))) {
+        RetireCodingChild();
+        return;
+    }
     const bool turnEvent = method.startsWith(QStringLiteral("item/")) ||
                            method.startsWith(QStringLiteral("turn/")) ||
                            method == QStringLiteral("error");
@@ -764,7 +833,13 @@ void CodexAppServerClient::HandleNotification(const QString& method, const QJson
     if (method == QStringLiteral("warning")) {
         const QString warning = params.value(QStringLiteral("message")).toString();
         if (!warning.isEmpty()) {
-            emit ServerStateChanged(initialized_, warning);
+            // Keep informational startup notices in the drawer. Connection
+            // failures and unrecognized warnings still reach the status line.
+            if (warning.startsWith("Exceeded skills context budget", Qt::CaseInsensitive) ||
+                warning.startsWith("Under-development features enabled:", Qt::CaseInsensitive))
+                emit ProviderAdvisory(warning.left(1024));
+            else
+                emit ServerStateChanged(initialized_, warning);
         }
     }
 }
@@ -773,6 +848,10 @@ bool CodexAppServerClient::HandleServerRequest(const QJsonValue& id,
                                                const QString& method,
                                                const QJsonObject& params)
 {
+    if (launchCoding_ && method.startsWith(QStringLiteral("mcpServer/"))) {
+        RetireCodingChild();
+        return true;
+    }
     QJsonObject result;
     if (method == QStringLiteral("item/permissions/requestApproval")) {
         // Permission requests use a grant-profile response rather than the
@@ -822,9 +901,7 @@ void CodexAppServerClient::FinishInitialization(const QJsonObject& result,
     }
     SendNotification(QStringLiteral("initialized"));
     emit ServerStateChanged(true, QStringLiteral("Codex ready"));
-    SendRequest(QStringLiteral("model/list"),
-                QJsonObject{{QStringLiteral("limit"), 100},
-                            {QStringLiteral("includeHidden"), false}},
+    codex::RequestModels(rpc_.get(),
                 [this](const QJsonObject& result, const QJsonObject& error) {
                     if (!error.isEmpty()) {
                         const QString fallback =
@@ -843,17 +920,19 @@ void CodexAppServerClient::FinishInitialization(const QJsonObject& result,
                         const QJsonObject model = value.toObject();
                         const QString id = model.value(QStringLiteral("id")).toString();
                         const QStringList modalities = StringArray(model.value(QStringLiteral("inputModalities")).toArray());
-                        if (id.isEmpty() || (!modalities.isEmpty() && !modalities.contains(QStringLiteral("image")))) {
+                        if (id.isEmpty() || id.size()>512 || modelIds.contains(id)) {
                             continue;
                         }
                         modelIds.push_back(id);
                         modelCatalog.push_back(model);
-                        if (model.value(QStringLiteral("isDefault")).toBool()) {
+                        if (model.value(QStringLiteral("isDefault")).toBool() && (modalities.isEmpty() || modalities.contains("image"))) {
                             defaultImageModel = id;
                         }
                     }
-                    if (!preferredModel_.isEmpty() && modelIds.contains(preferredModel_)) {
+                    if (!preferredModel_.isEmpty()) {
                         selectedModel_ = preferredModel_;
+                    } else if (modelIds.contains(QStringLiteral("gpt-6-luna"))) {
+                        selectedModel_ = QStringLiteral("gpt-6-luna");
                     } else if (!defaultImageModel.isEmpty()) {
                         selectedModel_ = defaultImageModel;
                     } else if (!modelIds.isEmpty()) {
@@ -897,6 +976,28 @@ void CodexAppServerClient::SubmitPendingTurn()
     if (!pendingTurn_.valid || pendingTurn_.opening || !initialized_ || !signedIn_) {
         return;
     }
+    if (!pendingTurn_.wav.isEmpty() && pendingTurn_.audioModel.isEmpty()) {
+        if (!audioInput_ || !voice::Valid(pendingTurn_.wav)) {
+            FinishActiveTurn({},"Audio input is unavailable.",false);
+            return;
+        }
+        pendingTurn_.opening = true;
+        const auto generation = pendingTurn_.generation;
+        const auto requested = pendingTurn_.requestedModel;
+        codex::RequestModels(rpc_.get(),
+            [this,generation,requested](const QJsonObject& result,const QJsonObject& error) {
+                if (!PendingTurnCurrent(generation)) return;
+                pendingTurn_.audioModel = voice::AudioModel(result.value("data").toArray(), requested,
+                                                            !pendingTurn_.imagePath.isEmpty());
+                if (!error.isEmpty() || requested != preferredModel_ || pendingTurn_.audioModel.isEmpty()) {
+                    FinishActiveTurn({},"Audio input is unavailable.",false);
+                    return;
+                }
+                pendingTurn_.opening = false;
+                SubmitPendingTurn();
+            });
+        return;
+    }
     if (pendingTurn_.threadId.isEmpty()) {
         StartNewThreadForPendingTurn();
     } else {
@@ -918,9 +1019,8 @@ void CodexAppServerClient::StartNewThreadForPendingTurn()
         {QStringLiteral("ephemeral"), !persistent && !pendingTurn_.retainThread},
         {QStringLiteral("serviceName"), QStringLiteral("okuflow")},
         {QStringLiteral("developerInstructions"), DeveloperInstructions(persistent)}};
-    if (!selectedModel_.isEmpty()) {
-        params.insert(QStringLiteral("model"), selectedModel_);
-    }
+    const auto model = pendingTurn_.audioModel.isEmpty() ? selectedModel_ : pendingTurn_.audioModel;
+    if (!model.isEmpty()) params.insert(QStringLiteral("model"),model);
     SendRequest(QStringLiteral("thread/start"), params,
                 [this, generation](const QJsonObject& result, const QJsonObject& error) {
                     if (!PendingTurnCurrent(generation)) return;
@@ -936,12 +1036,7 @@ void CodexAppServerClient::StartNewThreadForPendingTurn()
                     }
                     pendingTurn_.threadId = threadId;
                     thread.insert(QStringLiteral("kind"),pendingTurn_.allowCoding ? QStringLiteral("coding") : QStringLiteral("assistant"));
-                    if (pendingTurn_.persistent) {
-                        emit ConversationCreated(thread);
-                    } else if (pendingTurn_.retainThread) {
-                        emit RetainedThreadStarted(thread);
-                    }
-                    StartTurnOnThread(threadId);
+                    CheckThreadBeforeTurn(generation, threadId, thread);
                 });
 }
 
@@ -958,9 +1053,9 @@ void CodexAppServerClient::ResumeThreadForPendingTurn()
         {QStringLiteral("sandbox"), allowCoding ? QStringLiteral("workspace-write")
                                                 : QStringLiteral("read-only")},
         {QStringLiteral("developerInstructions"), DeveloperInstructions(persistent)}};
-    if (!selectedModel_.isEmpty()) {
-        params.insert(QStringLiteral("model"), selectedModel_);
-    }
+    const auto model = pendingTurn_.audioModel.isEmpty() ? selectedModel_ : pendingTurn_.audioModel;
+    if (!model.isEmpty()) params.insert(QStringLiteral("model"),model);
+    if (audioInput_) params["excludeTurns"]=true;
     SendRequest(QStringLiteral("thread/resume"), params,
                 [this, generation, threadId = pendingTurn_.threadId](const QJsonObject&, const QJsonObject& error) {
                     if (!PendingTurnCurrent(generation) || pendingTurn_.threadId != threadId) return;
@@ -979,8 +1074,50 @@ void CodexAppServerClient::ResumeThreadForPendingTurn()
                         FinishActiveTurn({}, ErrorMessage(error, QStringLiteral("Could not resume assistant conversation.")), false);
                         return;
                     }
-                    StartTurnOnThread(threadId);
+                    CheckThreadBeforeTurn(generation, threadId);
                 });
+}
+
+void CodexAppServerClient::CheckThreadBeforeTurn(quint64 generation, const QString& threadId, QJsonObject created)
+{
+    const auto admit = [this, generation, threadId, created] {
+        if (!created.isEmpty()) {
+            if (pendingTurn_.persistent) emit ConversationCreated(created);
+            else if (pendingTurn_.retainThread) emit RetainedThreadStarted(created);
+        }
+        if (PendingTurnCurrent(generation)) StartTurnOnThread(threadId);
+    };
+    if (!pendingTurn_.allowCoding) {
+        admit();
+        return;
+    }
+    // Check the effective thread on both start and resume, before sending any
+    // prompt or frame. A changed config, partial inventory or RPC failure blocks it.
+    SendRequest(QStringLiteral("mcpServerStatus/list"),
+                {{"threadId", threadId}, {"limit", 128}, {"detail", "toolsAndAuthOnly"}},
+                [this, generation, threadId, admit](const QJsonObject& result, const QJsonObject& error) {
+                    if (!PendingTurnCurrent(generation) || pendingTurn_.threadId != threadId) return;
+                    if (!error.isEmpty() || !McpIsDisabled(result)) {
+                        RetireCodingChild();
+                        return;
+                    }
+                    admit();
+                });
+}
+
+void CodexAppServerClient::RetireCodingChild(bool interrupted)
+{
+    if (retiringFailedServer_) return;
+    const auto generation = pendingTurn_.valid ? pendingTurn_.generation : activeGeneration_;
+    const auto reason = interrupted ? interruptReason_ :
+        QStringLiteral("Could not verify that Codex integrations are disabled.");
+    initialized_ = signedIn_ = false;
+    retiringFailedServer_ = true;
+    rpc_->Shutdown();
+    retiringFailedServer_ = false;
+    emit ServerStateChanged(false, reason);
+    if (generation && generation == (pendingTurn_.valid ? pendingTurn_.generation : activeGeneration_))
+        FinishActiveTurn({}, reason, interrupted);
 }
 
 void CodexAppServerClient::StartTurnOnThread(QString threadId)
@@ -1002,6 +1139,15 @@ void CodexAppServerClient::StartTurnOnThread(QString threadId)
     if (!pendingTurn_.imagePath.trimmed().isEmpty()) {
         input.append(QJsonObject{{QStringLiteral("type"), QStringLiteral("localImage")},
                                  {QStringLiteral("path"), QDir::toNativeSeparators(pendingTurn_.imagePath)}});
+    }
+
+    const QString turnModel = pendingTurn_.wav.isEmpty() ? selectedModel_ : pendingTurn_.audioModel;
+    if (!pendingTurn_.wav.isEmpty()) {
+        if (turnModel.isEmpty() || preferredModel_ != pendingTurn_.requestedModel) {
+            FinishActiveTurn({},"Audio input is unavailable.",false);
+            return;
+        }
+        input.append(voice::CodexInput(pendingTurn_.wav));
     }
 
     activeThreadId_ = threadId;
@@ -1026,8 +1172,8 @@ void CodexAppServerClient::StartTurnOnThread(QString threadId)
         {QStringLiteral("sandboxPolicy"), sandboxPolicy},
         {QStringLiteral("cwd"), workingDirectory},
         {QStringLiteral("effort"), reasoningEffort_}};
-    if (!selectedModel_.isEmpty()) {
-        params.insert(QStringLiteral("model"), selectedModel_);
+    if (!turnModel.isEmpty()) {
+        params.insert(QStringLiteral("model"), turnModel);
     }
     SendRequest(QStringLiteral("turn/start"), params,
                 [this, threadId, persistent, generation](const QJsonObject& result, const QJsonObject& error) {
@@ -1211,6 +1357,9 @@ QJsonArray CodexAppServerClient::TranscriptFromThread(const QJsonObject& thread)
                     const QJsonObject content = contentValue.toObject();
                     if (content.value(QStringLiteral("type")).toString() == QStringLiteral("text")) {
                         textParts.push_back(content.value(QStringLiteral("text")).toString());
+                    } else if (content["type"] == "audio" || content["type"] == "localAudio") {
+                        const auto label = QCoreApplication::translate("OkuFlow","Voice message");
+                        if (!textParts.join("\n").contains(label)) textParts.push_back(label);
                     }
                 }
                 if (!textParts.isEmpty()) {

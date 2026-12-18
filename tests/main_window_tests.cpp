@@ -1780,6 +1780,24 @@ void MainWindowTests::assistantInspectorTabTraversal()
     QTest::keyClick(historyButton,Qt::Key_Tab);QTRY_VERIFY(settingsButton->hasFocus());
     view->composer()->setFocus();QTRY_VERIFY(view->composer()->hasFocus());
     QTest::keyClick(view->composer(),Qt::Key_Tab);QTRY_VERIFY(view->attachmentCheckbox()->hasFocus());
+    view->SetVoiceState(false,true,false,90);
+    view->composer()->setFocus();
+    QTest::keyClick(view->composer(),Qt::Key_Tab);QTRY_VERIFY(view->voiceButton()->hasFocus());
+    auto* remove=view->findChild<QToolButton*>("chatRemoveVoice");
+    auto* transcribe=view->findChild<QPushButton*>("chatTranscribeVoice");
+    QVERIFY(remove && transcribe);
+    QTest::keyClick(view->voiceButton(),Qt::Key_Tab);QTRY_VERIFY(remove->hasFocus());
+    QTest::keyClick(remove,Qt::Key_Tab);QTRY_VERIFY(transcribe->hasFocus());
+    QTest::keyClick(transcribe,Qt::Key_Backtab);QTRY_VERIFY(remove->hasFocus());
+    view->SetVoiceState(false,false,false,0);
+    QTRY_VERIFY(view->composer()->hasFocus());
+    QSignalSpy voice(view,&AssistantChatView::VoiceRequested);
+    view->SetVoiceState(true,false,false,3);
+    view->voiceButton()->setFocus();QTRY_VERIFY(view->voiceButton()->hasFocus());
+    QTest::keyClick(view->voiceButton(),Qt::Key_Escape);
+    QCOMPARE(voice.size(),1);
+    view->SetVoiceState(false,false,false,0);
+    view->attachmentCheckbox()->setFocus();
     view->ShowHistory();
     auto* history=view->historyList();auto* rename=view->renameButton();
     QVERIFY(history->isVisible() && rename->isVisible());
@@ -1797,6 +1815,10 @@ void MainWindowTests::assistantInspectorTabTraversal()
     QTest::keyClick(history,Qt::Key_Tab);QTRY_VERIFY(rename->hasFocus());
     QTest::keyClick(rename,Qt::Key_Escape);QTRY_VERIFY(!history->isVisible());
     QTRY_VERIFY(view->attachmentCheckbox()->hasFocus());
+    view->ShowSettings();
+    view->newButton()->setFocus();
+    QTest::keyClick(view->newButton(),Qt::Key_Escape);
+    QTRY_VERIFY(!view->DrawerOpen());
 
 }
 
@@ -1831,8 +1853,50 @@ void MainWindowTests::floatingAssistantTabTraversal()
     auto* ai=view->findChild<QPushButton*>(QStringLiteral("chatAISettings"));
     QVERIFY(ai && ai->isVisible());
     ai->setFocus();QTRY_VERIFY(ai->hasFocus());
-    QTest::keyClick(ai,Qt::Key_Tab);QTRY_VERIFY(view->connectButton()->hasFocus());
+    auto* file=view->findChild<QPushButton*>("chatTranscribeFile");
+    QVERIFY(file && file->isVisible());
+    QTest::keyClick(ai,Qt::Key_Tab);QTRY_VERIFY(file->hasFocus());
+    QTest::keyClick(file,Qt::Key_Tab);QTRY_VERIFY(view->connectButton()->hasFocus());
     SaveScreenshot(window,QStringLiteral("floating-assistant-keyboard"));
+    view->CloseDrawer();
+    overlay.SetControlRoutingNotice(false);
+    overlay.resize(480,380);
+    view->SetVoiceState(true,false,false,3);
+    QSignalSpy voice(view,&AssistantChatView::VoiceRequested);
+    view->voiceButton()->setFocus();QTRY_VERIFY(view->voiceButton()->hasFocus());
+    QTest::keyClick(view->voiceButton(),Qt::Key_Escape);
+    QCOMPARE(voice.size(),1);
+    view->SetVoiceState(false,true,false,3);
+    view->ShowSettings();
+    QVERIFY(!view->composer()->isVisible());
+    QTRY_VERIFY(view->rect().contains(QRect(file->mapTo(view,QPoint()),file->size())));
+    view->newButton()->setFocus();
+    QTest::keyClick(view->newButton(),Qt::Key_Escape);
+    QTRY_VERIFY(!view->DrawerOpen());
+    for (auto* target : {static_cast<QWidget*>(view->voiceButton()),static_cast<QWidget*>(view->sendButton())})
+        QTRY_VERIFY(view->rect().contains(QRect(target->mapTo(view,QPoint()),target->size())));
+    view->SetVoiceState(false,false,false,0);
+    view->SetForegroundBusy(true);
+    view->SetLeaseReviewVisible(true);
+    auto* panel=overlay.agentControlPanel();
+    const QJsonObject call{{"title","view.zoom.set"},{"toolCallId","call"},
+        {"rawInput",QJsonObject{{"magnification",3}}}};
+    panel->SetPendingApproval({{"approvalId","preview"},{"kind","acp"},
+        {"tool","ACP"},{"targetDisplay","view.zoom.set"},{"arguments",call}});
+    auto* arguments=view->findChild<QPlainTextEdit*>("agentApprovalArguments");
+    QVERIFY(arguments && arguments->isVisible());
+    QCOMPARE(QJsonDocument::fromJson(arguments->toPlainText().toUtf8()).object(),call);
+    auto* deny=panel->approvalDenyButton();
+    auto* review=view->findChild<QPushButton*>("chatReviewLease");
+    QVERIFY(deny && review);
+    for(auto* control:{deny,review,view->stopButton()}) {
+        QTRY_VERIFY(control->isVisible() && control->visibleRegion().contains(control->rect().center()));
+    }
+    view->ShowSettings();
+    view->FocusApproval(deny);
+    QTRY_VERIFY(!view->DrawerOpen() && deny->hasFocus());
+    QTest::keyClick(deny,Qt::Key_Escape);
+    QVERIFY(!panel->hasPendingApproval());
 }
 
 void MainWindowTests::chromeFollowsNativeOwnerMove_data()

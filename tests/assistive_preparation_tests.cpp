@@ -2,10 +2,10 @@
 #include <QFile>
 #include <QBuffer>
 #include <QJsonDocument>
-#include <QNetworkProxy>
-#include <QPointer>
-#include <QTcpServer>
-#include <QTcpSocket>
+#include "okuflow/common/acp_client.hpp"
+#include "okuflow/common/claude_adapter.hpp"
+#include "okuflow/common/audio_transcription.hpp"
+#include "okuflow/common/voice_message.hpp"
 #include <QTemporaryDir>
 #include <QSignalSpy>
 #include <QtTest>
@@ -15,94 +15,26 @@
 #include <QThreadPool>
 
 namespace {
-
-// Minimal loopback OpenAI-compatible endpoint: records each request body and
-// answers "answer N". Never leaves the machine.
-class FakeChatEndpoint : public QObject {
-public:
-    FakeChatEndpoint()
-    {
-        connect(&server_, &QTcpServer::newConnection, this, [this]() {
-            while (QTcpSocket* socket = server_.nextPendingConnection()) {
-                auto buffer = std::make_shared<QByteArray>();
-                connect(socket, &QTcpSocket::readyRead, socket, [this, socket, buffer]() {
-                    if (socket->property("handled").toBool()) return;
-                    buffer->append(socket->readAll());
-                    const qsizetype headerEnd = buffer->indexOf("\r\n\r\n");
-                    if (headerEnd < 0) return;
-                    qsizetype length = 0;
-                    for (const QByteArray& line : buffer->left(headerEnd).split('\n')) {
-                        if (line.trimmed().toLower().startsWith("content-length:")) {
-                            length = line.mid(line.indexOf(':') + 1).trimmed().toLongLong();
-                        }
-                    }
-                    if (buffer->size() < headerEnd + 4 + length) return;
-                    socket->setProperty("handled", true);
-                    requests.append(QJsonDocument::fromJson(buffer->mid(headerEnd + 4, length)).object());
-                    const QByteArray body = QJsonDocument(QJsonObject{
-                        {QStringLiteral("choices"), QJsonArray{QJsonObject{
-                            {QStringLiteral("message"), QJsonObject{
-                                {QStringLiteral("content"),
-                                 answerOverride.isEmpty()
-                                     ? QStringLiteral("answer %1").arg(requests.size())
-                                     : answerOverride}}}}}}})
-                        .toJson(QJsonDocument::Compact);
-                    const QByteArray response =
-                        (failNextResponse ? QByteArray("HTTP/1.1 500 Fixture failure\r\n")
-                                          : QByteArray("HTTP/1.1 200 OK\r\n")) +
-                        "Content-Type: application/json\r\nConnection: close\r\nContent-Length: " +
-                        QByteArray::number(body.size()) + "\r\n\r\n" + body;
-                    failNextResponse = false;
-                    if (holdNextResponse) {
-                        holdNextResponse = false;
-                        heldSocket_ = socket;
-                        heldResponse_ = response;
-                        return;
-                    }
-                    socket->write(response);
-                    socket->disconnectFromHost();
-                });
-                connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-            }
-        });
-        server_.listen(QHostAddress::LocalHost);
+struct AcpFixture {
+    QString log;
+    explicit AcpFixture(const QTemporaryDir& directory) : log(directory.filePath("acp.jsonl")) {}
+    QString program() const { return QCoreApplication::applicationDirPath()+"/fake_acp_agent.exe"; }
+    QStringList args(QString mode="ok") const { return {log,mode,"literal & spaces"}; }
+    void configure(okuflow::AssistiveRuntimeConfig& config,QString mode="ok") const {
+        config.aiProvider="acp"; config.acpExecutable=program(); config.acpArguments=args(mode);
+        config.notesDirectory=QFileInfo(log).path();
     }
-    void ReleaseResponse()
-    {
-        if (heldSocket_ && heldSocket_->state() == QAbstractSocket::ConnectedState) {
-            heldSocket_->write(heldResponse_);
-            heldSocket_->disconnectFromHost();
+    QList<QJsonObject> requests(const QString& method) const {
+        QList<QJsonObject> out;
+        QFile file(log);
+        if (!file.exists() || !file.open(QIODevice::ReadOnly)) return out;
+        while (!file.atEnd()) {
+            const auto row=QJsonDocument::fromJson(file.readLine()).object();
+            if (row["method"]==method) out.append(row["params"].toObject());
         }
-        heldSocket_.clear();
-        heldResponse_.clear();
+        return out;
     }
-    QString Url() const
-    {
-        return QStringLiteral("http://127.0.0.1:%1/v1/chat/completions").arg(server_.serverPort());
-    }
-    // Assistant-role messages: the earlier Explain answers that were resent.
-    static QStringList History(const QJsonObject& request)
-    {
-        QStringList answers;
-        for (const QJsonValue& value : request.value(QStringLiteral("messages")).toArray()) {
-            const QJsonObject message = value.toObject();
-            if (message.value(QStringLiteral("role")).toString() == QStringLiteral("assistant")) {
-                answers.append(message.value(QStringLiteral("content")).toString());
-            }
-        }
-        return answers;
-    }
-    QList<QJsonObject> requests;
-    bool holdNextResponse{false};
-    bool failNextResponse{false};
-    QString answerOverride;
-
-private:
-    QTcpServer server_;
-    QPointer<QTcpSocket> heldSocket_;
-    QByteArray heldResponse_;
 };
-
 } // namespace
 
 class AssistivePreparationTests : public QObject {
@@ -166,16 +98,14 @@ private:
         return finished.first();
     }
 
-    static bool RunEndpointRequest(okuflow::AssistiveRuntime& runtime,
-                                   FakeChatEndpoint& endpoint,
-                                   bool readText)
+    static bool RunAcpFrame(okuflow::AssistiveRuntime& runtime, AcpFixture& endpoint, bool readText)
     {
-        const qsizetype before = endpoint.requests.size();
+        const auto before = endpoint.requests("session/prompt").size();
         QImage frame(128, 96, QImage::Format_ARGB32);
         frame.fill(Qt::white);
         runtime.SubmitFrameForced(frame.constBits(), frame.width(), frame.height(), readText);
         return QTest::qWaitFor([&]() {
-            return endpoint.requests.size() == before + 1 && !runtime.IsBusy();
+            return endpoint.requests("session/prompt").size() == before + 1 && !runtime.IsBusy();
         }, 10000);
     }
 
@@ -191,66 +121,443 @@ private:
         runtime.pendingAssistantNoteImagePath_ = runtime.SaveAnalyzedImageForNotes(image);
     }
 private slots:
-    void scopedSceneHttpIsIndependentAndRevocationDropsLateResult()
-    {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-        QTemporaryDir directory; QVERIFY(directory.isValid());FakeChatEndpoint endpoint;
-        okuflow::AssistiveRuntime runtime;okuflow::AssistiveRuntimeConfig cfg;
-        cfg.aiProvider="openai";cfg.vlmApiUrl=endpoint.Url();cfg.vlmModel="fixture";cfg.notesDirectory=directory.path();runtime.SetConfig(cfg);
-        runtime.ChatSession().SetDraft("shared draft");runtime.SetModes(true);
-        const auto before=runtime.ChatSession().Snapshot();
-        QSignalSpy overlay(&runtime,&okuflow::AssistiveRuntime::OverlayUpdated);
-        QSignalSpy turns(&runtime,&okuflow::AssistiveRuntime::AssistantTurnFinished);
-        bool allowed=true,done=false,success=false;
-        QImage frame(64,64,QImage::Format_ARGB32);frame.fill(Qt::white);
-        QByteArray jpeg;QBuffer buffer(&jpeg);QVERIFY(buffer.open(QIODevice::WriteOnly));QVERIFY(frame.save(&buffer,"JPEG"));buffer.close();
-        endpoint.holdNextResponse=true;
-        QVERIFY(runtime.SubmitScopedScene(jpeg,[&]{return allowed;},[&](bool ok){done=true;success=ok;}));
-        QTRY_COMPARE_WITH_TIMEOUT(endpoint.requests.size(),1,5000);
-        allowed=false;endpoint.ReleaseResponse();
-        QTRY_VERIFY_WITH_TIMEOUT(done,5000);QVERIFY(!success);
-        QCOMPARE(runtime.ChatSession().Snapshot(),before);QCOMPARE(overlay.size(),0);QCOMPARE(turns.size(),0);
-        QVERIFY(runtime.notesFilePath().isEmpty());QVERIFY(runtime.WantsAnalysis());
-        allowed=true;done=false;
-        QVERIFY(runtime.SubmitScopedScene(jpeg,[&]{return allowed;},[&](bool ok){done=true;success=ok;}));
-        QTRY_VERIFY_WITH_TIMEOUT(done,5000);QVERIFY(success);QCOMPARE(overlay.size(),1);QCOMPARE(turns.size(),0);
-        QCOMPARE(runtime.ChatSession().Snapshot(),before);QVERIFY(runtime.WantsAnalysis());
-        const auto request=endpoint.requests.last();QVERIFY(!request.contains("tools"));QVERIFY(!request.contains("functions"));
-        QCOMPARE(FakeChatEndpoint::History(request).size(),0);
-        QTRY_VERIFY_WITH_TIMEOUT(!runtime.HasPendingNotesWrites(),5000);
-        QFile notes(runtime.notesFilePath());QVERIFY(notes.open(QIODevice::ReadOnly));const auto bytes=notes.readAll();
-        QCOMPARE(bytes.count("answer 2"),2); // Single body and collapsed preview in one section.
-        QVERIFY(!QDir(directory.path()+"/images").exists()); // Frame-only grant never authorizes persistent photos.
-        QCOMPARE(QDir(directory.path()).entryList({"*.jpg","*.png"},QDir::Files).size(),0);
-        notes.close();runtime.CancelScopedScene();QVERIFY(runtime.WantsAnalysis());
-        QCOMPARE(runtime.ChatSession().Snapshot(),before);
-        done=false;allowed=false;
-        QVERIFY(!runtime.SubmitScopedScene("fixture-jpeg",[&]{return allowed;},[&](bool){done=true;}));
-        QVERIFY(!done);QCOMPARE(endpoint.requests.size(),2);
+    void voiceTranscriptionIsAudioOnly() {
+        using namespace okuflow;
+        QTemporaryDir dir;
+        AcpFixture fixture(dir);
+        const AudioTranscription::Provider cfg{"acp",fixture.program(),fixture.args(),{}};
+        const auto clip=voice::Wave(QByteArray(32000,'s'));
+        {
+            AudioTranscription job(cfg);
+            QSignalSpy segments(&job,&AudioTranscription::Segment);
+            QSignalSpy finished(&job,&AudioTranscription::Finished);
+            job.StartVoice(clip);
+            QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,7000);
+            QVERIFY(finished.first().first().toString().isEmpty());
+            QCOMPARE(segments.size(),1);
+            QCOMPARE(segments.first()[1].toLongLong(),1000);
+        }
+        // Deliberately make a longer file than either single-request limit.
+        const QByteArray pcm=QByteArray(88*32000,'s')+QByteArray(12000,'\0')+QByteArray(4*32000,'x');
+        QByteArray header=clip.first(voice::Header);
+        qToLittleEndian<quint32>(pcm.size()+36,header.data()+4);
+        qToLittleEndian<quint32>(pcm.size(),header.data()+40);
+        QFile file(dir.filePath("private-name.wav"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(header+pcm),pcm.size()+voice::Header);
+        file.close();
+        {
+            AudioTranscription job(cfg);
+            QSignalSpy segments(&job,&AudioTranscription::Segment);
+            QSignalSpy finished(&job,&AudioTranscription::Finished);
+            job.StartFile(file.fileName());
+            // Drive decoder callbacks with a live event loop. QTRY's polling
+            // sleeps between queued PCM buffers and can dominate decode time.
+            QVERIFY(!finished.isEmpty() || finished.wait(12000));
+            QCOMPARE(finished.size(),1);
+            QVERIFY2(finished.first().first().toString().isEmpty(),qPrintable(finished.first().first().toString()));
+            QCOMPARE(segments.size(),2);
+            QCOMPARE(segments[0][0].toLongLong(),0);
+            QCOMPARE(segments[1][0],segments[0][1]);
+            QCOMPARE(segments[1][1].toLongLong(),92375);
+        }
+        const auto requests=fixture.requests("session/prompt");
+        QCOMPARE(requests.size(),3);
+        QByteArray joined;
+        for (int i=0; i<requests.size(); ++i) {
+            const auto content=requests[i]["prompt"].toArray();
+            QCOMPARE(content.size(),2);
+            QCOMPARE(content.first().toObject()["type"].toString(),"text");
+            QVERIFY(!QJsonDocument(content).toJson().contains("private-name"));
+            const auto audio=content.last().toObject();
+            QCOMPARE(audio["type"].toString(),"audio");
+            QCOMPARE(audio["mimeType"].toString(),"audio/wav");
+            const auto submitted=QByteArray::fromBase64(audio["data"].toString().toLatin1());
+            QVERIFY(voice::Valid(submitted));
+            if (i==0) QCOMPARE(submitted,clip);
+            else joined+=submitted.mid(voice::Header);
+        }
+        QCOMPARE(joined,pcm);
+        for (const auto& session:fixture.requests("session/new"))
+            QVERIFY(session["mcpServers"].toArray().isEmpty());
+
+        AudioTranscription cancel(cfg);
+        QSignalSpy stopped(&cancel,&AudioTranscription::Finished);
+        connect(&cancel,&AudioTranscription::Segment,&cancel,&AudioTranscription::Cancel);
+        cancel.StartFile(file.fileName());
+        QVERIFY(!stopped.isEmpty() || stopped.wait(12000));
+        QCOMPARE(stopped.size(),1);
+        QVERIFY(stopped.first()[1].toBool());
+        QCOMPARE(fixture.requests("session/prompt").size(),4);
+        const auto point=cancel.CompletedAudio();
+        QVERIFY(point.samples>0 && point.samples<pcm.size()/2);
+        AudioTranscription resumed(cfg);
+        QSignalSpy rest(&resumed,&AudioTranscription::Segment);
+        QSignalSpy done(&resumed,&AudioTranscription::Finished);
+        resumed.StartFile(file.fileName(),point);
+        QVERIFY(!done.isEmpty() || done.wait(12000));
+        QVERIFY(done.first().first().toString().isEmpty());
+        QCOMPARE(rest.size(),1);
+        QCOMPARE(rest.first()[0].toLongLong(),point.samples*1000/16000);
+        QCOMPARE(fixture.requests("session/prompt").size(),5);
+        const auto tail=fixture.requests("session/prompt").last()["prompt"].toArray().last().toObject();
+        QCOMPARE(QByteArray::fromBase64(tail["data"].toString().toLatin1()).mid(voice::Header),pcm.mid(point.samples*2));
+        // Same size, different first sample. Never join this file to earlier text.
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.seek(voice::Header));
+        QCOMPARE(file.write("x",1),1);
+        file.close();
+        AudioTranscription changed(cfg);
+        QSignalSpy rejected(&changed,&AudioTranscription::Finished);
+        changed.StartFile(file.fileName(),point);
+        QVERIFY(!rejected.isEmpty() || rejected.wait(12000));
+        QVERIFY(!rejected.first().first().toString().isEmpty());
+        QCOMPARE(fixture.requests("session/prompt").size(),5);
+        AudioTranscription invalid(cfg);
+        QSignalSpy failed(&invalid,&AudioTranscription::Finished);
+        QVERIFY(file.open(QIODevice::WriteOnly|QIODevice::Truncate));
+        file.write("not a wave");
+        file.close();
+        invalid.StartFile(file.fileName());
+        QCOMPARE(failed.size(),1);
+        QVERIFY(!failed.first().first().toString().isEmpty());
+        QCOMPARE(fixture.requests("session/prompt").size(),5);
     }
 
-    void scopedSceneCancelAndConfigurationRetireOnlyOwnedLane()
-    {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-        FakeChatEndpoint endpoint;okuflow::AssistiveRuntime runtime;okuflow::AssistiveRuntimeConfig cfg;
-        cfg.aiProvider="openai";cfg.vlmApiUrl=endpoint.Url();cfg.vlmModel="fixture";runtime.SetConfig(cfg);
-        const auto before=runtime.ChatSession().Snapshot();
-        QSignalSpy overlay(&runtime,&okuflow::AssistiveRuntime::OverlayUpdated);
-        int completions=0;bool success=true;
-        endpoint.holdNextResponse=true;
-        QVERIFY(runtime.SubmitScopedScene("jpeg",[]{return true;},[&](bool ok){++completions;success=ok;}));
-        QTRY_COMPARE_WITH_TIMEOUT(endpoint.requests.size(),1,5000);
-        runtime.CancelScopedScene();QCOMPARE(completions,1);QVERIFY(!success);endpoint.ReleaseResponse();
-        QTest::qWait(30);QCOMPARE(completions,1);QCOMPARE(overlay.size(),0);
-        endpoint.holdNextResponse=true;
-        QVERIFY(runtime.SubmitScopedScene("jpeg",[]{return true;},[&](bool ok){++completions;success=ok;}));
-        QTRY_COMPARE_WITH_TIMEOUT(endpoint.requests.size(),2,5000);
-        cfg.vlmModel="replacement";runtime.SetConfig(cfg);endpoint.ReleaseResponse();
-        QTest::qWait(30);QCOMPARE(completions,2);QVERIFY(!success);QCOMPARE(overlay.size(),0);
-        QCOMPARE(runtime.ChatSession().Snapshot(),before);
-        QVERIFY(!runtime.SubmitScopedScene(QByteArray(256*1024+1,'x'),[]{return true;},{}));
-    }
+    void voiceAttachmentsAreBoundedAndSingleUse() {
+        using namespace okuflow;
+        const auto wav=voice::Wave(QByteArray(32000,'s'));
+        const QJsonArray catalog{QJsonObject{{"id","astra"},{"isDefault",true},{"inputModalities",QJsonArray{"audio"}}},
+                                 QJsonObject{{"id","silent"},{"inputModalities",QJsonArray{"image"}}}};
+        QCOMPARE(voice::AudioModel(catalog,{},false),"astra");
+        QVERIFY(voice::AudioModel(catalog,"silent",false).isEmpty());
+        QVERIFY(voice::AudioModel(catalog,"astra",true).isEmpty());
+        QVERIFY(voice::AudioModel(catalog,"missing",false).isEmpty());
+        QVERIFY(voice::Valid(wav));
+        QVERIFY(!voice::Valid(wav.left(wav.size()-2)));
+        QVERIFY(!voice::Valid(QByteArray(voice::MaxBytes+1,'s')));
+        QCOMPARE(voice::Seconds,90);
+        for (int rate : {16000,44100,48000}) {
+            const int bytes=rate*2*90;
+            const auto full=voice::Wave(QByteArray(bytes,'s'),rate);
+            QCOMPARE(full.size(),bytes+voice::Header);
+            QVERIFY(voice::Valid(full));
+            QVERIFY(voice::Wave(QByteArray(bytes+2,'s'),rate).isEmpty());
+        }
+        QTemporaryDir dir; AcpFixture fixture(dir);
+        AssistiveRuntime runtime;
+        AssistiveRuntimeConfig config; fixture.configure(config);
+        runtime.SetConfig(config);
+        const auto prepare=[&](QByteArray audio) {
+            return runtime.PrepareChatTurn("Voice message",ChatBackendKind::Explain,
+                ChatRequestOrigin::Followup,false,audio);
+        };
+        QVERIFY(!prepare("invalid"));
+        QVERIFY(prepare(wav));
+        QVERIFY(!prepare(wav));
+        runtime.SubmitExplainFollowup("Voice message");
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.ChatSession().Busy(),5000);
+        QVERIFY(prepare({}));
+        runtime.SubmitExplainFollowup("next");
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.ChatSession().Busy(),5000);
+        const auto prompts=fixture.requests("session/prompt");
+        QCOMPARE(prompts.size(),2);
+        const auto blocks=prompts.first()["prompt"].toArray();
+        QCOMPARE(blocks.size(),2);
+        QCOMPARE(blocks.last().toObject()["type"].toString(),"audio");
+        QCOMPARE(blocks.last().toObject()["mimeType"].toString(),"audio/wav");
+        QCOMPARE(blocks.last().toObject()["data"].toString().toLatin1(),wav.toBase64());
+        QCOMPARE(prompts.last()["prompt"].toArray().size(),1);
 
+        // Warm the session, then cancel in the same event-loop turn as a
+        // combined prompt larger than 12 MiB. No protocol error or second reply.
+        {
+            QTemporaryDir queuedDir;
+            AcpFixture endpoint(queuedDir);
+            AcpClient client;
+            const AcpConnection connection{endpoint.program(),endpoint.args("normal"),{},{}};
+            int count=0;
+            bool canceled=false;
+            QString failure;
+            const auto complete=[&](QString,QString error,bool stopped) {
+                ++count; failure=error; canceled=stopped;
+            };
+            QVERIFY(client.Submit(connection,"warm up",{},{},complete));
+            QTRY_COMPARE_WITH_TIMEOUT(count,1,5000);
+            QVERIFY(failure.isEmpty());
+            QVERIFY(client.Submit(connection,"image and audio",QByteArray(1024*1024,'i'),{},complete,
+                                  voice::Wave(QByteArray(96000*90,'s'),48000)));
+            client.Cancel();
+            QCOMPARE(count,2);
+            QVERIFY(canceled && failure.isEmpty() && !client.Busy());
+        }
+        QVERIFY(!QJsonDocument(runtime.ChatSession().Snapshot()).toJson().contains(wav.toBase64()));
+        QImage image(128,96,QImage::Format_ARGB32); image.fill(Qt::red);
+        runtime.SetModes(true);
+        QVERIFY(prepare(wav));
+        runtime.SubmitExplainFollowup("Read and listen",image.constBits(),image.width(),image.height(),true);
+        runtime.SetModes(false);
+        QVERIFY(!runtime.ChatSession().Busy());
+        QVERIFY(runtime.TakeChatVoice().isEmpty());
+        runtime.imagePreparationPool_->waitForDone();
+        QCoreApplication::processEvents();
+        QCOMPARE(fixture.requests("session/prompt").size(),2);
+        QVERIFY(prepare(wav));
+        runtime.SubmitExplainFollowup("Read and listen",image.constBits(),image.width(),image.height(),true);
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.ChatSession().Busy(),5000);
+        const auto combined=fixture.requests("session/prompt").last()["prompt"].toArray();
+        QCOMPARE(combined.size(),3);
+        QCOMPARE(combined[1].toObject()["type"].toString(),"image");
+        QCOMPARE(combined[2].toObject()["type"].toString(),"audio");
+        fixture.configure(config,"text");
+        runtime.SetConfig(config);
+        QVERIFY(prepare(wav));
+        runtime.SubmitExplainFollowup("Voice message");
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.ChatSession().Busy(),5000);
+        QCOMPARE(fixture.requests("session/prompt").size(),3);
+        QCOMPARE(runtime.ChatSession().Snapshot()["messages"].toArray().last().toObject()["errorCode"].toString(),"audio_unavailable");
+    }
+    void voiceCodexRequiresLiveModality() {
+        for (const QString model : {QStringLiteral("silent"),QStringLiteral("astra"),QString()}) {
+            const bool supported=model!="silent";
+            CodexFixture fixture("audio-supported");
+            const auto cfg=fixture.Config(); // ordinary fixture models the reviewed 0.178.0 wire format
+            okuflow::CodexAppServerClient client;
+            client.Configure(cfg.codexExecutablePath,model,"low",{},false,false,{});
+            QSignalSpy done(&client,&okuflow::CodexAppServerClient::TurnFinished);
+            client.RequestVisionTurn("Voice message",{},{},false,true,false,{},
+                okuflow::voice::Wave(QByteArray(32000,'s')));
+            QTRY_COMPARE_WITH_TIMEOUT(done.size(),1,8000);
+            QCOMPARE(done.first().at(3).toString(),supported ? QString() : QString("Audio input is unavailable."));
+            if(supported) {
+                QVERIFY(!done.first().at(2).toString().isEmpty());
+                QSignalSpy loaded(&client,&okuflow::CodexAppServerClient::ConversationTranscriptLoaded);
+                client.LoadConversation(done.first().at(0).toString());
+                QTRY_COMPARE_WITH_TIMEOUT(loaded.size(),1,5000);
+                const auto rows=loaded.first().at(1).toJsonArray();
+                QCOMPARE(rows.size(),2);
+                QCOMPARE(rows.first().toObject()["text"].toString(),"Voice message");
+                QCOMPARE(rows.last().toObject()["text"].toString(),"heard");
+            }
+        }
+    }
+    void acpClaudeSetupRejectsUntrustedSourcesAndKeepsExistingFiles() {
+        using namespace okuflow::claude;
+        QVERIFY(IsReleaseUrl(QUrl("https://github.com/agentclientprotocol/claude-agent-acp")));
+        QVERIFY(IsReleaseUrl(QUrl("https://release-assets.githubusercontent.com/x")));
+        for (const auto* url:{"http://github.com/x","file:///C:/untrusted","https://github.com.example.org",
+                              "https://me@github.com/download","https://github.com:1234"}) QVERIFY(!IsReleaseUrl(QUrl(url)));
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto cli=directory.filePath("claude.exe");
+        const auto root=directory.filePath("adapters");
+        const auto program=AdapterPath(root,cli);
+        const auto folder=QFileInfo(program).absolutePath();
+        QVERIFY(QFile::copy(AcpFixture(directory).program(),cli));
+        QCOMPARE(CodeVersion(cli),QString(MinCodeVersion));
+        QVERIFY(CodeVersion(AcpFixture(directory).program()).isEmpty());
+        QVERIFY(AdapterPath(root,directory.filePath("other/claude.exe"))!=program);
+        QVERIFY(!IsManaged(program));
+        QVERIFY(IsManaged(AdapterPath(AdapterRoot(),cli)));
+        Progress progress;
+        progress.canceled=true;
+        QVERIFY(Install(root,cli,progress,cli).isEmpty());
+        QVERIFY(!QFileInfo::exists(root));
+        progress.canceled=false;
+        QVERIFY(Install(root,cli,progress,cli).isEmpty());
+        QVERIFY(!QFileInfo::exists(folder));
+        QVERIFY(QDir().mkpath(folder));
+        QFile receipt(folder+"/claude.path");
+        QVERIFY(receipt.open(QIODevice::WriteOnly|QIODevice::NewOnly));
+        receipt.write(cli.toUtf8());
+        receipt.close();
+        QFile unknown(program);
+        QVERIFY(unknown.open(QIODevice::WriteOnly|QIODevice::NewOnly));
+        unknown.write("unverified");
+        unknown.close();
+        QVERIFY(!Verify(root,program).imageLock);
+        QVERIFY(Install(root,cli,progress,cli).isEmpty());
+        QVERIFY(unknown.open(QIODevice::ReadOnly));
+        QCOMPARE(unknown.readAll(),QByteArray("unverified"));
+    }
+    void acpDiscoversChoicesWithoutAPromptOrTools() {
+        for (const auto mode:{"picker","legacy","ok"}) {
+            QTemporaryDir dir;
+            AcpFixture fixture(dir);
+            okuflow::AcpClient agent;
+            QString error;
+            QJsonArray models,levels;
+            bool finished=false;
+            agent.SetModelListHandler([&](QJsonArray names,QString model,QJsonArray efforts,QString level){
+                models=names; levels=efforts;
+                if (!names.isEmpty()) QCOMPARE(model,"base");
+                if (!efforts.isEmpty()) QCOMPARE(level,"medium");
+            });
+            QVERIFY(agent.DiscoverModels(fixture.program(),fixture.args(mode),
+                [&](QString,QString e,bool){error=e;finished=true;}));
+            QTRY_VERIFY_WITH_TIMEOUT(finished,5000);
+            QVERIFY2(error.isEmpty(),qPrintable(error));
+            QCOMPARE(models.size(),QString(mode)=="ok"?0:2);
+            QCOMPARE(levels.size(),QString(mode)=="picker"?2:0);
+            QVERIFY(fixture.requests("session/prompt").isEmpty());
+            QVERIFY(fixture.requests("session/set_config_option").isEmpty());
+            const auto opened=fixture.requests("session/new");
+            if (QString(mode)=="picker") {
+                QCOMPARE(fixture.requests("session/options").size(),1);
+                QVERIFY(opened.isEmpty());
+                QCOMPARE(models.last().toObject()["id"].toString(),"full");
+            } else {
+                QCOMPARE(opened.size(),1);
+                QVERIFY(opened.first()["mcpServers"].toArray().isEmpty());
+            }
+        }
+    }
+    void acpConfirmsModelAndEffortBeforeSending() {
+        for (const auto mode:{"picker","legacy","picker-missing","picker-decline","picker-no-effort","picker-drift","picker-reset"}) {
+            QTemporaryDir dir;
+            AcpFixture fixture(dir);
+            const bool legacy=QString(mode)=="legacy";
+            const bool success=legacy || QString(mode)=="picker";
+            const bool missing=QString(mode)=="picker-missing";
+            okuflow::AcpClient agent;
+            QString error,reply;
+            bool finished=false;
+            const okuflow::AcpConnection config{fixture.program(),fixture.args(mode),{},{},
+                missing?"bypass":"full",legacy?"":"persistent"};
+            QVERIFY(agent.Submit(config,"private draft",{},{},[&](QString text,QString e,bool) {
+                reply=text;error=e;finished=true;
+            }));
+            QTRY_VERIFY_WITH_TIMEOUT(finished,5000);
+            QCOMPARE(error.isEmpty(),success);
+            QCOMPARE(fixture.requests("session/prompt").size(),success?1:0);
+            QCOMPARE(fixture.requests("session/set_model").size(),legacy?1:0);
+            const auto sent=fixture.requests("session/set_config_option");
+            if (legacy || missing) QVERIFY(sent.isEmpty());
+            else {
+                QVERIFY(!sent.isEmpty());
+                QCOMPARE(sent.first()["configId"].toString(),"engine");
+                QCOMPARE(sent.first()["value"].toString(),"full");
+                if (success) {
+                    QCOMPARE(sent.size(),2);
+                    QCOMPARE(sent.last()["configId"].toString(),"level");
+                    QCOMPARE(sent.last()["value"].toString(),"persistent");
+                }
+            }
+            if (success) QCOMPARE(reply,"Hello world");
+        }
+    }
+    void acpReviewsOnePermissionOnlyForToolSessions() {
+        QTemporaryDir dir; AcpFixture fixture(dir);
+        for (const auto mode : {"review-yes","review-no","review-disabled","review-stop","review-shell","review-bad-kind","review-duplicate"}) {
+            const QString name(mode);
+            okuflow::AssistiveRuntime runtime;
+            okuflow::AssistiveRuntimeConfig config;
+            fixture.configure(config,name);
+            config.lectureNotesEnabled=false;
+            config.acpTools = true;
+            runtime.SetConfig(config);
+            runtime.SetAcpBridge(fixture.program(),"selector");
+            QVERIFY(runtime.PrepareChatTurn("test",okuflow::ChatBackendKind::Explain,
+                okuflow::ChatRequestOrigin::Followup,name=="review-disabled"));
+            runtime.SubmitExplainFollowup("test");
+            if (name!="review-disabled" && name!="review-shell" && name!="review-bad-kind" && name!="review-duplicate") {
+                QTRY_VERIFY_WITH_TIMEOUT(!runtime.PendingAcpPermission().isEmpty(),5000);
+                const auto request=runtime.PendingAcpPermission();
+                QCOMPARE(request["kind"].toString(),QString("acp"));
+                QVERIFY(request["expiresInMs"].toInteger()>0);
+                const auto id=request["approvalId"].toString();
+                QVERIFY(!runtime.ResolveAcpPermission("other",true));
+                if (name=="review-stop") runtime.RevokeAcpTools();
+                else QVERIFY(runtime.ResolveAcpPermission(id,name=="review-yes"));
+                QVERIFY(!runtime.ResolveAcpPermission(id,true));
+            }
+            QTRY_VERIFY_WITH_TIMEOUT(!runtime.IsBusy() && !runtime.ChatSession().Busy(),5000);
+            QVERIFY(runtime.PendingAcpPermission().isEmpty());
+            if (name!="review-stop")
+                QCOMPARE(runtime.ChatSession().Snapshot()["messages"].toArray().last().toObject()["text"].toString(),"Hello world");
+        }
+    }
+    void acpAgentDiscoversRealBridgeToolsWithoutAnApp() {
+        QTemporaryDir dir; AcpFixture fixture(dir);
+        okuflow::AcpClient client;
+        QString result, failure;
+        const QString selector=QUuid::createUuid().toString(QUuid::Id128);
+        QVERIFY(client.Submit({fixture.program(),fixture.args("bridge"),QStringLiteral(OKUFLOW_ACP_BRIDGE_FIXTURE),selector},
+            "discovery",{}, {},[&](QString text,QString error,bool){result=text; failure=error;}));
+        QTRY_VERIFY_WITH_TIMEOUT(!client.Busy(),10000);
+        QVERIFY2(failure.isEmpty(),qPrintable(failure));
+        QCOMPARE(result,QString("Hello world"));
+    }
+    void acpToolBridgeIsExplicitAndScopedToSend()
+    {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); AcpFixture fixture(dir);
+        okuflow::AssistiveRuntime runtime;
+        okuflow::AssistiveRuntimeConfig config;
+        fixture.configure(config,"permissions");
+        config.lectureNotesEnabled=false;
+        runtime.SetAcpBridge(fixture.program(),"selector");
+        runtime.SetConfig(config);
+        runtime.SetModes(true);
+        QVERIFY(!runtime.WantsAnalysis());
+        QVERIFY(!QFileInfo::exists(fixture.log));
+        const auto send = [&] {
+            QVERIFY(runtime.PrepareChatTurn("test",okuflow::ChatBackendKind::Explain));
+            runtime.SubmitExplainFollowup("test");
+            QTRY_VERIFY_WITH_TIMEOUT(!runtime.IsBusy() && !runtime.ChatSession().Busy(),5000);
+            QCOMPARE(runtime.ChatSession().Snapshot()["messages"].toArray().last().toObject()["text"].toString(),"Hello world");
+        };
+        send();
+        QCOMPARE(fixture.requests("session/new").size(),1);
+        QVERIFY(fixture.requests("session/new").first()["mcpServers"].toArray().isEmpty());
+        config.acpTools=true;
+        runtime.SetConfig(config);
+        send(); send();
+        const auto sessions=fixture.requests("session/new");
+        QCOMPARE(sessions.size(),2);
+        const auto binding=sessions.last()["mcpServers"].toArray().first().toObject()["env"].toArray();
+        QCOMPARE(binding.size(),1);
+        QCOMPARE(binding.first().toObject()["name"].toString(),"OKUFLOW_ACP_SESSION");
+        QCOMPARE(binding.first().toObject()["value"].toString().size(),32);
+        const QJsonArray expected{QJsonObject{{"name","okuflow"},{"command",fixture.program()},
+            {"args",QJsonArray{"--instance","selector"}},{"env",binding}}};
+        QCOMPARE(sessions.last()["mcpServers"].toArray(),expected);
+        const auto controlPrompt=QJsonDocument(fixture.requests("session/prompt").last()).toJson();
+        QVERIFY(controlPrompt.contains("search the okuflow namespace"));
+        QVERIFY(controlPrompt.contains("view.zoom.set") && controlPrompt.contains("tools.okuflow.view_zoom_set"));
+        QVERIFY(controlPrompt.contains("display.reading_colors.set") && controlPrompt.contains("intent grayscale"));
+        QVERIFY(RunAcpFrame(runtime,fixture,true));
+        QVERIFY(fixture.requests("session/new").last()["mcpServers"].toArray().isEmpty());
+        runtime.SetAcpBridge({},{});
+        QVERIFY(runtime.PrepareChatTurn("after revoke",okuflow::ChatBackendKind::Explain));
+        runtime.SubmitExplainFollowup("after revoke");
+        QVERIFY(!runtime.IsBusy());
+        QCOMPARE(fixture.requests("session/prompt").size(),4);
+    }
+    void acpRejectsProtocolAndImageFailures_data() {
+        QTest::addColumn<QString>("mode");
+        for (auto mode : {"version","text","oversize","broken","exit","cancel"})
+            QTest::newRow(mode) << QString::fromLatin1(mode);
+    }
+    void acpRejectsProtocolAndImageFailures() {
+        QFETCH(QString,mode);
+        QTemporaryDir dir; AcpFixture fixture(dir);
+        okuflow::AcpClient client;
+        int count=0; QString answer, failure; bool canceled=false;
+        QVERIFY(client.Submit({fixture.program(),fixture.args(mode),{},{}},"test","jpeg",{},
+            [&](QString text,QString error,bool stopped){++count;answer=text;failure=error;canceled=stopped;}));
+        QTRY_COMPARE_WITH_TIMEOUT(count,1,5000);
+        QVERIFY(!client.Busy()); QVERIFY(answer.isEmpty());
+        QCOMPARE(canceled,mode=="cancel"); QVERIFY(canceled || !failure.isEmpty());
+        if(mode=="version" || mode=="text") QVERIFY(fixture.requests("session/prompt").isEmpty());
+    }
+    void acpRejectsLegacyEndpointAndDoesNotRunOnStartup() {
+        QTemporaryDir dir; AcpFixture fixture(dir);
+        okuflow::AssistiveRuntime runtime; okuflow::AssistiveRuntimeConfig config;
+        fixture.configure(config); config.aiProvider="openai-compatible";runtime.SetConfig(config);
+        QVERIFY(!runtime.VlmConfigured());
+        QVERIFY(!runtime.SubmitScopedScene("image",[]{return true;},[](bool){}));
+        QVERIFY(!QFileInfo::exists(fixture.log));
+    }
     void scopedCodexGuardIsCheckedAfterInitialization()
     {
         CodexFixture fixture("vision-lifecycle-hold-start");
@@ -299,6 +606,20 @@ private slots:
         QVERIFY(!QFileInfo::exists(fixture.directory.path()+"/launch.json"));
         QCOMPARE(runtime.ChatSession().Snapshot(),before);QVERIFY(runtime.notesFilePath().isEmpty());
     }
+    void codingPreflightFailsClosed_data() { scopedCodexPreflightFailsClosed_data(); }
+    void codingPreflightFailsClosed() {
+        QFETCH(QByteArray,mode);
+        CodexFixture fixture("permission-mask");
+        const auto config=fixture.ScopedConfig(mode);
+        qputenv("OKUFLOW_FAKE_SCENE_EXPECT_RESTRICTED","0");
+        okuflow::CodexAppServerClient client;
+        client.Configure(config.codexExecutablePath,{},{},{},false,true,fixture.directory.path());
+        QSignalSpy finished(&client,&okuflow::CodexAppServerClient::TurnFinished);
+        client.RequestVisionTurn("Coding request",{},{},true);
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,5000);
+        QVERIFY(!finished.first()[3].toString().isEmpty());
+        QVERIFY(!QFileInfo::exists(fixture.directory.path()+"/launch.json"));
+    }
     void ordinaryCodexLaunchUsesConstrainedProfile() {
         CodexFixture fixture("explain-threads");auto cfg=fixture.ScopedConfig();
         qputenv("OKUFLOW_FAKE_SCENE_EXPECT_RESTRICTED","0");
@@ -315,40 +636,41 @@ private slots:
         QVERIFY(args.contains("mcp_servers={}"));
     }
 
-    void sharedExplainHttpFollowupReadAndNotesOwnership()
+    void sharedExplainAcpFollowupReadAndNotesOwnership()
     {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-        QTemporaryDir directory; QVERIFY(directory.isValid()); FakeChatEndpoint endpoint;
+        QTemporaryDir directory; QVERIFY(directory.isValid()); AcpFixture endpoint(directory);
         okuflow::AssistiveRuntime runtime; okuflow::AssistiveRuntimeConfig config;
-        config.aiProvider="openai"; config.vlmApiUrl=endpoint.Url(); config.vlmModel="fixture"; config.notesDirectory=directory.path();
+        endpoint.configure(config);
         runtime.SetConfig(config);
-        QVERIFY(RunEndpointRequest(runtime,endpoint,false));
+        QVERIFY(RunAcpFrame(runtime,endpoint,false));
         const auto beforeRead=runtime.ChatSession().Snapshot();
         QCOMPARE(beforeRead["messages"].toArray().size(),2);
         const auto previewBytes=QByteArray::fromBase64(beforeRead["messages"].toArray()[0].toObject()["imagePreviewJpeg"].toString().toLatin1());
         const auto preview=QImage::fromData(previewBytes,"JPG");
         QVERIFY(!preview.isNull());QVERIFY(preview.width()<=320 && preview.height()<=320);
         QCOMPARE(preview.width()*3,preview.height()*4);
-        QVERIFY(RunEndpointRequest(runtime,endpoint,true));
+        QVERIFY(RunAcpFrame(runtime,endpoint,true));
         QCOMPARE(runtime.ChatSession().Snapshot(),beforeRead);
         QVERIFY(runtime.PrepareChatTurn("Why is it dark?",okuflow::ChatBackendKind::Explain));
         runtime.SubmitExplainFollowup("Why is it dark?");
         QTRY_VERIFY_WITH_TIMEOUT(!runtime.IsBusy() && !runtime.ChatSession().Busy(),5000);
-        QCOMPARE(endpoint.requests.size(),3);
-        const auto request=endpoint.requests.last(); QVERIFY(!request.contains("tools")); QVERIFY(!request.contains("functions"));
-        QCOMPARE(FakeChatEndpoint::History(request),QStringList{"answer 1"});
-        for(const auto value:request["messages"].toArray()) for(const auto part:value.toObject()["content"].toArray())
-            QVERIFY(part.toObject()["type"].toString()!="image_url");
+        const auto turns = endpoint.requests("session/prompt");
+        QCOMPARE(turns.size(),3);
+        QCOMPARE(endpoint.requests("session/new").size(),2);
+        QCOMPARE(turns.first()["prompt"].toArray().last().toObject()["mimeType"].toString(),"image/jpeg");
+        QCOMPARE(turns.last()["prompt"].toArray().size(),1);
         const auto rows=runtime.ChatSession().Snapshot()["messages"].toArray(); QCOMPARE(rows.size(),4);
         QVERIFY(!rows[2].toObject().contains("imagePreviewJpeg"));
-        QCOMPARE(rows[2].toObject()["text"].toString(),"Why is it dark?"); QCOMPARE(rows[3].toObject()["text"].toString(),"answer 3");
+        QCOMPARE(rows[2].toObject()["text"].toString(),"Why is it dark?"); QCOMPARE(rows[3].toObject()["text"].toString(),"Hello world");
         QSignalSpy overlay(&runtime,&okuflow::AssistiveRuntime::OverlayUpdated);
         runtime.RefreshOverlay(); QVERIFY(!overlay.isEmpty());
-        QVERIFY(!overlay.last()[1].toString().contains("answer 3"));
+        QVERIFY(!overlay.last()[1].toString().contains("Hello world"));
         QTRY_VERIFY_WITH_TIMEOUT(!runtime.HasPendingNotesWrites(),5000);
         QFile notes(runtime.notesFilePath()); QVERIFY(notes.open(QIODevice::ReadOnly)); const auto html=notes.readAll();
         QCOMPARE(html.count("<div class=\"note-body\">"),3);
-        QVERIFY(html.contains("answer 1")); QVERIFY(html.contains("answer 2")); QVERIFY(html.contains("answer 3"));
+        QVERIFY(html.contains("Hello world"));
+        notes.close(); runtime.FinalizeNotesFile();
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.HasPendingNotesWrites(),5000);
     }
     void controlFramePreviewIsBoundedAndRejectsRetiredTickets()
     {
@@ -405,39 +727,48 @@ private slots:
         QVERIFY(html.contains("Contrast increased"));
         QVERIFY(!html.contains("duplicate"));
     }
-    void sharedChatResetRejectsHeldEndpointAnswer()
+    void sharedChatResetRejectsHeldAcpAnswer()
     {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
         QTemporaryDir directory; QVERIFY(directory.isValid());
-        FakeChatEndpoint endpoint; endpoint.holdNextResponse=true;
+        AcpFixture endpoint(directory);
         okuflow::AssistiveRuntime runtime; okuflow::AssistiveRuntimeConfig config;
-        config.aiProvider="openai";config.vlmApiUrl=endpoint.Url();config.vlmModel="fixture";config.notesDirectory=directory.path();runtime.SetConfig(config);
+        endpoint.configure(config,"hold");runtime.SetConfig(config);
         QVERIFY(runtime.PrepareChatTurn("old question",okuflow::ChatBackendKind::Explain)); runtime.SubmitExplainFollowup("old question");
-        QTRY_COMPARE_WITH_TIMEOUT(endpoint.requests.size(),1,5000);
-        runtime.ResetVisibleChat(); endpoint.ReleaseResponse();
+        QTRY_COMPARE_WITH_TIMEOUT(endpoint.requests("session/prompt").size(),1,5000);
+        // The child can log the prompt before Qt reports pipe completion.
+        // This case checks the cancellation notice for a delivered prompt.
+        // Queued media is covered separately and must be discarded immediately.
+        QPointer<QProcess> agent=runtime.acpClient_->findChild<QProcess*>();
+        QTRY_VERIFY_WITH_TIMEOUT(agent && agent->state()==QProcess::Running && agent->bytesToWrite()==0,5000);
+        runtime.ResetVisibleChat();
+        QTRY_COMPARE_WITH_TIMEOUT(endpoint.requests("session/cancel").size(),1,5000);
         QTRY_VERIFY_WITH_TIMEOUT(!runtime.IsBusy(),5000);
         QVERIFY(runtime.ChatSession().Snapshot()["messages"].toArray().isEmpty()); QVERIFY(runtime.ChatSession().TextContext().isEmpty());
     }
     void settingsRetirePreparedCaptureAndPermitNextAdmission()
     {
         QTemporaryDir directory; QVERIFY(directory.isValid());
-        FakeChatEndpoint endpoint; okuflow::AssistiveRuntime runtime; okuflow::AssistiveRuntimeConfig config;
-        config.aiProvider="openai";config.vlmApiUrl=endpoint.Url();config.vlmModel="old";config.notesDirectory=directory.path();runtime.SetConfig(config);
+        AcpFixture endpoint(directory); okuflow::AssistiveRuntime runtime; okuflow::AssistiveRuntimeConfig config;
+        endpoint.configure(config,"hold");runtime.SetConfig(config);
         QVERIFY(runtime.PrepareChatTurn("Explain",okuflow::ChatBackendKind::Explain,okuflow::ChatRequestOrigin::ExplainButton));
-        config.vlmModel="new";runtime.SetConfig(config);
+        endpoint.configure(config);config.lectureNotesEnabled=false;runtime.SetConfig(config);
         QVERIFY(!runtime.HasChatTurn()); QVERIFY(!runtime.ChatSession().Busy());
         QVERIFY(runtime.PrepareChatTurn("new question",okuflow::ChatBackendKind::Explain));
         runtime.SubmitExplainFollowup("new question");
         QTRY_VERIFY_WITH_TIMEOUT(!runtime.IsBusy()&&!runtime.ChatSession().Busy(),5000);
-        QCOMPARE(endpoint.requests.size(),1); QVERIFY(FakeChatEndpoint::History(endpoint.requests.first()).isEmpty());
-        QCOMPARE(endpoint.requests.first()["model"].toString(),"new");
+        QCOMPARE(endpoint.requests("session/prompt").size(),1);
+        const auto sent=endpoint.requests("session/prompt").first()["prompt"].toArray().first().toObject()["text"].toString();
+        QVERIFY(sent.startsWith("You are the assistant inside OkuFlow"));
+        QVERIFY(sent.contains("no OkuFlow control tools"));
+        QVERIFY(sent.contains("\n\nnew question"));
+        QVERIFY(!sent.contains("\n\nExplain"));
     }
     void logicalHistoryRestoreNeverReplaysProviderNotesOrAttachment()
     {
-        QTemporaryDir directory;QVERIFY(directory.isValid());FakeChatEndpoint endpoint;
+        QTemporaryDir directory;QVERIFY(directory.isValid()); AcpFixture endpoint(directory);
         okuflow::AssistiveRuntime runtime;okuflow::AssistiveRuntimeConfig config;
-        config.aiProvider="openai";config.vlmApiUrl=endpoint.Url();config.vlmModel="fixture";config.notesDirectory=directory.path();runtime.SetConfig(config);
-        QVERIFY(RunEndpointRequest(runtime,endpoint,false));
+        endpoint.configure(config);runtime.SetConfig(config);
+        QVERIFY(RunAcpFrame(runtime,endpoint,false));
         QTRY_VERIFY_WITH_TIMEOUT(!runtime.HasPendingNotesWrites(),5000);
         QFile before(runtime.notesFilePath());QVERIFY(before.open(QIODevice::ReadOnly));const auto oldBytes=before.readAll();before.close();
         auto rows=runtime.ChatSession().Snapshot()["messages"].toArray();runtime.ChatSession().SetAttachCurrentView(true);
@@ -445,9 +776,11 @@ private slots:
         runtime.ResetVisibleChat();runtime.ChatSession().RestoreLogical(QString(32,'b'),rows,"saved draft");
         QCoreApplication::processEvents();QVERIFY(!runtime.HasPendingNotesWrites());QCOMPARE(writes.size(),0);
         QFile after(runtime.notesFilePath());QVERIFY(after.open(QIODevice::ReadOnly));QCOMPARE(after.readAll(),oldBytes);
-        QCOMPARE(endpoint.requests.size(),1);QVERIFY(!runtime.ChatSession().AttachCurrentView());
+        QCOMPARE(endpoint.requests("session/prompt").size(),1);QVERIFY(!runtime.ChatSession().AttachCurrentView());
         QVERIFY(runtime.ChatSession().BackendThread(okuflow::ChatBackendKind::Agent).isEmpty());
         QVERIFY(runtime.ChatSession().BackendThread(okuflow::ChatBackendKind::Explain).isEmpty());
+        after.close(); runtime.FinalizeNotesFile();
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.HasPendingNotesWrites(),5000);
     }
     void nonCodingChildIsConfinedBeforeAnyTurnNotification()
     {
@@ -458,9 +791,19 @@ private slots:
         qputenv("OKUFLOW_FAKE_CODEX_LAUNCH_LOG",path.toLocal8Bit());
         okuflow::CodexAppServerClient client;
         client.Configure(QCoreApplication::applicationDirPath()+"/fake_codex_app_server.exe",{},{},{},false,false,{});
+        QSignalSpy notices(&client,&okuflow::CodexAppServerClient::ProviderAdvisory);
+        QSignalSpy states(&client,&okuflow::CodexAppServerClient::ServerStateChanged);
+        QSignalSpy models(&client,&okuflow::CodexAppServerClient::ModelCatalogChanged);
         QSignalSpy finished(&client,&okuflow::CodexAppServerClient::TurnFinished);
         client.RequestVisionTurn("Describe",{}, {},false);
         QTRY_COMPARE(finished.size(),1);
+        QCOMPARE(models.count(),1);
+        QCOMPARE(models.first().at(1).toString(),QString("gpt-6-luna"));
+        QCOMPARE(notices.count(),2);
+        for (const auto& state:states) {
+            QVERIFY(!state.at(1).toString().contains("Under-development"));
+            QVERIFY(!state.at(1).toString().contains("skills context"));
+        }
         QFile log(path);QVERIFY(log.open(QIODevice::ReadOnly));
         const auto args=QJsonDocument::fromJson(log.readLine()).array();
         const auto has=[&](const char* value) {return args.contains(QString::fromLatin1(value));};
@@ -489,6 +832,12 @@ private slots:
         while(!log.atEnd())launches.append(QJsonDocument::fromJson(log.readLine()).array());
         QCOMPARE(launches.size(),4);
         QVERIFY(!launches[0].contains("shell_tool"));
+        QVERIFY(launches[0].contains("sandbox_mode=\"workspace-write\""));
+        QVERIFY(launches[0].contains("sandbox_workspace_write.network_access=true"));
+        for(const auto& launch:launches) {
+            QVERIFY(launch.contains("apps")); QVERIFY(launch.contains("plugins"));
+            QVERIFY(launch.contains("mcp_servers.fixture-private={enabled=false,command=\"codex.exe\"}"));
+        }
         for(int index=1;index<launches.size();++index)QVERIFY(launches[index].contains("shell_tool"));
         QVERIFY(launches[1].contains("web_search=\"disabled\""));
         QVERIFY(launches[2].contains("web_search=\"live\""));
@@ -551,6 +900,70 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,5000);
         QCOMPARE(finished[1][3].toString(),QString());
         QCOMPARE(created.size(),1);QCOMPARE(created.first()[0].toJsonObject()["kind"].toString(),"coding");
+    }
+    void codingRejectsUnverifiedIntegrations_data()
+    {
+        QTest::addColumn<QByteArray>("mode");
+        for (const auto* mode : {"active","unknown","tools","resources","templates","partial",
+                                 "malformed","rpc-error","resume-active","notification","elicitation"})
+            QTest::newRow(mode) << QByteArray(mode);
+    }
+    void codingRejectsUnverifiedIntegrations()
+    {
+        QFETCH(QByteArray,mode);
+        CodexFixture fixture("permission-mask");
+        qputenv("OKUFLOW_FAKE_SCENE_PROFILE_MODE",mode);
+        okuflow::CodexAppServerClient client;
+        client.Configure(fixture.Config().codexExecutablePath,{},{},{},false,true,fixture.directory.path());
+        QSignalSpy finished(&client,&okuflow::CodexAppServerClient::TurnFinished);
+        QSignalSpy created(&client,&okuflow::CodexAppServerClient::ConversationCreated);
+        QString thread;
+        if (mode=="resume-active") {
+            client.RequestVisionTurn("First",{},{},true);
+            QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,5000);
+            QVERIFY(finished.takeFirst()[3].toString().isEmpty());
+            QCOMPARE(created.size(),1);
+            thread=created.takeFirst()[0].toJsonObject()["id"].toString();
+        }
+        bool authorized=false;
+        client.RequestVisionTurn("Held",{},thread,true,false,true,[&]{authorized=true;return true;});
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,5000);
+        QVERIFY(finished[0][3].toString().contains("integrations"));
+        QVERIFY(!finished[0][3].toString().contains("fixture-private"));
+        QVERIFY(!client.IsReady());
+        QCOMPARE(created.size(),0); QVERIFY(!authorized);
+    }
+    void codingChecksWorkspaceWithNoIntegrations()
+    {
+        CodexFixture fixture("permission-mask");
+        qputenv("OKUFLOW_FAKE_SCENE_PROFILE_MODE","empty");
+        okuflow::CodexAppServerClient client;
+        client.Configure(fixture.Config().codexExecutablePath,{},{},{},false,true,fixture.directory.path());
+        QSignalSpy finished(&client,&okuflow::CodexAppServerClient::TurnFinished);
+        client.RequestVisionTurn("Empty inventory",{},{},true);
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,5000);
+        QCOMPARE(finished.first()[3].toString(),QString());
+    }
+    void canceledCodingCheckRetiresChild()
+    {
+        CodexFixture fixture("permission-mask");
+        qputenv("OKUFLOW_FAKE_SCENE_PROFILE_MODE","hold-status");
+        okuflow::CodexAppServerClient client;
+        client.Configure(fixture.Config().codexExecutablePath,{},{},{},false,true,fixture.directory.path());
+        QSignalSpy finished(&client,&okuflow::CodexAppServerClient::TurnFinished);
+        QSignalSpy created(&client,&okuflow::CodexAppServerClient::ConversationCreated);
+        client.RequestVisionTurn("Held",{},{},true);
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(fixture.directory.filePath("status-requested")),5000);
+        client.InterruptTurn();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,5000);
+        QVERIFY(finished.first()[4].toBool());
+        QCOMPARE(created.size(),0);
+        QVERIFY(!client.IsReady());
+        qputenv("OKUFLOW_FAKE_SCENE_PROFILE_MODE","empty");
+        client.RequestVisionTurn("Fresh session",{},{},true);
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,5000);
+        QCOMPARE(finished.last()[3].toString(),QString());
+        QCOMPARE(created.size(),1);
     }
     void codingAndAssistantMasksStartDistinctConversationKinds()
     {
@@ -1113,155 +1526,6 @@ private slots:
         QCOMPARE(runtime.ExplainConversationId(), rememberedThread);
     }
 
-    void endpointExplainKeepsBoundedTextHistoryAndReadStaysIndependent()
-    {
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        FakeChatEndpoint endpoint;
-        okuflow::AssistiveRuntime runtime;
-        okuflow::AssistiveRuntimeConfig config;
-        config.aiProvider = QStringLiteral("openai");
-        config.vlmApiUrl = endpoint.Url();
-        config.vlmModel = QStringLiteral("fixture-model");
-        config.notesDirectory = directory.path();
-        runtime.SetConfig(config);
-        // A system proxy must not intercept the loopback fixture.
-        const QNetworkProxy previousProxy = QNetworkProxy::applicationProxy();
-        const auto restoreProxy = qScopeGuard([previousProxy]() {
-            QNetworkProxy::setApplicationProxy(previousProxy);
-        });
-        QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
-        QSignalSpy privacy(&runtime, &okuflow::AssistiveRuntime::PrivacyNotice);
-
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false)); // answer 1
-        QVERIFY(FakeChatEndpoint::History(endpoint.requests.at(0)).isEmpty());
-        QVERIFY(privacy.last().at(0).toString().contains(QStringLiteral("(local endpoint)")));
-        QVERIFY(RunEndpointRequest(runtime, endpoint, true)); // answer 2, Read
-        QVERIFY(FakeChatEndpoint::History(endpoint.requests.at(1)).isEmpty());
-        QVERIFY(privacy.last().at(0).toString().contains(QStringLiteral("Conversation: temporary.")));
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false)); // answer 3
-        QCOMPARE(FakeChatEndpoint::History(endpoint.requests.at(2)), QStringList{QStringLiteral("answer 1")});
-        const QString continuedPrompt =
-            endpoint.requests.at(2).value(QStringLiteral("messages")).toArray().last().toObject()
-                .value(QStringLiteral("content")).toArray().first().toObject()
-                .value(QStringLiteral("text")).toString();
-        QVERIFY(continuedPrompt.contains(QStringLiteral("ongoing Explain conversation")));
-
-        for (int i = 0; i < 4; ++i) {
-            QVERIFY(RunEndpointRequest(runtime, endpoint, false)); // answers 4..7
-        }
-        // Bounded to the four most recent Explain answers; Read never enters.
-        QCOMPARE(FakeChatEndpoint::History(endpoint.requests.last()),
-                 (QStringList{QStringLiteral("answer 3"), QStringLiteral("answer 4"),
-                              QStringLiteral("answer 5"), QStringLiteral("answer 6")}));
-
-        // A different model never receives answers written by another one.
-        config.vlmModel = QStringLiteral("other-model");
-        runtime.SetConfig(config);
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false));
-        QVERIFY(FakeChatEndpoint::History(endpoint.requests.last()).isEmpty());
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false));
-        QCOMPARE(FakeChatEndpoint::History(endpoint.requests.last()).size(), 1);
-        runtime.StartNewExplainConversation();
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false));
-        QVERIFY(FakeChatEndpoint::History(endpoint.requests.last()).isEmpty());
-    }
-
-    void delayedEndpointAnswerCannotRepopulateExplainHistory_data()
-    {
-        QTest::addColumn<QString>("change");
-        for (const char* change : {"endpoint", "model", "credential", "provider", "reset", "cancel"}) {
-            QTest::newRow(change) << QString::fromLatin1(change);
-        }
-    }
-
-    void failedAndOversizedExplainAnswersKeepHistoryBounded()
-    {
-        const QNetworkProxy previousProxy = QNetworkProxy::applicationProxy();
-        const auto restoreProxy = qScopeGuard([previousProxy]() {
-            QNetworkProxy::setApplicationProxy(previousProxy);
-        });
-        QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        FakeChatEndpoint endpoint;
-        okuflow::AssistiveRuntime runtime;
-        okuflow::AssistiveRuntimeConfig config;
-        config.aiProvider = QStringLiteral("openai");
-        config.vlmApiUrl = endpoint.Url();
-        config.vlmModel = QStringLiteral("fixture-model");
-        config.notesDirectory = directory.path();
-        runtime.SetConfig(config);
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false));
-        endpoint.failNextResponse = true;
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false));
-        QCOMPARE(runtime.explainHistory_, QStringList{QStringLiteral("answer 1")});
-        endpoint.answerOverride = QString(10000, QLatin1Char('x'));
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false));
-        QCOMPARE(FakeChatEndpoint::History(endpoint.requests.last()),
-                 QStringList{QStringLiteral("answer 1")});
-        QVERIFY(RunEndpointRequest(runtime, endpoint, false));
-        const QStringList history = FakeChatEndpoint::History(endpoint.requests.last());
-        QCOMPARE(history.size(), 2);
-        QCOMPARE(history.first(), QStringLiteral("answer 1"));
-        QCOMPARE(history.last().size(), qsizetype(1200));
-    }
-
-    void delayedEndpointAnswerCannotRepopulateExplainHistory()
-    {
-        QFETCH(QString, change);
-        const QNetworkProxy previousProxy = QNetworkProxy::applicationProxy();
-        const auto restoreProxy = qScopeGuard([previousProxy]() {
-            QNetworkProxy::setApplicationProxy(previousProxy);
-        });
-        QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
-        FakeChatEndpoint endpoint;
-        FakeChatEndpoint replacement;
-        QVERIFY(!endpoint.Url().contains(QStringLiteral(":0/")));
-        QVERIFY(!replacement.Url().contains(QStringLiteral(":0/")));
-        okuflow::AssistiveRuntime runtime;
-        okuflow::AssistiveRuntimeConfig config;
-        config.aiProvider = QStringLiteral("openai");
-        config.vlmApiUrl = endpoint.Url();
-        config.vlmModel = QStringLiteral("fixture-model");
-        config.notesDirectory = directory.path();
-        runtime.SetConfig(config);
-        endpoint.holdNextResponse = true;
-        QImage frame(128, 96, QImage::Format_ARGB32);
-        frame.fill(Qt::white);
-        runtime.SubmitFrameForced(frame.constBits(), frame.width(), frame.height(), false);
-        QTRY_COMPARE_WITH_TIMEOUT(endpoint.requests.size(), 1, 5000);
-        QVERIFY(runtime.IsBusy());
-        FakeChatEndpoint* nextEndpoint = &endpoint;
-        if (change == QStringLiteral("reset")) {
-            runtime.StartNewExplainConversation();
-        } else if (change == QStringLiteral("cancel")) {
-            runtime.StopAssistant();
-        } else {
-            if (change == QStringLiteral("endpoint")) {
-                config.vlmApiUrl = replacement.Url();
-                nextEndpoint = &replacement;
-            } else if (change == QStringLiteral("model")) {
-                config.vlmModel = QStringLiteral("replacement-model");
-            } else if (change == QStringLiteral("credential")) {
-                config.vlmApiKey = QStringLiteral("fixture-key");
-            } else {
-                // Switch away and back without launching any external provider.
-                config.aiProvider = QStringLiteral("local");
-                runtime.SetConfig(config);
-                config.aiProvider = QStringLiteral("openai");
-            }
-            runtime.SetConfig(config);
-        }
-        endpoint.ReleaseResponse();
-        QTRY_VERIFY_WITH_TIMEOUT(!runtime.IsBusy(), 5000);
-        QVERIFY(RunEndpointRequest(runtime, *nextEndpoint, false));
-        QVERIFY(FakeChatEndpoint::History(nextEndpoint->requests.last()).isEmpty());
-        QVERIFY(RunEndpointRequest(runtime, *nextEndpoint, false));
-        QCOMPARE(FakeChatEndpoint::History(nextEndpoint->requests.last()).size(), 1);
-    }
 };
 QTEST_GUILESS_MAIN(AssistivePreparationTests)
 #include "assistive_preparation_tests.moc"

@@ -656,10 +656,6 @@
             <translation>Розділи налаштувань AI</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI-сумісний сервер</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>Постачальник AI:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Ваші інструкції:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI-сумісний сервер комп’ютерного зору</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>URL-адреса сервера:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>Ключ API:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Модель комп’ютерного зору:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM готовий.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>Помилка запиту VLM: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>Відповідь VLM не містила читабельного тексту.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>Відповідь VLM перевищила безпечний ліміт розміру OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM повернув порожній опис.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Записано відео</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Вбудована підказка Codex</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>URL-адреса сервера VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>Ключ API</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Синтез мовлення недоступний у цій збірці</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Додатково для локальних серверів</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>Функції «Читати», «Пояснити» й «Помічник» використовують вашу підписку ChatGPT через Codex CLI. Увійдіть, натиснувши «Підключити ChatGPT» на вкладці «Помічник» у розширеному режимі.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Функції «Читати» й «Пояснити» надсилають зображення з камери на URL-адресу сервера нижче. Зображення залишаються на цьому комп'ютері, лише якщо сервер запущено локально, наприклад LM Studio або Ollama на localhost. Для збереження бесід із помічником потрібна підписка ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow завжди надсилає цю інструкцію Codex, а потім — ваші інструкції та правила доступу.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Ці дозволи стосуються лише збережених бесід із помічником, зокрема запитань, надісланих через плаваючу панель помічника. Функції «Читати» й «Пояснити» завжди мають обмежений доступ.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Виберіть ChatGPT через Codex або сервер, сумісний з OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>Розмови з керуванням не можуть користуватися інтернетом, командами для роботи з кодом чи змінювати файли. Функції «Прочитайте» й «Поясніть» не змінюються.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>Після ввімкнення Асистент зможе налаштовувати зображення. Для зображень із камери та фотографій і записів потрібні окремі дозволи. Зупиніть керування й скасуйте зміни сполученням Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Коли керування ввімкнено, під час надсилання повідомлення асистент може бачити й налаштовувати вигляд навіть без вкладення. Для фото й запису потрібен окремий дозвіл. Натисніть Ctrl+Shift+U, щоб зупинити дію та скасувати зміни.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>USB-з’єднання телефона використовує інша програма. Закрийте її або перезапустіть комп’ютер.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Локальний агент (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Виконуваний файл ACP</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Аргументи (по одному в рядку)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>Запропонувати інструменти OkuFlow агенту ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>Дозволити агенту ACP цю дію один раз?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Використовуйте надійного агента. Він працює з вашими правами й може надсилати текст і зображення через інтернет. Увійдіть в обліковий запис окремо. Аргументи зберігаються відкритим текстом. Щоб надати доступ до інструментів, увімкніть зовнішнє керування через MCP.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Не вдалося відтворити голосове повідомлення.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Голосове повідомлення</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Записати голосове повідомлення</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Прослухати голосове повідомлення</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Аудіовведення недоступне.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>Коли ви надсилаєте повідомлення, ваш запис отримує вибраний постачальник ШІ.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Мікрофон недоступний.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Розшифрувати звук із відео</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Розшифрувати голосове повідомлення</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Надіслати аудіо до %1 для розшифрування? Жодного кадру відео не буде надіслано.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Не вдалося прочитати звукову доріжку.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Триває розшифрування…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Додати до конспекту лекції</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Зупиніть запис перед розшифруванням.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Надіслати аудіо</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Розшифровка готова</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Додано до конспекту лекції</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Збережено в %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Відкинути незбережену розшифровку?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Спробувати ще раз</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Збережена розшифровка</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Вставити в повідомлення</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Відтворити</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Надіслати це голосове повідомлення до %1 для розшифрування?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Клієнт агента</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Глибина аналізу</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Завантажити моделі</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Завантаження моделей...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Пошук моделей</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Немає відповідних моделей</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>Модель вибирає агент.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Ця модель або глибина аналізу недоступна. Виберіть інший варіант.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Виберіть локальний виконуваний файл ACP у налаштуваннях ШІ.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Дозволити асистенту бачити й налаштовувати поточний вигляд під час надсилання повідомлення? Для фото й запису все одно потрібен дозвіл.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Максимальна</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Надвисока</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Безперервна</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>За потреби OkuFlow завантажить адаптер (%1), перевірить його й отримає список моделей через Claude Code. Повідомлення й зображення з камери не надсилатимуться.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Не вдалося налаштувати Claude. Перевірте версію Claude Code та підключення до інтернету. Переконайтеся, що ви ввійшли в обліковий запис.</translation>
     </message>
 </context>
 </TS>

@@ -88,7 +88,7 @@ QString FieldName(Field field) {
         "claheLimit","twoColor","hysteresis","hysteresisStrength","selectiveSharpen","focusDetection","focusThreshold","glare",
         "glareStrength","preset","presetList","recording",
         "assistant_preferences.sceneExplain","assistant_preferences.overlayEnabled","assistant_preferences.provider",
-        "assistant_preferences.codexModel","assistant_preferences.codexReasoning","assistant_preferences.httpModel",
+        "assistant_preferences.codexModel","assistant_preferences.codexReasoning",
         "assistant_preferences.instructions","assistant_preferences.explainPrompt","assistant_preferences.ttsVoice",
         "assistant_preferences.ttsRate","notes_output.lectureNotes",
         "image.debug","image.superRes.enabled","image.superRes.strength","image.superRes.prefer2x",
@@ -374,6 +374,12 @@ std::optional<QJsonObject> AppControlService::Normalize(const ToolDescriptor& to
     if (tool.id == ToolId::Wait && result["condition"] == "operation_state" && !result.contains("operationId")) return {};
     if (tool.id == ToolId::ReadingColors) {
         if ((result["intent"] == "scheme") != result.contains("schemeId")) return {};
+        const bool custom = result["intent"] == "custom";
+        if (result.contains("textColor") != custom || result.contains("backgroundColor") != custom) return {};
+        if (custom) {
+            for (const auto key : {"textColor", "backgroundColor"}) result[key] = args[key].toString().toLower();
+            if (result["textColor"] == result["backgroundColor"]) return {};
+        }
     }
     return result;
 }
@@ -684,7 +690,7 @@ ControlResult AppControlService::Run(Context& context, ToolId tool, const QJsonO
     if (plan.approvalDomain == ApprovalDomain::Configuration) {
         const bool providerChanged = std::any_of(plan.writes.begin(),plan.writes.end(),[&](const FieldWrite& write) {
             const bool sensitive = write.field == Field::AssistantProvider || write.field == Field::AssistantCodexModel
-                || write.field == Field::AssistantHttpModel || write.field == Field::AssistantReasoning
+                || write.field == Field::AssistantReasoning
                 || write.field == Field::AssistantInstructions || write.field == Field::AssistantExplainPrompt;
             return sensitive && fields.at(write.field) != write.value;
         });

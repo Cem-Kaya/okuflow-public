@@ -15,6 +15,8 @@ class AppIpcEndpoint final : public QObject {
     QString PendingClientName() const;
     QString PendingPeerId() const;
     bool ApprovePending(const QString &expectedPeerId, const agent::ControlGrants &grants);
+    void SetAcpToolScope(const QString &session, bool active);
+    bool AcpPeer() const;
     void Revoke();
     void SetPendingChanged(std::function<void()> callback);
 #if defined(OKUFLOW_MCP_TEST_HOOKS)

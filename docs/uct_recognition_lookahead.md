@@ -31,7 +31,7 @@ invocation is retained as an invocation failure. Full matrix, native UIA,
 production local BF16 and camera/display acceptance were not run.
 
 Raw evidence, commands, original failures, GPU state and executable/source hashes:
-`Z:/Projects/OkuFlow/local-work-data/uct-throughput-opus-20261023`.
+`<private-work-root>/uct-throughput-opus-20261023`.
 Original source SHA-256:
 `5B83A7BEA82862C82F6DA7E1FE4EDBA322CC758FDA9B79B10A2F265B1488EB91`.
 Original measured candidate executable:

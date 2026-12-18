@@ -9,7 +9,6 @@ constexpr std::pair<std::string_view,Field> kFields[]{
     {"assistant_preferences.provider",Field::AssistantProvider},
     {"assistant_preferences.codexModel",Field::AssistantCodexModel},
     {"assistant_preferences.codexReasoning",Field::AssistantReasoning},
-    {"assistant_preferences.httpModel",Field::AssistantHttpModel},
     {"assistant_preferences.instructions",Field::AssistantInstructions},
     {"assistant_preferences.explainPrompt",Field::AssistantExplainPrompt},
     {"assistant_preferences.ttsVoice",Field::AssistantVoice},
@@ -17,11 +16,12 @@ constexpr std::pair<std::string_view,Field> kFields[]{
     {"notes_output.lectureNotes",Field::LectureNotes}};
 bool Configuration(Field f) {
     return f==Field::AssistantProvider || f==Field::AssistantCodexModel || f==Field::AssistantReasoning
-        || f==Field::AssistantHttpModel || f==Field::AssistantInstructions || f==Field::AssistantExplainPrompt;
+        || f==Field::AssistantInstructions || f==Field::AssistantExplainPrompt;
 }
 bool Secret(const QString& value,const settings::AssistiveSettings& cfg,const QString& environmentSecret) {
-    const auto configured=cfg.vlmApiKey.trimmed(), environment=environmentSecret.trimmed();
-    return (!configured.isEmpty() && value.contains(configured)) || (!environment.isEmpty() && value.contains(environment));
+    Q_UNUSED(cfg);
+    const auto environment=environmentSecret.trimmed();
+    return (!environment.isEmpty() && value.contains(environment));
 }
 bool SafeText(const QString& value,int limit,bool multiline,const settings::AssistiveSettings& cfg,const QString& environmentSecret) {
     const auto codepoints=value.toUcs4();
@@ -62,7 +62,7 @@ ControlPlan PrepareAssistantPreferencePatch(const settings::AssistiveSettings& c
         switch(*field) {
         case Field::AssistantSceneExplain:if(!value.isBool())return reject("invalid_argument");plan.requiresFrames=value.toBool();break;
         case Field::AssistantOverlay:case Field::LectureNotes:if(!value.isBool())return reject("invalid_argument");break;
-        case Field::AssistantProvider:if(value!="codex" && value!="openai-compatible")return reject("invalid_argument");break;
+        case Field::AssistantProvider:if(value!="codex" && value!="acp")return reject("invalid_argument");break;
         case Field::AssistantCodexModel:
             if(!value.isString() || !SafeText(value.toString(),256,false,cfg,environmentSecret))return reject("invalid_argument");
             if(value!=cfg.codexModel && !KnownModel(models,value.toString()))return reject("unavailable");
@@ -70,8 +70,6 @@ ControlPlan PrepareAssistantPreferencePatch(const settings::AssistiveSettings& c
         case Field::AssistantReasoning:
             if(!value.isString() || !SafeText(value.toString(),256,false,cfg,environmentSecret))return reject("invalid_argument");
             if(!efforts.contains(value.toString()) && !(model==cfg.codexModel && value==cfg.codexReasoningEffort))return reject("unavailable");break;
-        case Field::AssistantHttpModel:
-            if(!value.isString() || value.toString().trimmed().isEmpty() || !SafeText(value.toString(),256,false,cfg,environmentSecret))return reject("invalid_argument");break;
         case Field::AssistantInstructions:case Field::AssistantExplainPrompt:
             if(!value.isString() || !SafeText(value.toString(),4096,true,cfg,environmentSecret))return reject("invalid_argument");break;
         case Field::AssistantTtsRate:
@@ -90,10 +88,9 @@ ControlPlan PrepareAssistantPreferencePatch(const settings::AssistiveSettings& c
         if(Configuration(*field)) {
             QJsonValue current;
             switch(*field) {
-            case Field::AssistantProvider:current=cfg.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"openai-compatible";break;
+            case Field::AssistantProvider:current=cfg.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"acp";break;
             case Field::AssistantCodexModel:current=cfg.codexModel;break;
             case Field::AssistantReasoning:current=cfg.codexReasoningEffort;break;
-            case Field::AssistantHttpModel:current=cfg.vlmModel;break;
             case Field::AssistantInstructions:current=cfg.assistantInstructions;break;
             case Field::AssistantExplainPrompt:current=cfg.vlmPrompt;break;
             default:break;
@@ -103,7 +100,7 @@ ControlPlan PrepareAssistantPreferencePatch(const settings::AssistiveSettings& c
     }
     if(model!=cfg.codexModel && !args.contains("assistant_preferences.codexReasoning") && !efforts.contains(cfg.codexReasoningEffort))
         plan.writes.push_back({Field::AssistantReasoning,efforts.contains("low")?QStringLiteral("low"):efforts.first()});
-    if(plan.requiresApproval && args.value("assistant_preferences.sceneExplain").toBool())return reject("denied_by_policy");
+    if((cfg.aiProvider != "codex" || plan.requiresApproval) && args.value("assistant_preferences.sceneExplain").toBool())return reject("denied_by_policy");
     if(nativeScene && plan.requiresApproval)return reject("denied_by_policy");
     return plan;
 }

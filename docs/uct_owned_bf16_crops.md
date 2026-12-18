@@ -92,7 +92,7 @@ A new render requires separate root authorization. Example shape only:
 
 ```powershell
 & <installed-python.exe> -B scripts/uct/generate_owned_bf16_crops.py `
-  --output Z:/Projects/OkuFlow/local-work-data/<owned-new-directory>/render-01 `
+  --output <private-work-root>/<owned-new-directory>/render-01 `
   --font-dir <absolute-installed-DejaVu-directory> `
   --pillow-license <absolute-installed-Pillow-license>
 ```
@@ -108,7 +108,7 @@ download/network/GUI/browser/device activity was run. No active catalog,
 factory, cache, staging or owner-state writes were made.
 
 Initial output and process records remain under the owned work-data directory
-`Z:/Projects/OkuFlow/local-work-data/uct-public-bf16-owned-corpus-20261023-t3-1e42a08c/`.
+`<private-work-root>/uct-public-bf16-owned-corpus-20261023-t3-1e42a08c/`.
 `render-01/` contains the actual first-render files; sibling `invocation.json`,
 `completion.json`, `render.stdout.txt` and `render.stderr.txt` retain execution
 evidence. `discovery-errors.txt` preserves an earlier read-only `rg` argument

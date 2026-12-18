@@ -93,7 +93,7 @@ class UIStateManager;
 class AssistiveFeatureManager;
 class PipelineOrchestrator;
 class CodexAgentClient;
-class HttpAgentClient;
+class AssistantVoice;
 class VisibleChatSessionStore;
 namespace mcp { class AppIpcEndpoint; }
 class SetupAssistantDialog;
@@ -176,7 +176,6 @@ private:
     std::unique_ptr<agent::AppControlTarget> controlTarget_;
     std::unique_ptr<agent::AppControlService> controlService_;
     std::unique_ptr<CodexAgentClient> agentCodex_;
-    std::unique_ptr<HttpAgentClient> agentHttp_;
     std::unique_ptr<mcp::AppIpcEndpoint> agentIpc_;
     QString agentOwner_, agentContext_;
     QString agentReceiptContext_;
@@ -355,12 +354,25 @@ private:
     void ResetCurrentConfigToDefaults();
     void PromoteCurrentConfigToPreset();
     void OpenAiSettingsDialog();
+    void EditAssistantSettings(bool addAgent, bool control, const settings::AcpProfile& preset={});
+    enum class AssistantChange { Settings, Harness, Model };
+    void ApplyAssistantSettings(settings::AssistiveSettings settings, AssistantChange change=AssistantChange::Settings);
+    void BindChatPickers();
+    void RefreshChatPickers();
+    void SelectChatHarness(int index);
+    void ConnectClaudeCode(const QString& executable);
+    void SelectChatModel(const QString& id, bool effort);
+    void ToggleChatControl();
+    bool ChatPickersAvailable(bool allowVoice=false) const;
     void OpenSetupAssistant();
     void OpenUserDataFolder();
     void ChangeUserDataFolder();
     bool SetUserDataRoot(const QString& path, QString* error = nullptr);
     void OpenNotesFile();
     void SubmitOnDemandAnalysis(bool readText);
+    std::unique_ptr<AssistantVoice> assistantVoice_;
+    void InitializeAssistantVoice();
+    void RefreshAssistantVoice();
     void SubmitAssistantPrompt();
     void SubmitAssistantPromptText(const QString& prompt,
                                    bool clearAdvancedEditor,
@@ -550,6 +562,10 @@ private:
     bool codexSignedIn_{false};
     QJsonArray codexModelCatalog_;
     QString selectedCodexModel_;
+    QJsonArray acpModelCatalog_, acpEffortCatalog_;
+    QString acpCurrentModel_, acpCurrentEffort_;
+    std::vector<settings::AcpProfile> detectedAcpPrograms_;
+    bool acpModelsLoading_{};
 
     std::unique_ptr<D3D12Presenter> presenter_;
     bool presenterFaultReported_{};

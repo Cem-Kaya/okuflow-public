@@ -1,6 +1,9 @@
 #ifdef _WIN32
 
 #include "okuflow/ui/ai_settings_dialog.hpp"
+#include "assistant_effort.hpp"
+#include "assistant_icons.hpp"
+#include "okuflow/app/acp_profiles.hpp"
 #include "okuflow/common/codex_app_server_client.hpp"
 #include "okuflow/ui/live_status_text.hpp"
 #include "okuflow/ui/ui_translation.hpp"
@@ -20,6 +23,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QTimer>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -61,32 +66,6 @@ QString VoiceLabel(const QVoice& voice)
 }
 #endif
 
-QString ReasoningLabel(const QString& effort)
-{
-    const QString normalized = effort.trimmed().toLower();
-    if (normalized == QStringLiteral("xhigh")) {
-        return QStringLiteral("Extra high");
-    }
-    if (normalized == QStringLiteral("none")) {
-        return QStringLiteral("None");
-    }
-    if (normalized == QStringLiteral("minimal")) {
-        return QStringLiteral("Minimal");
-    }
-    if (normalized.isEmpty()) {
-        return QStringLiteral("Default");
-    }
-    if (normalized == QStringLiteral("low")) {
-        return QStringLiteral("Low");
-    }
-    if (normalized == QStringLiteral("medium")) {
-        return QStringLiteral("Medium");
-    }
-    if (normalized == QStringLiteral("high")) {
-        return QStringLiteral("High");
-    }
-    return normalized;
-}
 
 } // namespace
 
@@ -181,10 +160,10 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
     auto* providerForm = addForm(providerGroup);
     providerCombo_ = new WheelSafeComboBox();
     providerCombo_->addItem("ChatGPT subscription (Codex)", QStringLiteral("codex"));
-    providerCombo_->addItem("OpenAI-compatible server", QStringLiteral("openai-compatible"));
+    providerCombo_->addItem("Local agent (ACP)", QStringLiteral("acp"));
     providerCombo_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     const int providerIndex = providerCombo_->findData(initial.aiProvider);
-    providerCombo_->setCurrentIndex(providerIndex >= 0 ? providerIndex : 0);
+    providerCombo_->setCurrentIndex(providerIndex >= 0 ? providerIndex : 1);
     providerForm->addRow("AI provider:", providerCombo_);
     providerHintLabel_ = new QLabel();
     providerHintLabel_->setObjectName(QStringLiteral("aiProviderHint"));
@@ -219,6 +198,8 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
         codexReasoningCombo_->addItem(TranslateUi(ReasoningLabel(effort)),
                                       effort);
     }
+    if (!preferredReasoningEffort_.isEmpty() && codexReasoningCombo_->findData(preferredReasoningEffort_)<0)
+        codexReasoningCombo_->addItem(TranslateUi(ReasoningLabel(preferredReasoningEffort_)),preferredReasoningEffort_);
     const int reasoningIndex =
         codexReasoningCombo_->findData(preferredReasoningEffort_);
     codexReasoningCombo_->setCurrentIndex(reasoningIndex >= 0 ? reasoningIndex : 0);
@@ -273,24 +254,84 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
             });
     contentLayout->addWidget(codexGroup_);
 
-    // 2b. OpenAI-compatible connection, shown only for that provider.
-    serverGroup_ = new QGroupBox(QStringLiteral("OpenAI-compatible vision server"));
-    auto* serverForm = addForm(serverGroup_);
-
-    apiUrlEdit_ = new QLineEdit(initial.vlmApiUrl);
-    apiUrlEdit_->setPlaceholderText(
-        "https://api.openai.com/v1/chat/completions or http://localhost:11434/v1/chat/completions");
-    serverForm->addRow("Server URL:", apiUrlEdit_);
-
-    apiKeyEdit_ = new QLineEdit(initial.vlmApiKey);
-    apiKeyEdit_->setEchoMode(QLineEdit::Password);
-    apiKeyEdit_->setPlaceholderText("Optional for local servers");
-    serverForm->addRow("API key:", apiKeyEdit_);
-
-    modelEdit_ = new QLineEdit(initial.vlmModel);
-    modelEdit_->setPlaceholderText("gpt-4o-mini or llava");
-    serverForm->addRow("Vision model:", modelEdit_);
-    contentLayout->addWidget(serverGroup_);
+    acpGroup_ = new QGroupBox(QStringLiteral("Agent Client Protocol"));
+    auto* acpForm = addForm(acpGroup_);
+    auto* profileRow=new QHBoxLayout;
+    acpProfiles_=new WheelSafeComboBox;
+    acpProfiles_->setObjectName("acpProfiles");
+    acpProfiles_->setAccessibleName(TranslateUi(QStringLiteral("Profile")));
+    acpProfiles_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+    SetComboItemsAreData(acpProfiles_);
+    newAcp_=new QPushButton(QStringLiteral("New"));
+    newAcp_->setObjectName("acpNew");
+    removeAcp_=new QPushButton(QStringLiteral("Remove"));
+    removeAcp_->setObjectName("acpRemove");
+    profileRow->addWidget(acpProfiles_,1);
+    profileRow->addWidget(newAcp_);
+    profileRow->addWidget(removeAcp_);
+    acpForm->addRow(profileRow);
+    acpName_=new QLineEdit;
+    acpName_->setObjectName("acpName");
+    acpName_->setAccessibleName(TranslateUi(QStringLiteral("Profile")));
+    acpName_->setMaxLength(80);
+    acpForm->addRow("Profile",acpName_);
+    acpExecutableEdit_ = new QLineEdit(initial.acpExecutable);
+    acpExecutableEdit_->setPlaceholderText("agent.exe");
+    auto* acpBrowse = new QPushButton(QStringLiteral("Browse..."));
+    connect(acpBrowse, &QPushButton::clicked, this, [this] {
+        const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("ACP executable"),
+            acpExecutableEdit_->text(), QStringLiteral("Executables (*.exe)"));
+        if (!path.isEmpty()) acpExecutableEdit_->setText(QDir::toNativeSeparators(path));
+    });
+    acpForm->addRow("ACP executable", pathRow(acpExecutableEdit_, acpBrowse));
+    acpArgumentsEdit_ = new QPlainTextEdit(initial.acpArguments.join('\n'));
+    acpArgumentsEdit_->setTabChangesFocus(true);
+    acpArgumentsEdit_->setMaximumHeight(112);
+    acpForm->addRow("Arguments (one per line)", acpArgumentsEdit_);
+    acpTools_ = new QCheckBox(QStringLiteral("Offer OkuFlow tools to ACP"));
+    acpTools_->setChecked(initial.acpTools);
+    acpTools_->setObjectName("acpOfferTools");
+    profiles_.push_back(initial.CurrentAcp());
+    for (const auto& other : initial.acpAlternatives) profiles_.push_back(other);
+    EditAcpProfile(0);
+    connect(acpProfiles_,&QComboBox::activated,this,[this](int index) {
+        profiles_[editingProfile_]=EditedAcpProfile();
+        EditAcpProfile(index);
+    });
+    const auto retitle=[this] {
+        auto title=acpName_->text().simplified();
+        if (title.isEmpty()) title=QFileInfo(acpExecutableEdit_->text().trimmed()).completeBaseName();
+        if (title.isEmpty()) title=TranslateUi(QStringLiteral("New"));
+        acpProfiles_->setItemText(editingProfile_,title);
+        const auto path=acpExecutableEdit_->text().trimmed();
+        const auto previous=acpProfiles_->itemData(editingProfile_,Qt::ToolTipRole).toString();
+        acpProfiles_->setItemData(editingProfile_,path,Qt::ToolTipRole);
+        if (assistant_icons::Harness(previous)!=assistant_icons::Harness(path)) RefreshProviderIcons();
+    };
+    connect(acpName_,&QLineEdit::textChanged,this,retitle);
+    connect(acpExecutableEdit_,&QLineEdit::textChanged,this,retitle);
+    // Presets only fill the visible editor. Choosing one cannot install or
+    // launch software, initiate a model request, or carry over an MCP opt-in.
+    auto* templates=new QMenu(newAcp_);
+    newAcp_->setMenu(templates);
+    templates->addAction(TranslateUi(QStringLiteral("Local agent (ACP)")),this,[this]{ AddAcpAgent(); });
+    for (const auto& preset:settings::AcpTemplates())
+        templates->addAction(preset.name,this,[this,preset]{ AddAcpAgent(preset); })->setData(preset.executable);
+    RefreshProviderIcons();
+    connect(removeAcp_,&QPushButton::clicked,this,[this] {
+        profiles_.erase(profiles_.begin()+editingProfile_);
+        if (profiles_.empty()) profiles_.emplace_back();
+        EditAcpProfile(0);
+    });
+    const auto commandChanged=[this] {
+        acpTools_->setChecked(false);
+        auto& edited=profiles_[editingProfile_];
+        edited.model.clear();
+        edited.effort.clear();
+    };
+    connect(acpExecutableEdit_,&QLineEdit::textChanged,this,commandChanged);
+    connect(acpArgumentsEdit_,&QPlainTextEdit::textChanged,this,commandChanged);
+    contentLayout->addWidget(acpGroup_);
 
     // 3. Answer preferences. Both providers use them, so they never hide.
     auto* instructionsGroup = new QGroupBox(QStringLiteral("Assistant instructions"));
@@ -358,18 +399,20 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
     externalMcpCheckbox_->setChecked(initial.externalMcpEnabled);
     controlForm->addRow(agentControlCheckbox_);
     controlForm->addRow(externalMcpCheckbox_);
-    auto* controlNotice = new QLabel(QStringLiteral("When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U."));
-    controlNotice->setTextFormat(Qt::PlainText);
-    controlNotice->setWordWrap(true);
-    controlForm->addRow(controlNotice);
-    auto* restrictedNotice = new QLabel(QStringLiteral("Control conversations cannot use internet access, coding commands or file changes. Read and Explain stay unchanged."));
-    restrictedNotice->setTextFormat(Qt::PlainText);
-    restrictedNotice->setWordWrap(true);
-    controlForm->addRow(restrictedNotice);
+    controlForm->addRow(acpTools_);
+    controlNotice_ = new QLabel;
+    controlNotice_->setTextFormat(Qt::PlainText);
+    controlNotice_->setWordWrap(true);
+    controlForm->addRow(controlNotice_);
+    restrictedNotice_ = new QLabel(QStringLiteral("Control conversations cannot use internet access, coding commands or file changes. Read and Explain stay unchanged."));
+    restrictedNotice_->setTextFormat(Qt::PlainText);
+    restrictedNotice_->setWordWrap(true);
+    controlForm->addRow(restrictedNotice_);
     contentLayout->addWidget(controlGroup);
 
     connect(providerCombo_, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this]() { UpdateProviderFields(); });
+    connect(externalMcpCheckbox_, &QCheckBox::toggled,this,[this]{UpdateProviderFields();});
     connect(agentControlCheckbox_, &QCheckBox::toggled,this,[this]{UpdateProviderFields();});
     connect(codexCodingCheckbox_, &QCheckBox::toggled,
             this, [this]() { UpdateProviderFields(); });
@@ -481,9 +524,7 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, [this]() {
-        // Only an active Codex coding permission needs a workspace. Hidden
-        // Codex preferences stay saved as entered and never block saving an
-        // OpenAI-compatible configuration; Codex rechecks the folder at use.
+        // Hidden Codex preferences do not block an ACP configuration.
         if (providerCombo_->currentData().toString() == QStringLiteral("codex") &&
             codexCodingCheckbox_->isChecked()) {
             // A relative path would resolve against the app's working folder.
@@ -504,12 +545,12 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
 
     // Keyboard order follows the visual order. Qt's focus navigation skips
     // the hidden provider group and the collapsed built-in prompt.
-    const std::array<QWidget*, 22> tabOrder{
+    const std::array<QWidget*, 29> tabOrder{
         providerCombo_, codexModelCombo_, codexReasoningCombo_, codexPathEdit_,
         codexBrowseButton, builtInInstructionsToggle_, builtInInstructionsEdit_,
-        apiUrlEdit_, apiKeyEdit_, modelEdit_, assistantInstructionsEdit_, promptEdit_,
+        acpProfiles_, newAcp_, removeAcp_, acpName_, acpExecutableEdit_, acpBrowse, acpArgumentsEdit_, assistantInstructionsEdit_, promptEdit_,
         codexInternetCheckbox_, codexCodingCheckbox_, codexWorkspaceEdit_,
-        codexWorkspaceBrowseButton_, ttsVoiceCombo_, ttsRateSlider_, ttsPreviewButton_,
+        codexWorkspaceBrowseButton_, agentControlCheckbox_, externalMcpCheckbox_, acpTools_, ttsVoiceCombo_, ttsRateSlider_, ttsPreviewButton_,
         lectureNotesCheckbox_, buttons->button(QDialogButtonBox::Ok),
         buttons->button(QDialogButtonBox::Cancel)};
     for (size_t index = 1; index < tabOrder.size(); ++index) {
@@ -523,7 +564,7 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
         widget->setAccessibleDescription(description);
     };
     setA11y(providerCombo_, "AI Provider",
-            "Choose ChatGPT through Codex or an OpenAI-compatible server");
+            "Choose Codex or a local ACP agent");
     setA11y(codexPathEdit_, "Codex CLI Path",
             "Optional location of codex.exe; leave blank for automatic detection");
     setA11y(codexBrowseButton, "Browse for Codex CLI",
@@ -546,12 +587,9 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
             "Show or hide the read-only instruction OkuFlow always sends to Codex");
     setA11y(builtInInstructionsEdit_, "Built-in Codex Prompt",
             "Read-only OkuFlow instruction always sent to Codex before your instructions");
-    setA11y(apiUrlEdit_, "VLM Server URL",
-            "Address of the OpenAI-compatible chat completions endpoint");
-    setA11y(apiKeyEdit_, "API Key",
-            "Secret key for the vision server, optional for local servers");
-    setA11y(modelEdit_, "Model",
-            "Name of the vision model, for example gpt-4o-mini or llava");
+    setA11y(acpExecutableEdit_, "ACP executable", "Path or name of a trusted ACP executable");
+    setA11y(acpArgumentsEdit_, "ACP arguments", "One literal argument per line. Do not enter secrets.");
+    setA11y(acpTools_, "Offer OkuFlow tools to ACP", "Requires External MCP control and approval in OkuFlow.");
     setA11y(promptEdit_, "Explain Prompt",
             "Optional instructions sent with the camera view when you press Explain");
     setA11y(ttsVoiceCombo_, "Read Aloud Voice",
@@ -564,9 +602,26 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
             "Append text readings and scene descriptions to lecture notes");
 }
 
+void AiSettingsDialog::RefreshProviderIcons()
+{
+    using namespace assistant_icons;
+    Icons icons(palette());
+    providerCombo_->setItemIcon(providerCombo_->findData("codex"),icons(Mark::OpenAI));
+    providerCombo_->setItemIcon(providerCombo_->findData("acp"),icons(Mark::Local));
+    for (int i=0;i<codexModelCombo_->count();++i)
+        codexModelCombo_->setItemIcon(i,icons(Model(codexModelCombo_->itemData(i).toString(),
+            codexModelCombo_->itemText(i),Mark::OpenAI)));
+    for (int i=0;i<acpProfiles_->count();++i)
+        acpProfiles_->setItemIcon(i,icons(Harness(acpProfiles_->itemData(i,Qt::ToolTipRole).toString())));
+    for (auto* action : newAcp_->menu()->actions())
+        action->setIcon(icons(Harness(action->data().toString())));
+}
+
 void AiSettingsDialog::changeEvent(QEvent* event)
 {
     QDialog::changeEvent(event);
+    if (event && event->type()==QEvent::PaletteChange && newAcp_ && newAcp_->menu())
+        RefreshProviderIcons();
     if (!event || event->type() != QEvent::LanguageChange) {
         return;
     }
@@ -632,9 +687,7 @@ void AiSettingsDialog::UpdateFormWrapping()
 
 settings::AssistiveSettings AiSettingsDialog::result() const
 {
-    // Start from the initial values so the Credential Manager id survives;
-    // SettingsController needs it to stage a replacement generation safely or
-    // delete the currently referenced API key.
+    // Preserve the other provider's settings when its fields are hidden.
     settings::AssistiveSettings out = initial_;
     out.aiProvider = providerCombo_->currentData().toString();
     out.codexExecutablePath = codexPathEdit_->text().trimmed();
@@ -651,9 +704,17 @@ settings::AssistiveSettings AiSettingsDialog::result() const
         out.codexWorkspaceDirectory.clear();
     }
     out.assistantInstructions = assistantInstructionsEdit_->toPlainText().trimmed();
-    out.vlmApiUrl = apiUrlEdit_->text().trimmed();
-    out.vlmApiKey = apiKeyEdit_->text();
-    out.vlmModel = modelEdit_->text().trimmed();
+    out.SetAcp(EditedAcpProfile());
+    out.acpAlternatives.clear();
+    for (int i=0;i<int(profiles_.size());++i) {
+        if (i==editingProfile_ || profiles_[i].executable.isEmpty()) continue;
+        auto profile=profiles_[i];
+        profile.tools=profile.tools && out.externalMcpEnabled;
+        // Canceling an incomplete new profile by returning to Codex should
+        // leave the first saved agent available for one-click selection.
+        if (out.aiProvider=="codex" && out.acpExecutable.isEmpty()) out.SetAcp(profile);
+        else out.acpAlternatives.push_back(profile);
+    }
     out.vlmPrompt = promptEdit_->toPlainText();
     out.ttsEngine = ttsEngine_;
     out.ttsRate = static_cast<double>(ttsRateSlider_->value()) / 100.0;
@@ -667,6 +728,62 @@ settings::AssistiveSettings AiSettingsDialog::result() const
 #endif
     out.lectureNotesEnabled = lectureNotesCheckbox_->isChecked();
     return out;
+}
+
+settings::AcpProfile AiSettingsDialog::EditedAcpProfile() const
+{
+    auto profile=profiles_[editingProfile_];
+    profile.name=acpName_->text().simplified();
+    profile.executable=acpExecutableEdit_->text().trimmed();
+    profile.arguments=acpArgumentsEdit_->toPlainText().split('\n',Qt::SkipEmptyParts);
+    profile.tools=acpTools_->isChecked() && !profile.executable.isEmpty();
+    return profile;
+}
+
+void AiSettingsDialog::EditAcpProfile(int index)
+{
+    editingProfile_=index;
+    const auto& profile=profiles_[index];
+    const QSignalBlocker pathBlock(acpExecutableEdit_),argsBlock(acpArgumentsEdit_),nameBlock(acpName_);
+    acpName_->setText(profile.name);
+    acpExecutableEdit_->setText(profile.executable);
+    acpArgumentsEdit_->setPlainText(profile.arguments.join('\n'));
+    acpTools_->setChecked(profile.tools);
+    acpProfiles_->clear();
+    for (const auto& item : profiles_) {
+        auto title=item.name.isEmpty()?QFileInfo(item.executable).completeBaseName():item.name;
+        if (title.isEmpty()) title=TranslateUi(QStringLiteral("New"));
+        acpProfiles_->addItem(title);
+        acpProfiles_->setItemData(acpProfiles_->count()-1,item.executable,Qt::ToolTipRole);
+    }
+    acpProfiles_->setCurrentIndex(index);
+    if (newAcp_->menu()) RefreshProviderIcons();
+    newAcp_->setEnabled(profiles_.size()<settings::AcpProfile::Limit);
+}
+
+void AiSettingsDialog::AddAcpAgent(const settings::AcpProfile& preset)
+{
+    providerCombo_->setCurrentIndex(providerCombo_->findData("acp"));
+    profiles_[editingProfile_]=EditedAcpProfile();
+    if (!profiles_[editingProfile_].executable.isEmpty()) {
+        if (profiles_.size()>=settings::AcpProfile::Limit) return;
+        profiles_.emplace_back();
+        EditAcpProfile(int(profiles_.size())-1);
+    }
+    acpName_->setText(preset.name);
+    acpExecutableEdit_->setText(preset.executable);
+    acpArgumentsEdit_->setPlainText(preset.arguments.join('\n'));
+    acpTools_->setChecked(false);
+    acpName_->setFocus();
+    QTimer::singleShot(0,this,[this]{scrollArea_->ensureWidgetVisible(acpName_);});
+}
+
+void AiSettingsDialog::FocusControl()
+{
+    QWidget* target=providerCombo_->currentData()=="codex" ? agentControlCheckbox_ :
+        (externalMcpCheckbox_->isChecked()?acpTools_:externalMcpCheckbox_);
+    target->setFocus();
+    QTimer::singleShot(0,this,[this,target]{scrollArea_->ensureWidgetVisible(target);});
 }
 
 void AiSettingsDialog::PopulateSpeechVoices()
@@ -821,8 +938,15 @@ void AiSettingsDialog::UpdateProviderFields()
     // use them. Hidden values are kept and saved unchanged.
     codexGroup_->setVisible(codex);
     permissionsGroup_->setVisible(codex);
-    serverGroup_->setVisible(!codex);
-    const bool control=agentControlCheckbox_->isChecked();
+    acpGroup_->setVisible(!codex);
+    agentControlCheckbox_->setVisible(codex);
+    restrictedNotice_->setVisible(codex);
+    acpTools_->setVisible(!codex);
+    acpTools_->setEnabled(externalMcpCheckbox_->isChecked());
+    SetLiveText(controlNotice_,codex
+        ? QStringLiteral("With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.")
+        : QStringLiteral("Requires External MCP control and approval in OkuFlow."),LivePoliteness::kSilent);
+    const bool control=codex && agentControlCheckbox_->isChecked();
     if(control) {
         const QSignalBlocker codingBlock(codexCodingCheckbox_),internetBlock(codexInternetCheckbox_);
         codexCodingCheckbox_->setChecked(false);codexInternetCheckbox_->setChecked(false);
@@ -837,10 +961,7 @@ void AiSettingsDialog::UpdateProviderFields()
                             "through the Codex CLI. Sign in with Connect ChatGPT on the "
                             "Assistant tab in Advanced mode.")
                       : QStringLiteral(
-                            "Read and Explain send the camera view to the server URL "
-                            "below. Images stay on this computer only if that server "
-                            "runs on it, such as LM Studio or Ollama at localhost. Saved "
-                            "Assistant conversations need the ChatGPT subscription."),
+                            "Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools."),
                 LivePoliteness::kSilent);
 }
 
@@ -864,9 +985,11 @@ void AiSettingsDialog::SetCodexModelCatalog(const QJsonArray& models,
         }
         const QString displayName =
             model.value(QStringLiteral("displayName")).toString().trimmed();
-        const QString label = displayName.isEmpty() || displayName == id
+        QString label = displayName.isEmpty() || displayName == id
                                   ? id
                                   : QStringLiteral("%1 (%2)").arg(displayName, id);
+        if (model.value("inputModalities").toArray().contains("audio"))
+            label += QStringLiteral(" · ") + TranslateUi(QStringLiteral("Voice message"));
         const int index = codexModelCombo_->count();
         codexModelCombo_->addItem(label, id);
         codexModelCombo_->setItemData(
@@ -894,6 +1017,7 @@ void AiSettingsDialog::SetCodexModelCatalog(const QJsonArray& models,
         selectedIndex = 0;
     }
     codexModelCombo_->setCurrentIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    RefreshProviderIcons();
     blocker.unblock();
     UpdateCodexReasoningOptions();
 }
@@ -939,6 +1063,11 @@ void AiSettingsDialog::UpdateCodexReasoningOptions()
                                       QStringLiteral("xhigh")}) {
             options.push_back({effort, {}});
         }
+        // Preserve the saved value even if model discovery is still pending.
+        if (!preferredReasoningEffort_.isEmpty() && initial_.codexModel==modelId &&
+            std::none_of(options.cbegin(),options.cend(),[&](const EffortOption& option) {
+                return option.effort==preferredReasoningEffort_;
+            })) options.push_back({preferredReasoningEffort_,{}});
     }
 
     QString wantedEffort = preferredReasoningEffort_;

@@ -304,6 +304,35 @@ private slots:
         QVERIFY(!source.Snapshot().error.isEmpty());
         source.Close(); QCOMPARE(source.Snapshot().state, FileDocumentSnapshot::State::Closed);
     }
+    void pictureReaderStaysWithDeclaredFormat() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        QImage pixels(64, 32, QImage::Format_RGB32); pixels.fill(Qt::green);
+        const auto copies = dir.filePath("copies");
+        const auto svg = dir.filePath("drawing.png");
+        QFile file(svg); QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><rect width='64' height='32'/></svg>");
+        file.close();
+        const auto mismatch = dir.filePath("picture.jpg");
+        const auto unknown = dir.filePath("picture.other");
+        QVERIFY(pixels.save(mismatch,"PNG")); QVERIFY(pixels.save(unknown,"PNG"));
+        FileDocument source;
+        for (const auto& path : {svg, mismatch, unknown}) {
+            source.Open(path);
+            QTRY_COMPARE_WITH_TIMEOUT(source.Snapshot().state, FileDocumentSnapshot::State::Failed, 5000);
+            QVERIFY(!source.Snapshot().pixels);
+            QVERIFY(!SaveFileAnnotations(path,copies,{}).committed);
+        }
+        for (const auto* suffix : {"JPG","jpeg","BMP","png","TIF","tiff","webp"}) {
+            const auto path = dir.filePath(QStringLiteral("valid.") + suffix);
+            QVERIFY(FileDocument::SupportsPath(path));
+            QVERIFY2(pixels.save(path), suffix);
+            source.Open(path);
+            QTRY_COMPARE_WITH_TIMEOUT(source.Snapshot().state, FileDocumentSnapshot::State::Ready, 5000);
+            QCOMPARE(source.Snapshot().image.size(),pixels.size());
+            const auto saved = SaveFileAnnotations(path,copies,{});
+            QVERIFY2(saved.committed,qPrintable(saved.error));
+        }
+    }
     void embeddedAndScannedPdfPagesStayDistinct() {
         QTemporaryDir dir; const auto path = dir.filePath("mixed.pdf"); QVERIFY(MakePdf(path));
         FileDocument source; source.Open(path, 512);

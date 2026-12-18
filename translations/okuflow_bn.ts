@@ -656,10 +656,6 @@
             <translation>AI সেটিংস বিভাগ</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI- সামঞ্জস্যপূর্ণ সার্ভার</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>এআই প্রদানকারী:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>আপনার নির্দেশাবলী:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI- সামঞ্জস্যপূর্ণ দৃষ্টি সার্ভার</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>সার্ভার URL:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API কী:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>ভিশন মডেল:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM প্রস্তুত।</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM অনুরোধ ব্যর্থ হয়েছে: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>VLM প্রতিক্রিয়াতে পাঠযোগ্য পাঠ্য নেই।</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>VLM-এর উত্তর OkuFlow-এর নিরাপদ আকারসীমা ছাড়িয়ে গেছে।</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM একটি খালি বিবরণ ফিরিয়ে দিয়েছে।</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>ভিডিও রেকর্ড করা হয়েছে</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>অন্তর্নির্মিত Codex প্রম্পট</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>VLM সার্ভার URL</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API কী</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>এই বিল্ডে টেক্সট-টু-স্পিচ অনুপলব্ধ</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>স্থানীয় সার্ভারের জন্য ঐচ্ছিক</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Settings ট্যাবের অভিন্ন সেটিংগুলো �
             <translation>“পড়ুন”, “ব্যাখ্যা” ও “সহকারী” ফিচার Codex CLI-এর মাধ্যমে আপনার ChatGPT সাবস্ক্রিপশন ব্যবহার করে। Advanced মোডের Assistant ট্যাবে Connect ChatGPT দিয়ে সাইন ইন করুন।</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>“পড়ুন” ও “ব্যাখ্যা” ক্যামেরার দৃশ্য নিচের সার্ভার URL-এ পাঠায়। সার্ভারটি এই কম্পিউটারে চললে—যেমন localhost-এ LM Studio বা Ollama—ছবিগুলো শুধু এই কম্পিউটারেই থাকে। সংরক্ষিত Assistant কথোপকথনের জন্য ChatGPT সাবস্ক্রিপশন লাগে।</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow সব সময় এই নির্দেশটি Codex-এ পাঠায়, এরপর আপনার নির্দেশনা ও অনুমতির নিয়ম পাঠায়।</translation>
         </message>
@@ -2868,10 +2816,6 @@ Settings ট্যাবের অভিন্ন সেটিংগুলো �
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>এগুলো শুধু সংরক্ষিত Assistant কথোপকথনে প্রযোজ্য; ভাসমান Assistant-এ করা প্রশ্নও এর অন্তর্ভুক্ত। “পড়ুন” ও “ব্যাখ্যা” সব সময় সীমাবদ্ধ থাকে।</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Codex অথবা OpenAI-সামঞ্জস্যপূর্ণ সার্ভারের মাধ্যমে ChatGPT বেছে নিন</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>“পড়ুন” ও “ব্যাখ্যা কর” আগের মতোই থাকবে।</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>চালু থাকলে Assistant দৃশ্য সমন্বয় করতে পারে। ক্যামেরার ছবি ও ক্যাপচার পাঠাতে আলাদা অনুমতি লাগে। থামাতে ও পরিবর্তন বাতিল করতে Ctrl+Shift+U চাপুন।</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>নিয়ন্ত্রণ চালু থাকলে বার্তা পাঠানোর সময় সংযুক্তি ছাড়াও সহকারী দৃশ্য দেখতে ও পরিবর্তন করতে পারে। ছবি তোলা ও রেকর্ড করার জন্য আলাদা অনুমতি লাগে। থামাতে ও পরিবর্তন পূর্বাবস্থায় ফেরাতে Ctrl+Shift+U চাপুন।</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>অন্য একটি প্রোগ্রাম ফোনের USB সংযোগ ব্যবহার করছে। সেটি বন্ধ করুন বা কম্পিউটার রিস্টার্ট করুন।</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>স্থানীয় এজেন্ট (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ACP এক্সিকিউটেবল ফাইল</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>আর্গুমেন্ট (প্রতি লাইনে একটি)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>ACP এজেন্টকে OkuFlow টুল ব্যবহারের সুযোগ দিন</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>ACP এজেন্টকে কি একবার এই কাজের অনুমতি দেবেন?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>বিশ্বস্ত এজেন্ট ব্যবহার করুন। এটি আপনার ব্যবহারকারী অ্যাকাউন্টের অধিকার নিয়ে চলে এবং অনলাইনে লেখা ও ছবি পাঠাতে পারে। আলাদাভাবে সাইন ইন করুন। আর্গুমেন্ট এনক্রিপশন ছাড়া সংরক্ষণ করা হয়। টুল শেয়ার করতে বাহ্যিক MCP নিয়ন্ত্রণ চালু করুন।</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>ভয়েস মেসেজ চালানো যাচ্ছে না।</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>ভয়েস মেসেজ</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>ভয়েস মেসেজ রেকর্ড করুন</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>ভয়েস মেসেজ চালান</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>অডিও ইনপুট উপলভ্য নয়।</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>পাঠালে আপনার রেকর্ডিংটি নির্বাচিত এআই পরিষেবা প্রদানকারীর কাছে যাবে।</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>মাইক্রোফোন উপলভ্য নয়।</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>ভিডিওর অডিও থেকে লেখা তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>ভয়েস মেসেজ থেকে লেখা তৈরি করুন</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>লিখিত রূপ পেতে %1-এ অডিও পাঠাবেন? ভিডিওর কোনো ফ্রেম পাঠানো হবে না।</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>অডিও ট্র্যাক পড়া যায়নি।</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>অডিও থেকে লেখা তৈরি হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>লেকচারের নোটে যোগ করুন</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>অডিও থেকে লেখা তৈরি করার আগে রেকর্ডিং বন্ধ করুন।</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>অডিও পাঠান</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>প্রতিলিপি প্রস্তুত</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>লেকচার নোটে যোগ করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>%1-এ সংরক্ষণ করা হয়েছে</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>সংরক্ষণ না করেই প্রতিলিপি মুছে ফেলবেন?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>আবার চেষ্টা করুন</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>সংরক্ষিত প্রতিলিপি</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>বার্তায় ব্যবহার করুন</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>চালান</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>প্রতিলিপি তৈরির জন্য এই ভয়েস মেসেজটি %1-এ পাঠাবেন?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>এজেন্ট চালক</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>চিন্তার মাত্রা</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>মডেল লোড করুন</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>মডেল লোড হচ্ছে...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>মডেল খুঁজুন</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>কোনো মডেল মেলেনি</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>এজেন্ট মডেল বেছে নেয়।</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>এই মডেল বা চিন্তার মাত্রা উপলভ্য নয়। অন্য বিকল্প বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>এআই সেটিংসে একটি স্থানীয় ACP এক্সিকিউটেবল বেছে নিন।</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>বার্তা পাঠালে সহকারীকে বর্তমান দৃশ্য দেখতে ও পরিবর্তন করতে দেবেন? ছবি তোলা ও রেকর্ড করার জন্য অনুমতি লাগবে।</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>সর্বোচ্চ</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>অতি উচ্চ</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>অবিরাম</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>প্রয়োজন হলে OkuFlow অ্যাডাপ্টারটি ডাউনলোড করবে (%1), সেটি যাচাই করবে এবং Claude Code দিয়ে উপলব্ধ মডেলগুলোর তালিকা লোড করবে। কোনো বার্তা বা ক্যামেরার ছবি পাঠানো হবে না।</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude সেট আপ করা যায়নি। Claude Code-এর সংস্করণ, সাইন-ইন এবং ইন্টারনেট সংযোগ পরীক্ষা করুন।</translation>
     </message>
 </context>
 </TS>

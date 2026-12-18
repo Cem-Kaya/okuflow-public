@@ -1,6 +1,7 @@
 add_executable(fake_codex_agent_server fake_codex_agent_server.cpp)
-target_link_libraries(fake_codex_agent_server PRIVATE Qt6::Core)
+target_link_libraries(fake_codex_agent_server PRIVATE Qt6::Core Qt6::Gui)
 target_compile_definitions(fake_codex_agent_server PRIVATE
+    OKUFLOW_AUDIO_PROFILE_FIXTURE="${PROJECT_SOURCE_DIR}/assets/codex-agent/0.178.0-profile.json"
     OKUFLOW_AGENT_PROFILE_FIXTURE="${PROJECT_SOURCE_DIR}/assets/codex-agent/0.160.1-profile.json")
 add_executable(codex_agent_client_tests codex_agent_client_tests.cpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_agent_client.hpp

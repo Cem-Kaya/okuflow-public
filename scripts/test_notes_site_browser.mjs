@@ -105,24 +105,13 @@ try {
     await page.screenshot({path:join(evidence, 'website-roadmap-' + locale + '-320.png')});
   }
   console.log('PASS: reduced motion, RTL slide navigation and 320px translated layouts');
-  await page.goto(origin + '/transcribe/');
-  await page.$eval('.brand img', image => image.decode());
-  await page.waitForFunction(async () => {
-    await navigator.serviceWorker.ready;
-    const iconUrl = document.querySelector('link[rel="icon"]').href;
-    const names = (await caches.keys()).filter(name => name.startsWith('okuflow-transcribe-app-'));
-    for (const name of names) {
-      if (await (await caches.open(name)).match(iconUrl)) return true;
-    }
-    return false;
-  });
-  console.log('PASS: actual app favicon and transcription static-cache icon');
   await page.close();
 
   const notes = await browser.newPage();
   notes.on('pageerror', error => errors.push('Notes: ' + error.message));
   await notes.setViewport({width:1440,height:1050});
   await notes.goto(pathToFileURL(notesPath).href);
+  assert.equal(await notes.$('.transcribe-start'), null, 'Notes must not launch browser transcription');
   await notes.evaluate(() => {
     localStorage.removeItem('okuflow-notes-scale');
     localStorage.removeItem('okuflow-notes-theme');

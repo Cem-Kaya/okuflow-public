@@ -126,13 +126,11 @@ OkuFlow is a Windows-only camera magnifier built around Qt 6, Media Foundation, 
   media-type filters, grouped conversations, and timestamped transcripts.
   Preview the viewer locally with `python -B scripts/render_notes_preview.py`;
   it writes sample notes/media under `%LOCALAPPDATA%\OkuFlow\notes-preview\`.
-- New recorded-video lecture notes include a Transcribe button. Open the notes
-  in Chrome and allow access to the OkuFlow folder containing the recording;
-  a second first-use click opens the local-only tool at okuflow.com/transcribe/.
-  Pick the speech model and processor explicitly there. Audio/text are never
-  uploaded by the tool. Returned text is shown under the recording and saved
-  beside it as a `.okuflow-transcript-<UUID>.json` sidecar. Existing notes files are
-  preserved; transcription no longer runs in the Windows app.
+- Open **Settings → Notes and files → Transcribe video audio** after a
+  recording is finalized. File selection and confirmation stay in OkuFlow.
+  **Send audio** submits the audio track to the selected provider.
+  Users can append text to current notes or save UTF-8 text separately.
+  New notes have no website handoff. Existing documents are left unchanged.
 - Camera selection follows the saved physical device rather than its changing
   enumeration index; older settings use their numeric index until an identity
   is saved. Failed opens retry the requested camera. Unsupported live format
@@ -218,7 +216,7 @@ OkuFlow is a Windows-only camera magnifier built around Qt 6, Media Foundation, 
 - Stage-1 quick modes backed by full stage-2 advanced configurations, including promotion of advanced tuning into user-defined quick options.
 - Text reading and scene explanations use a signed-in Codex CLI/ChatGPT
   subscription (Luna 6 with low reasoning by default) or the configured
-  OpenAI-compatible vision endpoint. Results stream into the assistive panel,
+  [local ACP agent](acp.md). Results stream into the assistive panel,
   support manual Read Aloud, and can be saved in `Documents\OkuFlow\Notes\`.
   The larger floating panel presents 20-point text with 135% line spacing,
   keeps Read Aloud prominent below the answer, and offers panel placement in
@@ -370,9 +368,8 @@ development executable is running. The tracked helper applies the same release
 preset there and keeps the CPU/CUDA test presets unchanged; it never closes the
 running app to replace its executable.
 
-On the owner's workstation, use `Z:\Projects\OkuFlow\local-work-data` for new
-large work folders. Existing C: cache and checkout paths may redirect there;
-the active source directory has a small Windows-lock exception. See
+Use `<repo>\.work` or an absolute `OKUFLOW_WORK_DIR` for large work folders.
+Existing cache and checkout paths may use directory junctions. See
 [local work storage](local_work_storage.md) before creating or moving builds.
 
 You can also run each preset directly:
@@ -447,6 +444,11 @@ architectures. A successful application build seals the facts and executable
 hashes; configure-only changes cannot relabel old CPU/CUDA bytes. Reconfigure
 and build an older tree to create this evidence. See
 [packaging provenance fixtures](../tests/README.md#packaging-provenance-fixtures-rb-001rb-002).
+
+Keep the full facts and seal in the build directory. The public release
+manifest uses `buildFacts.schema` 2 for the target, generator, configuration
+and CUDA versions, architecture list, linkage and hashes. Source, build,
+application, compiler, toolkit, runtime and license paths stay local.
 
 For a complete build-to-GitHub release, use `scripts/publish_windows_release.ps1`
 with a new version, reviewed notes, a previous MSI fixture and `-Publish`.
@@ -957,10 +959,9 @@ manual reset requires removing both primary and backup.
   and the other image treatments are stored in the current profile and
   user-created quick options. UI and assistive/AI configuration also persist,
   including annotation color, width, line style, shape choice, text size, and
-  capture-on-exit preference (but never annotation strokes). A VLM API key
-  entered in AI Settings is stored in Windows Credential Manager; the JSON
-  contains only the credential identifier and ignores any plaintext
-  `vlmApiKey` field. OkuFlow has never distributed or bundled an API key.
+  capture-on-exit preference (but never annotation strokes). ACP settings store
+  a command and literal arguments in plain text. Never put credentials there.
+  Legacy VLM endpoint and key fields are ignored and dropped on save.
   Clearing a key first persists its opaque id for deletion retry; failed
   deletion or settings cleanup remains pending across later saves/restarts.
   OkuFlow stores
@@ -1062,17 +1063,52 @@ The in-app `AI Settings` dialog, opened from `Settings > AI and downloads`,
 is the primary way to configure the assistive
 features; values are stored in `settings.json`. The default provider starts the
 local `codex app-server` process and reuses Codex's ChatGPT-managed login. The
-fallback provider accepts any OpenAI-compatible `chat/completions` server,
-including local ones (LM Studio, Ollama, llama.cpp server), so image-to-text can
-run fully offline. Local servers do not require an API key.
+other option runs an installed [ACP v1 agent](acp.md) over stdio on explicit
+requests. The agent owns sign-in, networking, sandboxing and the available
+model and reasoning choices. The [Assistant selectors](acp.md#choose-a-harness-model-and-effort)
+share one configuration across both chat views. Provider icons come from
+embedded Qt resources. The picker makes no filesystem or network requests
+to discover logos. A command preset fills the profile editor. Detection of
+Claude Code without an adapter offers the separate [Claude setup](acp.md#connect-claude-code).
+The user approves the pinned download and model-list request together.
+Check both locally on a worker, with no user prompt, media or tools during
+discovery. The picker footer switch requests permission for the selected
+harness. The settings state drives the switch on both chat surfaces.
+For the expanded settings inventory use
+`-DOKUFLOW_CONTROL_CATALOG_EDITION=v1` for both app and bridge in a separate
+development build. The default camera edition also supports anchored zoom
+and grayscale, plus a two-color custom text/background recipe through
+`display.reading_colors.set`. Keep the code-mode image example in
+`CodexAgentClient::StartThread` in sync with the real CLI's tool results.
+The 0.178.0 code-mode wrapper returns text and the data URL in one string.
+Exercise it against a local scripted provider without account credentials.
+Only opt-in Assistant Send can offer the local OkuFlow MCP bridge.
+
+[Audio transcription](acp.md#transcribe-a-recording) uses the deployed Qt
+Multimedia audio decoder. Keep it separate from live capture, chat tools
+and video playback. Check chunk continuity using the synthetic
+WAV fixture before any explicitly authorized provider run.
+
+Qt Multimedia provides the audio devices for [Assistant voice messages](acp.md#send-a-voice-message).
+The native Codex 0.178.0 path checks model modalities and the ACP client checks
+the negotiated prompt capabilities. Test with synthetic PCM and fixture
+providers. Verify default microphone capture, playback and actual provider
+acceptance separately with the owner's permission.
 
 OkuFlow's Codex client starts in restricted mode: read-only sandboxing, no
 approvals, no tool network access, and vision-only instructions. AI Settings
 can independently allow internet access and coding for persistent Advanced
-Assistant conversations. Coding requires an existing workspace folder and uses
+Assistant conversations. Coding requires an existing absolute workspace folder and uses
 Codex `workspaceWrite` sandboxing with that folder as the only writable root.
-Read and Explain always stay restricted. MCP, dynamic, and collaboration tools
-remain blocked in every mode, and unexpected approval requests are denied.
+Read and Explain always stay restricted. Coding now shares their reviewed
+Codex CLI 0.160.1 and 0.178.0 version and feature checks. The preflight and coding child
+run in the selected workspace. Apps, plugins, hooks and inventoried MCP
+servers are disabled at launch. Before sending input to a new or resumed
+coding thread, OkuFlow checks its effective MCP status. Missing, incomplete
+or active integration information stops the request. Updating the CLI beyond
+the reviewed profile can therefore make coding unavailable. The workspace
+shell still runs commands. Use a trusted folder and grant network access only
+when needed. Unexpected approval requests are denied.
 The current stable app-server `turn/start` surface does not expose a complete
 per-turn tool allow-list, so OkuFlow also interrupts unexpected tool items as
 defense in depth; it does not claim that developer instructions alone are a
@@ -1095,15 +1131,11 @@ dialog:
   to `gpt-6-luna` with `low` reasoning. The former misspelled
   `gpt-5.6-tera` value is migrated automatically; other explicit saved
   choices are preserved.
-- Configure VLM with:
-  - `OKUFLOW_VLM_API_URL`
-  - `OKUFLOW_VLM_API_KEY`
-  - `OKUFLOW_VLM_MODEL`
-  - optional `OKUFLOW_VLM_PROMPT`
-
-`OKUFLOW_VLM_API_KEY` is a development/runtime override and is never copied
-into settings or a release bundle. A key entered in AI Settings is protected
-by Windows Credential Manager instead.
+- The optional `OKUFLOW_VLM_PROMPT` changes the Explain prompt. Legacy HTTP
+  endpoint, model and API-key overrides cannot configure a provider.
+- For npm installs, OkuFlow resolves a native Codex executable behind a known
+  launcher layout. It never executes a PowerShell or batch wrapper. Windows
+  coding also needs the Codex sandbox configured for workspace writes.
 
 ## Repository Layout
 - `src/app/` - application lifecycle, settings persistence, and interaction wiring.
@@ -1373,26 +1405,14 @@ They do not substitute for the tracked release matrix or real installer checks.
 New notes cards bind the finalized Original file to an immutable UUID/size/content
 fingerprint in `<original-video>.okuflow-media.json`. The existing serial notes
 worker creates/reuses that marker and embeds it in the card; hashing is never on
-the application UI thread. The notes browser checks the selected folder's marker
-and actual bytes in bounded 1 MiB slices before handoff, restoration or saving.
-Two unrelated trees with the same folder/video names cannot substitute content,
-even when size and modification time match. Keep the marker with its recording
-when moving/copying the notes tree. Version-2 transcript sidecars carry the same
-identity. The filename is `.okuflow-transcript-<UUID>.json` (61 characters,
-independent of the video basename), so an old writer cannot overwrite a new
-recording's transcript after an awaited file operation. Legacy basename-only
-sidecars, size/time sidecars and unbound old notes do not restore/transcribe
-automatically; playback and direct selection in Transcribe remain available.
-
-The website verifies the transferred File before model/cache work and echoes its
-identity on the private channel. Stop during fingerprint I/O uses its existing
-job fence; stale work cannot create a worker or publish results. These changes
-preserve media-relative transcript times and immutable serialized sidecar saves.
-Run the desktop-free `node --test scripts/test_notes_transcribe_bridge.mjs` and
-sibling `npm run check`, then the tracked native notes fixture when permitted.
-This patch's Node contracts are local boundary evidence, not actual Chrome grant,
-codec, native-UI or release acceptance. Preview regeneration now preserves
-immutable markers; use a fresh `--out` folder after changing generated media.
+the application UI thread. When a user selects an MP4 with a matching version-2 transcript, the
+app checks the UUID, filename, size and fingerprint on a worker before
+showing previous text. Keep the marker and `.okuflow-transcript-<UUID>.json`
+beside the recording when moving it. The app leaves old files untouched.
+New transcripts are appended to the current notes only on request using the
+serial notes writer. Run `notes_html`, the audio-only preparation case and
+`native_app_assistant_routing_offscreen`. Use a fresh preview output folder
+after changing generated media.
 
 ## Opt-in chat and Maxine performance evidence
 

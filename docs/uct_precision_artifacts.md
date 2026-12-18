@@ -136,7 +136,7 @@ tests must enforce steps 2–6; the new model-free fixture is not that evidence.
 ## Read-only local evidence
 
 Private receipts live below
-`Z:/Projects/OkuFlow/local-work-data/uct-artifact-precision-20261023/offline`.
+`<private-work-root>/uct-artifact-precision-20261023/offline`.
 `inspect_precision_artifacts.py` uses the existing private ONNX 1.20.1 interpreter,
 never imports CUDA/TensorRT, and does not run inference, a graph checker, shape
 inference or conversion. It retains first failures by exclusive receipt creation.
@@ -181,7 +181,7 @@ evidence until root's actual-runtime START slot. No driver was changed.
 Each slot is a separate grant, owns the tracked global runner lease where
 applicable, stops at first failure/deadline and preserves all output. No automatic
 retry or cascade to a different model/plan. All new large outputs belong under
-`Z:/Projects/OkuFlow/local-work-data/uct-artifact-precision-20261023`. Existing
+`<private-work-root>/uct-artifact-precision-20261023`. Existing
 inference-only SDK/model roots remain read-only. Parent must serialize these
 against its current eight-job CPU gate and all other compute. Owner video/app
 load is allowed; record it as contention and never request apps be closed.

@@ -1,13 +1,8 @@
 """Render a local preview of the OkuFlow lecture-notes page.
 
-Builds a notes page from the real template headers
-(include/okuflow/common/notes_document_template.hpp and
-notes_transcribe_bridge.hpp) plus sample entries whose markup mirrors
-AssistiveRuntime (AppendNoteHtmlSection, AppendNoteMediaPair, the AI and
-Assistant note paths). The output folder has the same layout as a real
-OkuFlow data folder (Notes/, Recordings/<date>/, Photos/<date>/, images/), so
-"Allow folder access" and "Transcribe" can be tested in Chrome by choosing the
-preview folder itself.
+Builds a notes page from include/okuflow/common/notes_document_template.hpp
+and mirrors AssistiveRuntime's markup. The output reproduces the Notes,
+Recordings and Photos directories for offline playback checks.
 
 Sample media is generated with ffmpeg when it is on PATH; otherwise the page
 still renders, with missing media. Pass --speech to use your own WAV for the
@@ -39,7 +34,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "include" / "okuflow" / "common" / "notes_document_template.hpp"
-BRIDGE = ROOT / "include" / "okuflow" / "common" / "notes_transcribe_bridge.hpp"
 
 STRINGS = {'en': {'title': 'OkuFlow Lecture Notes',
         'started': 'Started %1',
@@ -639,13 +633,15 @@ def esc(value: str) -> str:
 
 
 def section(time: str, heading: str, content: str, *, css: str = "", kind: str = "", lang: str = "en",
-            open_: bool = True, preview: str = "", conversation: str = "") -> str:
+            open_: bool = True, preview: str = "", conversation: str = "", identity: dict | None = None) -> str:
     # Mirrors AssistiveRuntime::AppendNoteHtmlSection.
     classes = "note" + (f" {css}" if css else "")
     direction = "rtl" if lang in {"ar", "fa", "he", "ur"} else "ltr"
     attributes = f' class="{esc(classes)}" dir="{direction}"'
     if kind:
         attributes += f' data-kind="{kind}"'
+    if identity:
+        attributes += f' data-recording-identity="{esc(json.dumps(identity, separators=(",", ":")))}"'
     if conversation:
         attributes += f' data-conversation="{esc(conversation)}"'
     preview_html = f'<span class="preview">{esc(preview)}</span>'
@@ -694,7 +690,7 @@ def recording_identity(path: Path) -> dict:
         temporary.unlink()
 
 
-def media_pair(s: dict, original: str, processed: str, video: bool, identity: dict | None = None) -> str:
+def media_pair(s: dict, original: str, processed: str, video: bool) -> str:
     # Mirrors AssistiveRuntime::AppendNoteMediaPair.
     if video:
         def player(url: str, label: str) -> str:
@@ -721,18 +717,6 @@ def media_pair(s: dict, original: str, processed: str, video: bool, identity: di
         '      </figure>\n'
         '    </div>\n'
     )
-    if video:
-        content += (
-            f'    <section class="transcribe-tools" data-transcribe-src="{esc(original)}" '
-            f'data-recording-identity="{esc(json.dumps(identity, separators=(",", ":")))}">\n'
-            '      <div class="transcribe-actions"><button type="button" class="transcribe-start">Transcribe</button>'
-            '<button type="button" class="transcribe-stop" hidden>Stop</button>'
-            '<button type="button" class="transcribe-export" hidden>Save as text</button></div>\n'
-            '      <p class="transcribe-status" role="status"></p>\n'
-            '      <div class="transcribe-result" hidden><h3 class="transcribe-heading">Transcript</h3>'
-            '<div class="transcribe-lines"></div></div>\n'
-            '    </section>\n'
-        )
     return content
 
 
@@ -832,7 +816,7 @@ def main() -> None:
     original_recording = out / "Notes" / media["vid_o"]
     identity = recording_identity(original_recording) if original_recording.exists() else None
 
-    document = raw_pieces(TEMPLATE, "HTML").replace("@@TRANSCRIBE_SCRIPT@@", raw_pieces(BRIDGE, "JS"))
+    document = raw_pieces(TEMPLATE, "HTML")
     created = s["started"].replace("%1", f'<time datetime="{now.isoformat(timespec="seconds")}">{now:%Y-%m-%d %H:%M:%S}</time>')
     for token, value in {
         "@@LANG@@": args.lang, "@@DIR@@": "rtl" if args.lang in {"ar", "fa", "he", "ur"} else "ltr", "@@CONVOLABEL@@": esc(s["conversation"]), "@@TITLE@@": esc(s["title"]),
@@ -843,7 +827,7 @@ def main() -> None:
 
     lang = args.lang
     blocks = [
-        section("10:15:00", s["video"], media_pair(s, media["vid_o"], media["vid_p"], True, identity),
+        section("10:15:00", s["video"], media_pair(s, media["vid_o"], media["vid_p"], True), identity=identity,
                 css="media", kind="video", lang=lang, preview=s["pair_video"]),
         section("10:22:10", s["photo"], media_pair(s, media["pho_o"], media["pho_p"], False),
                 css="media", kind="photo", lang=lang, preview=s["pair_photo"]),
@@ -874,7 +858,6 @@ def main() -> None:
     page = out / "Notes" / f"NOTES_preview_{lang}.html"
     page.write_text(document + "".join(blocks) + "</main>\n</body>\n</html>\n", encoding="utf-8")
     print(f"Preview: {page}")
-    print(f"To test Transcribe, choose this folder when asked for folder access: {out}")
 
 
 if __name__ == "__main__":

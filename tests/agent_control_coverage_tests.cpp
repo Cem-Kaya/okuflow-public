@@ -312,7 +312,7 @@ private slots:
         }
         for (const auto& p : ParameterRegistry()) ++registryGroups[Id(ParameterGroupName(p.group))];
         const std::map<QString, int> expected{{"image", 55}, {"view", 9}, {"camera", 5}, {"recording", 2},
-            {"assistant_preferences", 10}, {"notes_output", 2}, {"ui", 9}, {"annotation", 8}};
+            {"assistant_preferences", 9}, {"notes_output", 2}, {"ui", 9}, {"annotation", 8}};
         QVERIFY(registryGroups == inventoryGroups);
         QVERIFY(registryGroups == expected);
         // multipleOf/format exist only in the tracked inventory. Neither wire
@@ -436,7 +436,7 @@ private slots:
         for (const auto& p : ParameterRegistry()) QVERIFY(expected.insert(Id(p.id)).second);
         for (const auto& p : ProtectedControlRegistry()) QVERIFY(expected.insert(Id(p.id)).second);
         for (const auto& a : ControlActionRegistry()) QVERIFY(expected.insert(Id(a.id)).second);
-        QCOMPARE(expected.size(), std::size_t(100 + 17 + 46));
+        QCOMPARE(expected.size(), std::size_t(99 + 17 + 46));
         for (const std::size_t limit : {std::size_t(16), std::size_t(7), std::size_t(1)}) {
             int pages = 0; qsizetype largest = 0;
             const auto items = MetadataItems({}, limit, &pages, &largest);
@@ -485,8 +485,8 @@ private slots:
                                 QJsonObject{{"id", "fixture-model"}, {"supportedReasoningEfforts", QJsonArray{"low"}}}};
         const QString voice = "voice-" + Hex32();
         const std::vector<std::pair<QString, QJsonValue>> assistant{
-            {"assistant_preferences.provider", "openai-compatible"}, {"assistant_preferences.codexModel", "fixture-model"},
-            {"assistant_preferences.codexReasoning", "medium"}, {"assistant_preferences.httpModel", "fixture-vision"},
+            {"assistant_preferences.provider", "acp"}, {"assistant_preferences.codexModel", "fixture-model"},
+            {"assistant_preferences.codexReasoning", "medium"},
             {"assistant_preferences.instructions", "Short answers"}, {"assistant_preferences.explainPrompt", "Describe"},
             {"assistant_preferences.overlayEnabled", false}, {"assistant_preferences.sceneExplain", true},
             {"assistant_preferences.ttsVoice", voice}, {"assistant_preferences.ttsRate", 0.5}};
@@ -496,7 +496,7 @@ private slots:
         const QStringList known{"image.superResolution.enabled", "image.superResolution.strength",
             "image.superResolution.prefer2x", "image.superResolution.ultra1440p",
             "image.superResolution.performanceOverride", "assistant_preferences.codexModel",
-            "assistant_preferences.codexReasoning", "assistant_preferences.httpModel",
+            "assistant_preferences.codexReasoning",
             "assistant_preferences.instructions", "assistant_preferences.explainPrompt"};
         QStringList unexpected;
         for (const auto& id : mismatched) if (!known.contains(id)) unexpected << id;
@@ -1105,10 +1105,9 @@ private slots:
         const std::vector<std::tuple<QString, QJsonValue, Field, bool>> cases{
             {"assistant_preferences.sceneExplain", true, Field::AssistantSceneExplain, false},
             {"assistant_preferences.overlayEnabled", false, Field::AssistantOverlay, false},
-            {"assistant_preferences.provider", "openai-compatible", Field::AssistantProvider, true},
+            {"assistant_preferences.provider", "acp", Field::AssistantProvider, true},
             {"assistant_preferences.codexModel", "fixture-model", Field::AssistantCodexModel, true},
             {"assistant_preferences.codexReasoning", "medium", Field::AssistantReasoning, true},
-            {"assistant_preferences.httpModel", "fixture-vision", Field::AssistantHttpModel, true},
             {"assistant_preferences.instructions", "Short answers\nPlain words", Field::AssistantInstructions, true},
             {"assistant_preferences.explainPrompt", "Describe the board", Field::AssistantExplainPrompt, true},
             {"assistant_preferences.ttsVoice", voice, Field::AssistantVoice, false},
@@ -1132,8 +1131,8 @@ private slots:
         // The trusted directory handle is schema-valid but not admitted by the preference policy.
         const auto root = PrepareAssistantPreferencePatch(cfg, {}, {}, {{"notes_output.root", "dir-" + Hex32()}}, true);
         QVERIFY(!root.error.isEmpty() && root.writes.empty());
-        for (const auto& protectedId : {"assistant.apiKey", "assistant.credentialId", "assistant.workspace",
-                                        "assistant.codexExecutable", "assistant.apiUrl", "assistant.controlEnabled"}) {
+        for (const auto& protectedId : {"assistant.acpExecutable", "assistant.acpArguments", "assistant.workspace",
+                                        "assistant.codexExecutable", "assistant.acpTools", "assistant.controlEnabled"}) {
             const auto plan = PrepareAssistantPreferencePatch(cfg, models, {}, {{"assistant_preferences.overlayEnabled", true}, {protectedId, true}}, false);
             QVERIFY(!plan.error.isEmpty() && plan.writes.empty());
         }
@@ -1193,7 +1192,7 @@ private slots:
         };
         const QJsonObject shared{{"assistant_preferences.instructions", row(wide, wide)},
                                  {"assistant_preferences.explainPrompt", row(wide, "older")},
-                                 {"assistant_preferences.httpModel", row("fixture", "fixture")}};
+                                 {"assistant_preferences.codexModel", row("fixture", "fixture")}};
         const auto requested = BoundAssistantPreferenceRead(shared, "requested")["parameters"].toObject();
         for (const auto value : requested) QVERIFY(!value.toObject().contains("saved") && !value.toObject().contains("effective"));
         const auto saved = BoundAssistantPreferenceRead(shared, "saved")["parameters"].toObject();
@@ -1205,14 +1204,14 @@ private slots:
         // Unsaved edits on two large fields: one row is withheld, the rest stay whole.
         const QJsonObject edited{{"assistant_preferences.instructions", row(wide, other)},
                                  {"assistant_preferences.explainPrompt", row(other, wide)},
-                                 {"assistant_preferences.httpModel", row("fixture", "fixture")}};
+                                 {"assistant_preferences.codexModel", row("fixture", "fixture")}};
         const auto withheld = BoundAssistantPreferenceRead(edited, "all");
         QVERIFY(budgetBytes(withheld) <= 29 * 1024);
         audit(edited, withheld);
         int filtered = 0;
         for (const auto value : withheld["parameters"].toObject()) filtered += value.toObject()["filterRequired"].toBool();
         QCOMPARE(filtered, 1);
-        QVERIFY(!withheld["parameters"].toObject()["assistant_preferences.httpModel"].toObject()["filterRequired"].toBool());
+        QVERIFY(!withheld["parameters"].toObject()["assistant_preferences.codexModel"].toObject()["filterRequired"].toBool());
         // A native value larger than the read budget (AI Settings has no length
         // cap) stays unreadable even through a single-field projection (F-14).
         const QJsonObject huge{{"assistant_preferences.instructions", row(QString(14000, QChar(0x5B57)), QJsonValue(QJsonValue::Null))}};
@@ -1231,10 +1230,10 @@ private slots:
         QStringList accepted;
         for (const auto& value : {QStringLiteral("vision‮ledom"), QStringLiteral("vision​model"),
                                   QStringLiteral("vision⁦model⁩")}) {
-            const auto plan = PrepareAssistantPreferencePatch(cfg, {}, {}, {{"assistant_preferences.httpModel", value}}, false);
+            const auto plan = PrepareAssistantPreferencePatch(cfg, {}, {}, {{"assistant_preferences.codexModel", value}}, false);
             if (plan.error.isEmpty()) accepted << value.toUtf8().toHex();
         }
-        QVERIFY(!PrepareAssistantPreferencePatch(cfg, {}, {}, {{"assistant_preferences.httpModel", "vision\x01model"}}, false).error.isEmpty());
+        QVERIFY(!PrepareAssistantPreferencePatch(cfg, {}, {}, {{"assistant_preferences.codexModel", "vision\x01model"}}, false).error.isEmpty());
         QVERIFY2(accepted.isEmpty(), qPrintable(accepted.join(", ")));
     }
 

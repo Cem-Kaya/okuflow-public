@@ -5,6 +5,7 @@
 // files needed. Set OKUFLOW_NOTES_TEST_DIR to keep the generated file for
 // visual inspection.
 
+#include <QJsonArray>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QtTest>
@@ -50,7 +51,7 @@ class NotesHtmlTests : public QObject {
     struct MediaCardDom {
         QMap<QString, QString> attributes;
         int videos{}, figures{}, mediaGrids{};
-        QStringList videoSources, imageSources, transcribeSources;
+        QStringList videoSources, imageSources;
         QList<QJsonObject> recordingIdentities;
     };
     struct MediaCardsDom {
@@ -115,8 +116,7 @@ class NotesHtmlTests : public QObject {
                 if (name == QStringLiteral("img")) card.imageSources.append(attributes.value(QStringLiteral("src")).toString());
                 const auto classes = attributes.value(QStringLiteral("class")).toString().split(QLatin1Char(' '));
                 if (name == QStringLiteral("div") && classes.contains(QStringLiteral("media-grid"))) ++card.mediaGrids;
-                if (name == QStringLiteral("section") && classes.contains(QStringLiteral("transcribe-tools"))) {
-                    card.transcribeSources.append(attributes.value(QStringLiteral("data-transcribe-src")).toString());
+                if (name == QStringLiteral("details") && attributes.hasAttribute(QStringLiteral("data-recording-identity"))) {
                     card.recordingIdentities.append(QJsonDocument::fromJson(
                         attributes.value(QStringLiteral("data-recording-identity")).toString().toUtf8()).object());
                 }
@@ -510,7 +510,6 @@ private slots:
         QVERIFY(card.imageSources.isEmpty());
         const QString expectedUrl = QString::fromUtf8(QUrl(QFileInfo(safeOriginal).fileName()).toEncoded(QUrl::FullyEncoded));
         QCOMPARE(card.videoSources, QStringList{expectedUrl});
-        QCOMPARE(card.transcribeSources, card.videoSources);
         QCOMPARE(card.recordingIdentities.size(), 1);
         QCOMPARE(card.attributes.value(QStringLiteral("data-recording-session")), QStringLiteral("recording-session-a"));
         QCOMPARE(card.attributes.value(QStringLiteral("data-recording-part")), QStringLiteral("2"));
@@ -522,6 +521,44 @@ private slots:
         QVERIFY(!identity.value(QStringLiteral("mediaId")).toString().isEmpty());
         QCOMPARE(card.recordingIdentities.first(), identity);
         QVERIFY(!QFileInfo::exists(fixture.filePath(QStringLiteral("processed.mp4.okuflow-media.json"))));
+    }
+
+    void nativeTranscriptIsExplicitEscapedAndChecksOldRecordings()
+    {
+        QTemporaryDir fixture; QVERIFY(fixture.isValid());
+        const QString path = fixture.filePath("lesson.mp4");
+        QFile media(path); QVERIFY(media.open(QIODevice::WriteOnly));
+        media.write("first"); media.close();
+        AssistiveRuntime runtime;
+        auto config = NotesConfig(); config.notesDirectory = fixture.path();
+        runtime.SetConfig(config);
+        QSignalSpy stored(&runtime, &AssistiveRuntime::TranscriptStored);
+        runtime.NoteCapturedVideo(path);
+        QTRY_VERIFY(!runtime.HasPendingNotesWrites());
+        QVERIFY(AssistiveRuntime::ReadRecordingTranscript(path).isEmpty());
+        const auto marker = QJsonDocument::fromJson(ReadAll(path+".okuflow-media.json").toUtf8()).object();
+        QFile saved(fixture.filePath(".okuflow-transcript-"+marker["mediaId"].toString()+".json"));
+        const QJsonObject segment{{"start",91.5},{"end",94},{"text","<script>evil()</script> & hello"}};
+        QVERIFY(saved.open(QIODevice::WriteOnly));
+        saved.write(QJsonDocument(QJsonObject{{"version",2},{"recording",marker},
+                                             {"segments",QJsonArray{segment}}}).toJson());
+        saved.close();
+        const auto transcript=AssistiveRuntime::ReadRecordingTranscript(path);
+        QCOMPARE(transcript,QString("[00:01:31] <script>evil()</script> & hello"));
+        QVERIFY(!ReadAll(runtime.notesFilePath()).contains("evil()"));
+        const auto ticket=runtime.AddTranscriptToNotes(path,transcript);
+        QVERIFY(!ticket.isEmpty());
+        QTRY_COMPARE(stored.size(),1);
+        QCOMPARE(stored.first()[0].toString(),ticket);
+        QVERIFY(stored.first()[1].toBool());
+        const auto html=ReadAll(runtime.notesFilePath());
+        QVERIFY(!html.contains("<script>evil()"));
+        QVERIFY(html.contains("[00:01:31] &lt;script&gt;evil()&lt;/script&gt; &amp; hello"));
+        QVERIFY(media.open(QIODevice::WriteOnly));
+        media.write("other"); media.close();
+        QVERIFY(AssistiveRuntime::ReadRecordingTranscript(path).isEmpty());
+        config.lectureNotesEnabled=false; runtime.SetConfig(config);
+        QVERIFY(runtime.AddTranscriptToNotes(path,transcript).isEmpty());
     }
 
     void legacyVideoAndPhotoPairsKeepBothViews()
@@ -545,7 +582,6 @@ private slots:
         QCOMPARE(video.attributes.value(QStringLiteral("data-kind")), QStringLiteral("video"));
         QCOMPARE(video.videos, 2); QCOMPARE(video.figures, 2); QCOMPARE(video.mediaGrids, 1);
         QCOMPARE(video.videoSources, (QStringList{QStringLiteral("legacy_original.mp4"), QStringLiteral("legacy_processed.mp4")}));
-        QCOMPARE(video.transcribeSources, QStringList{QStringLiteral("legacy_original.mp4")});
         QCOMPARE(video.recordingIdentities.size(), 1);
         QVERIFY(!video.recordingIdentities.first().isEmpty());
         QVERIFY(video.imageSources.isEmpty());
@@ -553,7 +589,7 @@ private slots:
         QCOMPARE(photo.attributes.value(QStringLiteral("data-kind")), QStringLiteral("photo"));
         QCOMPARE(photo.videos, 0); QCOMPARE(photo.figures, 2); QCOMPARE(photo.mediaGrids, 1);
         QCOMPARE(photo.imageSources, (QStringList{QStringLiteral("photo_original.jpg"), QStringLiteral("photo_processed.jpg")}));
-        QVERIFY(photo.videoSources.isEmpty()); QVERIFY(photo.transcribeSources.isEmpty());
+        QVERIFY(photo.videoSources.isEmpty());
         QVERIFY(photo.recordingIdentities.isEmpty());
     }
 
@@ -637,8 +673,10 @@ private slots:
         QCOMPARE(content.count(QStringLiteral("id=\"btn-collapse\"")), 1);
         QVERIFY(content.contains(QStringLiteral("prefers-color-scheme")));
         QVERIFY(!content.contains(QStringLiteral("http://")));
-        QVERIFY(content.contains(QStringLiteral("https://okuflow.com/transcribe/")));
-        QCOMPARE(content.count(QStringLiteral("data-transcribe-src=\"")), 2);
+        QVERIFY(!content.contains(QStringLiteral("okuflow.com/transcribe")));
+        QVERIFY(!content.contains(QStringLiteral("transcribe-start")));
+        QVERIFY(!content.contains(QStringLiteral("MessageChannel")));
+        QVERIFY(!content.contains(QStringLiteral("showDirectoryPicker")));
         QCOMPARE(content.count(QStringLiteral("data-recording-identity=\"")), 2);
         QVERIFY(!content.contains(QStringLiteral("__OKUFLOW_MEDIA_IDENTITY__")));
         const auto firstIdentity = QJsonDocument::fromJson(ReadAll(notesDirectory_ +
@@ -650,7 +688,7 @@ private slots:
             QStringLiteral("2e0fa70301bb1ee4a5875308ff4df614d95578a0d19cf1788dce6a0c11aa64ba"));
         QCOMPARE(firstIdentity.value(QStringLiteral("fingerprint")), secondIdentity.value(QStringLiteral("fingerprint")));
         QVERIFY(firstIdentity.value(QStringLiteral("mediaId")) != secondIdentity.value(QStringLiteral("mediaId")));
-        QVERIFY(content.contains(QStringLiteral(".okuflow-transcript-")));
+        QVERIFY(!content.contains(QStringLiteral(".okuflow-transcript-")));
         QVERIFY(!content.contains(QStringLiteral("Consolidate EVERY transcript")));
 
         // Sections are native collapsibles with a type icon, the heading in

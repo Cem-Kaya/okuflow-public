@@ -150,12 +150,10 @@ public staging. The candidate is unapproved, not an active application asset,
 and has no model quality/attestation result. See
 [owned crop proposal](uct_owned_bf16_crops.md) for source truth and remaining gates.
 
-The separate static website's browser transcription tool uses Transformers.js
-(Apache-2.0), MP4Box.js (BSD-3-Clause), ONNX Runtime and Whisper weights (MIT).
-Those runtimes/models are not Windows or Android binary dependencies. Their
-pinned files and notices belong to the website repository; see
-`okuflow-website/docs/browser-transcription.md`. The notes document contains
-first-party file-access/MessageChannel glue, not a bundled recognition engine.
+Native file transcription uses the existing Qt Multimedia decoder and the
+selected Codex or ACP provider. The desktop viewer no longer launches a
+website for transcription. This change adds no bundled recognition model or
+third-party runtime.
 
 OkuFlow relies on several third-party SDKs and code drops. Keep this summary with any redistributed build and update it whenever dependencies or bundled notices change.
 
@@ -359,6 +357,17 @@ command and hash are recorded in tests/README.md.
   Previous/Stop/Continue/Next actions
 - Attribution: retain the local license file in source and the third-party
   notice in redistributed builds as `licenses/LUCIDE_LICENSE.txt`
+
+## Lobe Icons
+- Assistant and AI Settings use selected SVGs from
+  [`@lobehub/icons-static-svg` 1.107.0](https://www.npmjs.com/package/@lobehub/icons-static-svg/v/1.107.0).
+  The [source revision](https://github.com/lobehub/lobe-icons/tree/979a584b5e04a0354532c3ec296092ce57d9a9c9/packages/static-svg/icons)
+  matches the published package. The SVGs are bundled locally in
+  [`assets/icons/lobe/`](../assets/icons/lobe/).
+- Copyright (c) 2023 LobeHub. Retain the [MIT license](../assets/icons/lobe/LICENSE)
+  in redistributed builds as `licenses/LOBE_ICONS_LICENSE.txt`.
+  The marks identify the corresponding products. Trademarks belong to
+  their respective owners and imply no endorsement.
 
 ## Optional experimental PaddleOCR component (2026-10-18)
 
@@ -580,7 +589,15 @@ on the proprietary runtime.
 - `yt-dlp` (<https://github.com/yt-dlp/yt-dlp>) is an optional external
   downloader for replacement YouTube sources; no downloader or Python package
   is bundled. The default publisher download needs neither.
-- OpenAI-compatible VLM services may be used at runtime through user-supplied endpoint credentials, but no hosted model or service SDK is bundled here.
+- The optional ACP client is first-party Qt code. No T3 Code implementation,
+  third-party agent, adapter, model or SDK is bundled.
+- At the user's request, OkuFlow downloads the separate Windows x64
+  [Claude Agent ACP 0.118.1 release](https://github.com/agentclientprotocol/claude-agent-acp/releases/tag/v0.118.1).
+  The [adapter source](https://github.com/agentclientprotocol/claude-agent-acp/tree/v0.118.1)
+  uses Apache-2.0. Setup extracts only the adapter. Claude Code in the
+  upstream archive is separate software. OkuFlow uses the owner's existing
+  installation. Anthropic's terms continue to apply to Claude Code, sign-in
+  and service access. Keep both programs outside OkuFlow's release payload.
 - OpenAI Codex CLI may be launched as an optional external `codex app-server`
   process. At the user's request, Setup Assistant may download an exact pinned
   copy of OpenAI's official Windows bootstrap script, verify its SHA-256, and
@@ -611,7 +628,7 @@ and remaining clean-VM acceptance. The license text and installer must be
 reviewed together whenever pins are refreshed.
 
 The agent-control compatibility profile contains first-party factual records
-from local Codex 0.160.1 offline feature/schema generation. It does not vendor a
+from local Codex 0.160.1 and 0.178.0 offline feature/schema generation. It does not vendor a
 Codex SDK, generated implementation or model. The owner-installed CLI remains
 a separate prerequisite; no new third-party runtime is introduced by this gate.
 

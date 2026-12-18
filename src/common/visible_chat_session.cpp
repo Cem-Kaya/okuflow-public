@@ -159,7 +159,8 @@ bool VisibleChatSession::Complete(const ChatTurnTicket& ticket,const QString& te
     row["status"] = interrupted ? "interrupted" : error.isEmpty() ? "completed" : "failed";
     row["complete"] = error.isEmpty() && !interrupted;
     // Fixed application text only. Never expose provider/internal diagnostics.
-    if (!error.isEmpty()) row["errorCode"] = interrupted ? "canceled" : "request_failed";
+    if (!error.isEmpty()) row["errorCode"] = interrupted ? "canceled" :
+        error == "Audio input is unavailable." ? "audio_unavailable" : "request_failed";
     if (error.isEmpty() && !interrupted) lastCompletedBackend_ = active_->backend;
     messages_[active_->assistantRow] = row; active_.reset(); attach_ = false; Prune(); Changed(); return true;
 }

@@ -111,6 +111,7 @@ if (OKUFLOW_ENABLE_CUDA)
 endif()
 
 target_sources(oku_flow PRIVATE
+    ${PROJECT_SOURCE_DIR}/include/okuflow/common/audio_transcription.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/app.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/app_language.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/assistive_feature_manager.hpp
@@ -119,7 +120,6 @@ target_sources(oku_flow PRIVATE
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/interaction_controller.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/language_manager.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/pipeline_orchestrator.hpp
-    ${PROJECT_SOURCE_DIR}/include/okuflow/app/protected_secret_store.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/recording_manager.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/recording_session_info.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/settings_controller.hpp
@@ -142,7 +142,6 @@ target_sources(oku_flow PRIVATE
     ${PROJECT_SOURCE_DIR}/include/okuflow/common/assistive_runtime.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_app_server_client.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_agent_client.hpp
-    ${PROJECT_SOURCE_DIR}/include/okuflow/common/http_agent_client.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/common/visible_chat_session.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_json_rpc_process.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/d3d12/presenter.hpp
@@ -212,7 +211,7 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/assets/okuflow_resources.qrc
     )
 
-    find_package(Qt6 QUIET COMPONENTS Widgets Network LinguistTools Pdf)
+    find_package(Qt6 QUIET COMPONENTS Widgets Network LinguistTools Pdf Multimedia)
     if (NOT Qt6_FOUND)
         message(FATAL_ERROR
             "Qt6 was not found. Set QT_PREFIX to the Qt msvc2022_64 root "
@@ -236,6 +235,7 @@ if (WIN32)
         Qt6::Widgets
         Qt6::Network
         Qt6::Pdf
+        Qt6::Multimedia
         iphlpapi
         setupapi
         ws2_32

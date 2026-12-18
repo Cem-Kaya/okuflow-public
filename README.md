@@ -28,7 +28,7 @@ Assistive technology is too often expensive, tied to special hardware and hard t
 
 - **It sees:** follow the class from any seat with a live, steady, magnified view, Text Clarity, comfortable reading colors and correction for screens seen at an angle.
 - **It understands:** ask the assistant to read the text in view, explain the scene or answer follow-up questions.
-- **It remembers:** photos, recordings and answers gather in lecture notes you can review after class; add transcripts locally from your recordings.
+- **It remembers:** photos, recordings and answers gather in lecture notes you can review after class; add transcripts from saved recordings when you choose.
 
 OkuFlow is a **live camera magnifier**, for a page on your desk, a whiteboard or a projected slide. It does not magnify your computer's desktop.
 
@@ -103,7 +103,12 @@ See [Math setup and limits](docs/uct_native_formula.md).
 
 Record microphone audio or choose no microphone for silent video. Captures, readings and explanations gather in local HTML lecture notes. The default folder is `Documents\OkuFlow\`; you can choose another location.
 
-**Privacy-respecting local transcription:** open recorded-video notes in Chrome and choose Transcribe. Grant access to the folder containing your recording, then explicitly choose a speech model and processor in the [OkuFlow transcription tool](https://okuflow.com/transcribe/). First use downloads the selected model and runtime. Speech recognition runs on your own computer, without an inference server or audio/text upload. Returned text appears beneath the recording and is saved beside it as a transcript sidecar. Browser caches can be cleared or evicted, so a later session may need another download.
+**Transcribe a saved recording (development build).** After recording stops,
+open **Settings → Notes and files → Transcribe video audio**. Select the
+recording, check the AI provider and choose **Send audio**. OkuFlow extracts the
+audio on your computer. Only audio and a transcription request go to the
+provider. Choose **Add to lecture notes** to keep the text in your current
+notes or **Save (.txt)** to export a text file. Recording never starts transcription.
 
 Ask permission before recording a lecture or other people.
 
@@ -145,19 +150,52 @@ Install OkuFlow Camera, enable USB debugging and authorize your computer on the 
 
 The magnifier works without AI. **Read** transcribes the text in view, **Explain** describes the scene, and **Assistant** supports follow-up questions. Requests run when you ask. Answers appear in large text; **Read Aloud** speaks only when you choose it, using a Windows voice installed on your PC.
 
-In the Assistant, Send prepares app control automatically when it
-is enabled. Your request allows the selected provider to observe OkuFlow's
-current view for that turn, without a second image-sharing prompt. External MCP
-clients, photos and recording retain their separate permission controls.
+In the development build, choose the **harness** (the program that runs
+your assistant), **model** and **effort** above the message box. Use
+**Ctrl+Shift+M** to search models or **Ctrl+Shift+E** to pick a reasoning
+level when the model offers one. You can [save several agents](docs/acp.md#choose-a-harness-model-and-effort)
+and switch between them here. Logos help identify programs and models.
+The checkmark shows your selection. A microphone beside a model means it
+advertises voice input.
+
+New Codex configurations use **GPT-6-Luna** with **Low** effort. Your saved
+model choice takes precedence. If you have Claude Code for Windows, select
+**+ Claude** in the harness list to [connect it](docs/acp.md#connect-claude-code).
+
+Ask “Where is the orange button?” for a description. To make a change,
+open the model picker with **Ctrl+Shift+M**. Choose **Assistant control**
+at the bottom, review the permissions and ask “Zoom in on the orange button”
+or “Zoom in on the word START and make the text pink on black.”
+Changing models leaves the control setting alone.
+
+Click the microphone in Assistant or press
+**Ctrl+Shift+D** to record up to 90 seconds. Stop, listen and choose **Send**.
+During recording or playback, Enter in the message box stops it for review.
+Try saying “Set zoom to three times.” [Voice messages](docs/acp.md#send-a-voice-message)
+require an audio-capable model or agent. The same control permissions apply
+to typed and spoken requests.
+
+For a transcript, choose **Transcribe voice message** after recording or
+**Transcribe video audio** in an empty chat or Assistant settings for a saved MP4, M4A or WAV.
+[Audio transcription](docs/acp.md#transcribe-a-recording) sends the sound in
+short sections. Video frames stay on your computer. After stopping partway
+through a file, choose **Continue** to pick up from the last completed section.
+For a voice message, choose **Use in message** to replace the audio attachment
+with editable text. You can review the draft before sending it.
+
+With Codex Assistant control enabled, Send lets Codex observe the current
+view for that turn. With a local ACP agent, you choose when to attach a
+view. Sharing OkuFlow tools also requires External MCP control and your
+approval of a time-limited connection. Photos and recording have separate grants.
 
 Choose where the requested image goes:
 
 | Provider | What to expect |
 | --- | --- |
-| Codex / ChatGPT | Uses your signed-in Codex CLI and an online service. Requests can send text and attached camera images to the provider. Access, usage limits and any charges are separate. |
-| OpenAI-compatible vision endpoint | Configure your own endpoint, including a local model. Its network behavior depends on your setup. |
+| Codex / ChatGPT | Uses your signed-in Codex CLI and an online service. Requests can send text, voice messages and attached camera images to the provider. Access, usage limits and any charges are separate. |
+| [Local agent (ACP)](docs/acp.md) | Choose a trusted, signed-in agent or adapter. It runs with your Windows permissions and can use online services. Read and Explain need an agent that accepts images. |
 
-Check your provider's privacy terms before sending sensitive material. Local recording transcription is a separate browser workflow: it downloads its model, but does not upload the recording or transcript.
+Check your provider's privacy terms before sending sensitive material. This also applies to transcription. The selected provider may process or retain audio remotely.
 
 ## What's next
 

@@ -6,9 +6,9 @@
 #endif
 
 #include "okuflow/app/color_schemes.hpp"
-#include "okuflow/app/protected_secret_store.hpp"
 #include "okuflow/app/settings_controller.hpp"
 #include "okuflow/app/settings_store.hpp"
+#include "okuflow/app/acp_profiles.hpp"
 #include "okuflow/cuda/cuda_interop.hpp"
 
 #include <QDir>
@@ -165,9 +165,49 @@ class SettingsStoreTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void harnessDiscoveryIsLocalAndInert()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        auto touch=[&](const QString& relative) {
+            QFile file(root.filePath(relative));
+            QVERIFY(QDir().mkpath(QFileInfo(file).absolutePath()));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("fixture, not an executable");
+        };
+        touch("grok.exe");
+        touch("claude.exe");
+        touch("agy.cmd");
+        touch("opencode.ps1");
+        touch("node_modules/@opencode/cli/bin/opencode.exe");
+        const auto profiles=okuflow::settings::FindAcpPrograms({".","",root.path(),root.path()});
+        QCOMPARE(profiles.size(),3);
+        QCOMPARE(profiles.at(0).name,"Grok");
+        QCOMPARE(profiles.at(0).arguments,QStringList({"agent","stdio"}));
+        QCOMPARE(profiles.at(1).name,"Claude");
+        QVERIFY(okuflow::settings::NeedsClaudeAdapter(profiles.at(1)));
+        QCOMPARE(profiles.at(2).name,"OpenCode");
+        QCOMPARE(profiles.at(2).arguments,QStringList{"acp"});
+        touch(".local/bin/claude.exe");
+        const auto standard=okuflow::settings::FindAcpPrograms({},root.path());
+        QCOMPARE(standard.size(),1);
+        QVERIFY(okuflow::settings::NeedsClaudeAdapter(standard.front()));
+        touch("another/claude-agent-acp.exe");
+        const auto adapters=okuflow::settings::FindAcpPrograms({root.path(),root.filePath("another")},root.path());
+        QCOMPARE(adapters.size(),3);
+        QVERIFY(!okuflow::settings::NeedsClaudeAdapter(adapters.at(1)));
+        QVERIFY(adapters.at(1).executable.endsWith("claude-agent-acp.exe"));
+        touch("only-scripts/claude.cmd");
+        QVERIFY(okuflow::settings::FindAcpPrograms({".",root.filePath("only-scripts")}).empty());
+        for (const auto& profile:profiles) {
+            QVERIFY(QFileInfo(profile.executable).isAbsolute());
+            QVERIFY(profile.executable.endsWith(".exe"));
+            QVERIFY(!profile.tools && profile.model.isEmpty() && profile.effort.isEmpty());
+        }
+    }
     void uctModelDefaultsMigrationAndRoundTrip();
     void uctModelSelectionCommitPreservesPreviousOnSaveFailure();
-    void uctModelSelectionDefersUnrelatedCleanup();
+    void uctModelSelectionPreservesAgentConfiguration();
     void controlSettingsAndConversationKinds();
     void liveRecapDurationIsBoundedAndPreservesOtherPreferences();
     void defaultsUseLunaLow();
@@ -201,15 +241,7 @@ private slots:
     void controllerReportsSizeLimitAndKeepsValidPrimary();
     void committedSnapshotSeparatesLiveAndFailedSave();
     void committedSnapshotTracksRecoveredBackup();
-    void committedSnapshotTracksPartialCredentialCommit();
     void capHoldsDocumentedCapacity();
-    void credentialDeletionRetries_data();
-    void credentialDeletionRetries();
-    void pendingDeletionNeverReusesReplacementKey_data();
-    void pendingDeletionNeverReusesReplacementKey();
-    void credentialRotationKeepsRecoverableEndpointBinding_data();
-    void credentialRotationKeepsRecoverableEndpointBinding();
-    void unchangedCredentialBindingDoesNotCreateGenerations();
     void ignoresPlaintextApiKeyField();
     void clampsOutOfRangeValues();
     void sixteenXZoomPreservesSettingsAndBoundsProfiles();
@@ -294,18 +326,20 @@ void SettingsStoreTests::uctModelSelectionCommitPreservesPreviousOnSaveFailure()
     QVERIFY(controller.Settings().ultraClearTextModels==desired);
     QVERIFY(Load(path)->ultraClearTextModels==desired);
 }
-void SettingsStoreTests::uctModelSelectionDefersUnrelatedCleanup()
+void SettingsStoreTests::uctModelSelectionPreservesAgentConfiguration()
 {
     QTemporaryDir dir;QVERIFY(dir.isValid());const auto path=dir.filePath("models.json");
-    PersistentSettings initial;initial.assistive.pendingCredentialRemovals={"private-fixture-removal"};
-    QVERIFY(Save(path,initial));int removals=0;
-    SettingsController::StorageOperations storage;
-    storage.removeSecret=[&](const QString&,QString*){++removals;return false;};
-    SettingsController controller(path,storage);
+    PersistentSettings initial;initial.assistive.aiProvider="acp";
+    initial.assistive.acpExecutable="fixture-agent.exe";
+    initial.assistive.acpArguments={"--mode","ACP fixture"};
+    QVERIFY(Save(path,initial));
+    SettingsController controller(path);
     auto desired=controller.Settings().ultraClearTextModels;desired.cpuDetector=uct::ModelTier::Small;
-    QVERIFY(controller.SaveModelSelection(controller.Settings().currentConfig,desired));QCOMPARE(removals,0);
+    QVERIFY(controller.SaveModelSelection(controller.Settings().currentConfig,desired));
     const auto persisted=Load(path);QVERIFY(persisted);QVERIFY(persisted->ultraClearTextModels==desired);
-    QVERIFY(persisted->assistive.pendingCredentialRemovals.contains("private-fixture-removal"));
+    QCOMPARE(persisted->assistive.aiProvider,"acp");
+    QCOMPARE(persisted->assistive.acpExecutable,initial.assistive.acpExecutable);
+    QCOMPARE(persisted->assistive.acpArguments,initial.assistive.acpArguments);
 }
 
 void SettingsStoreTests::controlSettingsAndConversationKinds()
@@ -518,6 +552,13 @@ void SettingsStoreTests::modelDefaultsPreserveExplicitSelections()
     QCOMPARE(missingModel.settings->assistive.codexModel,
              QStringLiteral("gpt-6-luna"));
     QVERIFY(!missingModel.migrationApplied);
+    for (const QString& empty : {QString{},QStringLiteral("  ")}) {
+        QVERIFY(WriteJson(path, QJsonObject{{"version",16},
+            {"assistive",QJsonObject{{"codexModel",empty}}}}));
+        const auto loaded=LoadDetailed(path);
+        QVERIFY(loaded.settings.has_value());
+        QCOMPARE(loaded.settings->assistive.codexModel,QStringLiteral("gpt-6-luna"));
+    }
 
     for (const QString& model : {QStringLiteral("gpt-5.6-luna"),
                                  QStringLiteral("gpt-6-luna"),
@@ -630,11 +671,13 @@ void SettingsStoreTests::roundTripPreservesAdvancedConfig()
     expected.assistive.codexCodingEnabled = true;
     expected.assistive.codexWorkspaceDirectory = QStringLiteral("C:/workspace");
     expected.assistive.assistantInstructions = QStringLiteral("Reply clearly.");
-    expected.assistive.vlmApiUrl = QStringLiteral("https://example.invalid/v1");
-    expected.assistive.vlmApiKey = QStringLiteral("secret");
-    expected.assistive.vlmCredentialId = QStringLiteral("OkuFlow/Test Round Trip");
-    expected.assistive.pendingCredentialRemovals = {QStringLiteral("fixture-delete-id")};
-    expected.assistive.vlmModel = QStringLiteral("vision");
+    expected.assistive.acpExecutable = "assistant.exe";
+    expected.assistive.acpArguments = {"--stdio","one argument with spaces","$literal&"};
+    expected.assistive.acpTools = true;
+    expected.assistive.acpName = "Study";
+    expected.assistive.acpModel = "full";
+    expected.assistive.acpEffort = "persistent";
+    expected.assistive.acpAlternatives.push_back({"Personal","custom.exe",{"--stdio","one & two"},"base",false,"high"});
     expected.assistive.vlmPrompt = QStringLiteral("Describe.");
     expected.assistive.ttsEngine = QStringLiteral("winrt");
     expected.assistive.ttsVoiceName = QStringLiteral("Natural Voice");
@@ -654,11 +697,17 @@ void SettingsStoreTests::roundTripPreservesAdvancedConfig()
     QVERIFY(Save(path, expected));
     const auto loaded = Load(path);
     QVERIFY(loaded.has_value());
-    QVERIFY(loaded->assistive.vlmApiKey.isEmpty());
-    QCOMPARE(loaded->assistive.vlmCredentialId,
-             expected.assistive.vlmCredentialId);
-    QCOMPARE(loaded->assistive.pendingCredentialRemovals,
-             expected.assistive.pendingCredentialRemovals);
+    QCOMPARE(loaded->assistive.acpExecutable,expected.assistive.acpExecutable);
+    QCOMPARE(loaded->assistive.acpArguments,expected.assistive.acpArguments);
+    QVERIFY(loaded->assistive.acpTools);
+    QCOMPARE(loaded->assistive.acpName,expected.assistive.acpName);
+    QCOMPARE(loaded->assistive.acpModel,expected.assistive.acpModel);
+    QCOMPARE(loaded->assistive.acpEffort,expected.assistive.acpEffort);
+    QCOMPARE(loaded->assistive.acpAlternatives.size(),1);
+    const auto& second=loaded->assistive.acpAlternatives.front();
+    QCOMPARE(second.name,"Personal"); QCOMPARE(second.executable,"custom.exe");
+    QCOMPARE(second.arguments,expected.assistive.acpAlternatives.front().arguments);
+    QVERIFY(!second.tools); QCOMPARE(second.model,"base"); QCOMPARE(second.effort,"high");
 
     QFile savedFile(path);
     QVERIFY(savedFile.open(QIODevice::ReadOnly));
@@ -1510,53 +1559,6 @@ void SettingsStoreTests::committedSnapshotTracksRecoveredBackup()
     QCOMPARE(controller.LastCommittedSettings()->currentConfig.zoomAmount,3.0f);
 }
 
-void SettingsStoreTests::committedSnapshotTracksPartialCredentialCommit()
-{
-    QTemporaryDir dir; QVERIFY(dir.isValid());
-    const auto path = dir.filePath(QStringLiteral("settings.json"));
-    PersistentSettings initial;
-    initial.assistive.vlmCredentialId = QStringLiteral("snapshot-fixture");
-    QVERIFY(Save(path,initial));
-    bool failRemoval = true, failCleanup = false;
-    int saves = 0;
-    SettingsController::StorageOperations storage;
-    storage.readSecret = [](const QString&) {
-        return ProtectedSecretResult{ProtectedSecretResult::Status::Found,QStringLiteral("fixture-only-secret"),{}};
-    };
-    storage.writeSecret = [](const QString&,const QString&,QString*) { return true; };
-    storage.removeSecret = [&](const QString&,QString* error) {
-        if (failRemoval) { *error = QStringLiteral("fixture removal failed"); return false; }
-        return true;
-    };
-    storage.saveSettings = [&](const QString& target,const PersistentSettings& value) {
-        ++saves;
-        if (failCleanup && value.assistive.pendingCredentialRemovals.isEmpty()) return SaveStatus::Failed;
-        return SaveDetailed(target,value);
-    };
-    SettingsController controller(path,storage);
-    QVERIFY(controller.LastCommittedSettings());
-    QVERIFY(controller.LastCommittedSettings()->assistive.vlmApiKey.isEmpty());
-    QVERIFY(!controller.Settings().assistive.vlmApiKey.isEmpty());
-    controller.MutableSettings().assistive.vlmApiKey.clear();
-    auto changed = controller.Settings().currentConfig; changed.zoomAmount = 6.0f;
-    QVERIFY(!controller.Save(changed)); // settings committed, later removal failed
-    QCOMPARE(saves,1);
-    QCOMPARE(controller.LastCommittedSettings()->currentConfig.zoomAmount,6.0f);
-    QVERIFY(controller.LastCommittedSettings()->assistive.vlmCredentialId.isEmpty());
-    QCOMPARE(controller.LastCommittedSettings()->assistive.pendingCredentialRemovals.size(),1);
-    QCOMPARE(Serialize(*controller.LastCommittedSettings()),ReadBytes(path));
-    failRemoval = false; failCleanup = true;
-    QVERIFY(!controller.Save(changed)); // initial commit succeeded, cleanup commit refused
-    QCOMPARE(saves,3);
-    QCOMPARE(controller.LastCommittedSettings()->assistive.pendingCredentialRemovals.size(),1);
-    QCOMPARE(Serialize(*controller.LastCommittedSettings()),ReadBytes(path));
-    failCleanup = false;
-    QVERIFY(controller.Save(changed));
-    QVERIFY(controller.LastCommittedSettings()->assistive.pendingCredentialRemovals.isEmpty());
-    QVERIFY(controller.LastCommittedSettings()->assistive.vlmApiKey.isEmpty());
-    QCOMPARE(Serialize(*controller.LastCommittedSettings()),ReadBytes(path));
-}
-
 void SettingsStoreTests::capHoldsDocumentedCapacity()
 {
     // Index entries are created with at most 60 title and 160 preview UTF-16
@@ -1596,244 +1598,6 @@ void SettingsStoreTests::capHoldsDocumentedCapacity()
     QCOMPARE(loaded->customPresets.size(), settings.customPresets.size());
 }
 
-void SettingsStoreTests::credentialDeletionRetries_data()
-{
-    QTest::addColumn<bool>("failSave");
-    QTest::addColumn<bool>("restart");
-    QTest::newRow("settings-save-failure-same-controller") << true << false;
-    QTest::newRow("settings-save-failure-restart") << true << true;
-    QTest::newRow("secret-remove-failure-same-controller") << false << false;
-    QTest::newRow("secret-remove-failure-restart") << false << true;
-}
-
-void SettingsStoreTests::credentialDeletionRetries()
-{
-    QFETCH(bool, failSave);
-    QFETCH(bool, restart);
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("settings.json"));
-    PersistentSettings initial;
-    initial.assistive.vlmCredentialId = QStringLiteral("fixture-secret-id");
-    QVERIFY(Save(path, initial));
-    int readCalls = 0;
-    int removeCalls = 0;
-    int saveCalls = 0;
-    bool secretExists = true;
-    SettingsController::StorageOperations storage;
-    storage.readSecret = [&](const QString& id) {
-        ++readCalls;
-        if (id != QStringLiteral("fixture-secret-id"))
-            return ProtectedSecretResult{ProtectedSecretResult::Status::Error, {}, QStringLiteral("wrong fixture id")};
-        return ProtectedSecretResult{ProtectedSecretResult::Status::Found,
-                                     QStringLiteral("fixture-secret"), {}};
-    };
-    storage.writeSecret = [](const QString&, const QString&, QString*) { return false; };
-    storage.removeSecret = [&](const QString& id, QString* error) {
-        ++removeCalls;
-        if (id != QStringLiteral("fixture-secret-id")) return false;
-        if (!failSave && removeCalls == 1) {
-            *error = QStringLiteral("fixture removal failure");
-            return false;
-        }
-        secretExists = false;
-        return true;
-    };
-    storage.saveSettings = [&](const QString& target, const PersistentSettings& value) {
-        ++saveCalls;
-        if (!value.assistive.vlmCredentialId.isEmpty()) return SaveStatus::Failed;
-        if (failSave && saveCalls == 1) return SaveStatus::Failed;
-        return SaveDetailed(target, value);
-    };
-    SettingsController controller(path, storage);
-    QCOMPARE(readCalls, 1);
-    controller.MutableSettings().assistive.vlmApiKey.clear();
-    QVERIFY(!controller.Save(controller.Settings().currentConfig));
-    QVERIFY(secretExists);
-    QCOMPARE(removeCalls, failSave ? 0 : 1);
-    QCOMPARE(controller.Settings().assistive.vlmCredentialId,
-             failSave ? QStringLiteral("fixture-secret-id") : QString());
-    std::unique_ptr<SettingsController> restarted;
-    SettingsController* retryController = &controller;
-    if (restart) {
-        restarted = std::make_unique<SettingsController>(path, storage);
-        restarted->MutableSettings().assistive.vlmApiKey.clear();
-        retryController = restarted.get();
-    }
-    QVERIFY(retryController->Save(retryController->Settings().currentConfig));
-    QVERIFY(!secretExists);
-    QCOMPARE(removeCalls, failSave ? 1 : 2);
-    QVERIFY(retryController->Settings().assistive.vlmCredentialId.isEmpty());
-    const auto loaded = Load(path);
-    QVERIFY(loaded.has_value());
-    QVERIFY(loaded->assistive.vlmCredentialId.isEmpty());
-    QVERIFY(loaded->assistive.pendingCredentialRemovals.isEmpty());
-    QVERIFY(retryController->Save(retryController->Settings().currentConfig));
-    QCOMPARE(removeCalls, failSave ? 1 : 2);
-}
-
-void SettingsStoreTests::pendingDeletionNeverReusesReplacementKey_data()
-{
-    QTest::addColumn<bool>("restart");
-    QTest::newRow("same-controller-retry") << false;
-    QTest::newRow("restart-after-failed-publication") << true;
-}
-
-void SettingsStoreTests::pendingDeletionNeverReusesReplacementKey()
-{
-    QFETCH(bool, restart);
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString path = directory.filePath(QStringLiteral("settings.json"));
-    const QString oldId = ProtectedSecretStore::DefaultVlmCredentialId();
-    PersistentSettings initial;
-    initial.assistive.pendingCredentialRemovals = {oldId};
-    QVERIFY(Save(path, initial));
-    QMap<QString, QString> secrets;
-    secrets.insert(oldId, QStringLiteral("old fixture key"));
-    QStringList removedIds;
-    QString replacementId;
-    bool failPublication = true;
-    SettingsController::StorageOperations storage;
-    storage.readSecret = [&](const QString& id) {
-        if (!secrets.contains(id)) return ProtectedSecretResult{};
-        return ProtectedSecretResult{ProtectedSecretResult::Status::Found, secrets.value(id), {}};
-    };
-    storage.writeSecret = [&](const QString& id, const QString& key, QString*) {
-        replacementId = id;
-        secrets.insert(id, key);
-        return true;
-    };
-    storage.removeSecret = [&](const QString& id, QString*) {
-        removedIds.append(id);
-        secrets.remove(id);
-        return true;
-    };
-    storage.saveSettings = [&](const QString& target, const PersistentSettings& value) {
-        if (failPublication) return SaveStatus::Failed;
-        return SaveDetailed(target, value);
-    };
-    SettingsController controller(path, storage);
-    controller.MutableSettings().assistive.vlmApiKey = QStringLiteral("new fixture key");
-    QVERIFY(!controller.Save(controller.Settings().currentConfig));
-    QVERIFY(!replacementId.isEmpty());
-    QVERIFY(replacementId != oldId);
-    QCOMPARE(secrets.value(oldId), QStringLiteral("old fixture key"));
-    QCOMPARE(secrets.value(replacementId), QStringLiteral("new fixture key"));
-    QVERIFY(removedIds.isEmpty());
-    const QString firstReplacementId = replacementId;
-    QVERIFY(!controller.Save(controller.Settings().currentConfig));
-    QCOMPARE(replacementId, firstReplacementId);
-    QCOMPARE(secrets.size(), 2);
-    const auto failedDisk = Load(path);
-    QVERIFY(failedDisk.has_value());
-    QCOMPARE(failedDisk->assistive.pendingCredentialRemovals, QStringList{oldId});
-    QVERIFY(failedDisk->assistive.vlmCredentialId.isEmpty());
-    failPublication = false;
-    if (restart) {
-        SettingsController restarted(path, storage);
-        QVERIFY(restarted.Save(restarted.Settings().currentConfig));
-    } else {
-        QVERIFY(controller.Save(controller.Settings().currentConfig));
-        QCOMPARE(controller.Settings().assistive.vlmCredentialId, replacementId);
-    }
-    QCOMPARE(removedIds, QStringList{oldId});
-    QVERIFY(!secrets.contains(oldId));
-    QCOMPARE(secrets.value(replacementId), QStringLiteral("new fixture key"));
-    const auto savedDisk = Load(path);
-    QVERIFY(savedDisk.has_value());
-    QVERIFY(savedDisk->assistive.pendingCredentialRemovals.isEmpty());
-    QCOMPARE(savedDisk->assistive.vlmCredentialId, restart ? QString() : replacementId);
-}
-
-void SettingsStoreTests::credentialRotationKeepsRecoverableEndpointBinding_data()
-{
-    QTest::addColumn<bool>("commitReplacement");
-    QTest::addColumn<bool>("changeKey");
-    QTest::newRow("failed-settings-publication") << false << true;
-    QTest::newRow("recover-backup-after-rotation") << true << true;
-    QTest::newRow("endpoint-only-failed-publication") << false << false;
-}
-
-void SettingsStoreTests::credentialRotationKeepsRecoverableEndpointBinding()
-{
-    QFETCH(bool, commitReplacement);
-    QFETCH(bool, changeKey);
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const auto path = directory.filePath(QStringLiteral("settings.json"));
-    const auto oldId = QStringLiteral("fixture-original-key-id");
-    const auto oldKey = QStringLiteral("fixture-key-a");
-    const auto newKey = changeKey ? QStringLiteral("fixture-key-b") : oldKey;
-    PersistentSettings original;
-    original.assistive.aiProvider = QStringLiteral("vlm");
-    original.assistive.vlmApiUrl = QStringLiteral("https://endpoint-a.invalid/v1");
-    original.assistive.vlmCredentialId = oldId;
-    QVERIFY(Save(path, original));
-    QMap<QString, QString> secrets{{oldId, oldKey}};
-    int writes = 0;
-    SettingsController::StorageOperations storage;
-    storage.readSecret = [&](const QString& id) {
-        return secrets.contains(id)
-            ? ProtectedSecretResult{ProtectedSecretResult::Status::Found, secrets.value(id), {}}
-            : ProtectedSecretResult{};
-    };
-    storage.writeSecret = [&](const QString& id, const QString& value, QString*) {
-        ++writes;
-        secrets.insert(id, value);
-        return true;
-    };
-    storage.removeSecret = [&](const QString& id, QString*) { secrets.remove(id); return true; };
-    storage.saveSettings = [&](const QString& target, const PersistentSettings& value) {
-        return commitReplacement ? SaveDetailed(target, value) : SaveStatus::Failed;
-    };
-    SettingsController controller(path, storage);
-    controller.MutableSettings().assistive.vlmApiUrl = QStringLiteral("https://endpoint-b.invalid/v1");
-    controller.MutableSettings().assistive.vlmApiKey = newKey;
-    QCOMPARE(controller.Save(controller.Settings().currentConfig), commitReplacement);
-    const auto replacementId = controller.Settings().assistive.vlmCredentialId;
-    QVERIFY(replacementId != oldId);
-    QCOMPARE(secrets.value(oldId), oldKey);
-    QCOMPARE(secrets.value(replacementId), newKey);
-    QCOMPARE(writes, 1);
-    if (!commitReplacement) {
-        QVERIFY(!controller.Save(controller.Settings().currentConfig));
-        QCOMPARE(controller.Settings().assistive.vlmCredentialId, replacementId);
-        QCOMPARE(writes, 1); // retry the same staged immutable generation
-    } else {
-        QVERIFY(WriteBytes(path, "{ corrupt primary"));
-    }
-    SettingsController restarted(path, storage);
-    QCOMPARE(restarted.Settings().assistive.vlmApiUrl, original.assistive.vlmApiUrl);
-    QCOMPARE(restarted.Settings().assistive.vlmCredentialId, oldId);
-    QCOMPARE(restarted.Settings().assistive.vlmApiKey, oldKey);
-}
-
-void SettingsStoreTests::unchangedCredentialBindingDoesNotCreateGenerations()
-{
-    QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const auto path = directory.filePath(QStringLiteral("settings.json"));
-    PersistentSettings original;
-    original.assistive.vlmApiUrl = QStringLiteral("https://endpoint-a.invalid/v1");
-    original.assistive.vlmCredentialId = QStringLiteral("fixture-key-id");
-    QVERIFY(Save(path, original));
-    int writes = 0;
-    SettingsController::StorageOperations storage;
-    storage.readSecret = [](const QString&) {
-        return ProtectedSecretResult{ProtectedSecretResult::Status::Found,
-                                     QStringLiteral("fixture-key-a"), {}};
-    };
-    storage.writeSecret = [&](const QString&, const QString&, QString*) { ++writes; return true; };
-    storage.removeSecret = [](const QString&, QString*) { return true; };
-    storage.saveSettings = SaveDetailed;
-    SettingsController controller(path, storage);
-    QVERIFY(controller.Save(controller.Settings().currentConfig));
-    QVERIFY(controller.Save(controller.Settings().currentConfig));
-    QCOMPARE(controller.Settings().assistive.vlmCredentialId, original.assistive.vlmCredentialId);
-    QCOMPARE(writes, 0);
-}
-
 void SettingsStoreTests::ignoresPlaintextApiKeyField()
 {
     QTemporaryDir dir;
@@ -1846,11 +1610,20 @@ void SettingsStoreTests::ignoresPlaintextApiKeyField()
             {QStringLiteral("version"), 15},
             {QStringLiteral("assistive"),
              QJsonObject{
+                 {"aiProvider","openai-compatible"},{"vlmApiUrl","https://retired.invalid"},
+                 {"vlmModel","retired-model"},{"vlmCredentialId","retired-key"},
+                 {"acpExecutable","must-not-start.exe"},{"acpTools",true},
                  {QStringLiteral("vlmApiKey"), secret}}}}));
 
     SettingsController controller(path);
-    QVERIFY(controller.Settings().assistive.vlmApiKey.isEmpty());
-    QVERIFY(controller.Settings().assistive.vlmCredentialId.isEmpty());
+    QCOMPARE(controller.Settings().assistive.aiProvider,QString("acp"));
+    QVERIFY(controller.Settings().assistive.acpExecutable.isEmpty());
+    QVERIFY(!controller.Settings().assistive.acpTools);
+    QVERIFY(controller.Save(controller.Settings().currentConfig));
+    QFile saved(path);QVERIFY(saved.open(QIODevice::ReadOnly));
+    const auto bytes = saved.readAll();
+    QVERIFY(!bytes.contains("vlmApi") && !bytes.contains("vlmCredential") && !bytes.contains("retired"));
+    QVERIFY(!bytes.contains("must-not-start") && !bytes.contains(secret.toUtf8()));
 }
 
 void SettingsStoreTests::equivalenceUsesUiTolerances()

@@ -22,7 +22,6 @@ constexpr std::pair<std::string_view,Field> kFields[]{
     {"assistant_preferences.provider",Field::AssistantProvider},
     {"assistant_preferences.codexModel",Field::AssistantCodexModel},
     {"assistant_preferences.codexReasoning",Field::AssistantReasoning},
-    {"assistant_preferences.httpModel",Field::AssistantHttpModel},
     {"assistant_preferences.instructions",Field::AssistantInstructions},
     {"assistant_preferences.explainPrompt",Field::AssistantExplainPrompt},
     {"assistant_preferences.ttsVoice",Field::AssistantVoice},
@@ -30,11 +29,12 @@ constexpr std::pair<std::string_view,Field> kFields[]{
     {"notes_output.lectureNotes",Field::LectureNotes}};
 bool Configuration(Field f) {
     return f==Field::AssistantProvider || f==Field::AssistantCodexModel || f==Field::AssistantReasoning
-        || f==Field::AssistantHttpModel || f==Field::AssistantInstructions || f==Field::AssistantExplainPrompt;
+        || f==Field::AssistantInstructions || f==Field::AssistantExplainPrompt;
 }
 bool Secret(const QString& value,const settings::AssistiveSettings& cfg) {
-    const auto configured=cfg.vlmApiKey.trimmed(), environment=qEnvironmentVariable("OKUFLOW_VLM_API_KEY").trimmed();
-    return (!configured.isEmpty() && value.contains(configured)) || (!environment.isEmpty() && value.contains(environment));
+    Q_UNUSED(cfg);
+    const auto environment=qEnvironmentVariable("OKUFLOW_VLM_API_KEY").trimmed();
+    return (!environment.isEmpty() && value.contains(environment));
 }
 QStringList Reasoning(const QJsonArray& catalog,const QString& model) {
     QStringList out;
@@ -66,9 +66,9 @@ std::map<Field,QJsonValue> AppControlTarget::AssistantParameterFields() const {
         }
     }
     return {{Field::AssistantSceneExplain,app_.AgentSceneState().value("requested")},{Field::AssistantOverlay,app_.assistiveOverlayEnabled_},
-        {Field::AssistantProvider,cfg.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"openai-compatible"},
+        {Field::AssistantProvider,cfg.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"acp"},
         {Field::AssistantCodexModel,cfg.codexModel},{Field::AssistantReasoning,cfg.codexReasoningEffort},
-        {Field::AssistantHttpModel,cfg.vlmModel},{Field::AssistantInstructions,cfg.assistantInstructions},
+        {Field::AssistantInstructions,cfg.assistantInstructions},
         {Field::AssistantExplainPrompt,cfg.vlmPrompt},{Field::AssistantVoice,voice.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(voice)},{Field::AssistantTtsRate,cfg.ttsRate},
         {Field::LectureNotes,cfg.lectureNotesEnabled}};
 }
@@ -127,10 +127,9 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
         switch(field) {
         case Field::AssistantSceneExplain:return QJsonValue(QJsonValue::Null);
         case Field::AssistantOverlay:return committed->currentConfig.assistiveOverlayEnabled;
-        case Field::AssistantProvider:return stored.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"openai-compatible";
+        case Field::AssistantProvider:return stored.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"acp";
         case Field::AssistantCodexModel:return stored.codexModel;
         case Field::AssistantReasoning:return stored.codexReasoningEffort;
-        case Field::AssistantHttpModel:return stored.vlmModel;
         case Field::AssistantInstructions:return stored.assistantInstructions;
         case Field::AssistantExplainPrompt:return stored.vlmPrompt;
         case Field::AssistantTtsRate:return stored.ttsRate;
@@ -180,11 +179,12 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
             item.insert("writable",false);item.insert("policyReason","native_scene_active");
         }
         const bool codex=cfg.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0;
-        if((!codex && (field==Field::AssistantCodexModel || field==Field::AssistantReasoning)) || (codex && field==Field::AssistantHttpModel)) {
+        if((!codex && (field==Field::AssistantCodexModel || field==Field::AssistantReasoning))) {
             item.insert("effective",QJsonValue(QJsonValue::Null));item.insert("inactiveReason","provider_not_selected");
         }
         if(field==Field::AssistantSceneExplain) {
             const auto state=app_.AgentSceneState();
+            if (!codex) { item.insert("writable",false); item.insert("policyReason","provider_not_selected"); }
             item.insert("effective",state.value("effective"));
             item.insert("saved",QJsonValue(QJsonValue::Null));
             item.insert("persistence","context_only");
@@ -247,10 +247,9 @@ std::optional<bool> AppControlTarget::ApplyAssistantParameter(const FieldWrite& 
     case Field::AssistantOverlay:
         app_.assistiveOverlayEnabled_=write.value.toBool();
         if(app_.uiState_->assistiveOverlayCheckbox_) {QSignalBlocker blocker(app_.uiState_->assistiveOverlayCheckbox_);app_.uiState_->assistiveOverlayCheckbox_->setChecked(app_.assistiveOverlayEnabled_);}break;
-    case Field::AssistantProvider:cfg.aiProvider=write.value=="codex"?"codex":"openai";break;
+    case Field::AssistantProvider:cfg.aiProvider=write.value=="codex"?"codex":"acp";break;
     case Field::AssistantCodexModel:cfg.codexModel=write.value.toString();break;
     case Field::AssistantReasoning:cfg.codexReasoningEffort=write.value.toString();break;
-    case Field::AssistantHttpModel:cfg.vlmModel=write.value.toString();break;
     case Field::AssistantInstructions:cfg.assistantInstructions=write.value.toString();break;
     case Field::AssistantExplainPrompt:cfg.vlmPrompt=write.value.toString();break;
     case Field::AssistantVoice:

@@ -225,6 +225,22 @@ ControlPlan AppControlTarget::Prepare(ToolId tool, const QJsonObject& args, cons
     }
     case ToolId::ReadingColors: {
         const auto intent = args["intent"].toString();
+        const bool thresholdOnly = app_.MediaViewSelected() && !app_.SelectedMediaGpuProcessingAvailable();
+        if (intent == "custom") {
+            // Use the native editor's complete atomic recipe. Its high stop
+            // is the text color when the adaptive text mask is active.
+            QJsonObject recipe{{"image.colors.custom.mode","duotone"},{"image.colors.custom.stopCount",2},
+                {"image.colors.custom.stops",QJsonArray{args["backgroundColor"],args["textColor"]}},
+                {"image.colors.custom.stepped",false},{"image.blackWhite.enabled",thresholdOnly}};
+            if (!thresholdOnly) {
+                recipe["image.textClarity.enabled"]=true;
+                recipe["image.textClarity.adaptive.enabled"]=true;
+                recipe["image.textClarity.twoColor"]=true;
+                recipe["image.textClarity.polarity"]="auto";
+            }
+            plan=PrepareImageParameters(ToolId::ImageSettingsSet,recipe);
+            break;
+        }
         QString scheme = args["schemeId"].toString();
         if (intent == "photographic_color" || intent == "grayscale") {
             write(Field::TextClarity,false); write(Field::Adaptive,false); write(Field::TwoColor,false); write(Field::BlackWhite,false);
@@ -237,7 +253,7 @@ ControlPlan AppControlTarget::Prepare(ToolId tool, const QJsonObject& args, cons
         for (const auto& builtIn : color_schemes::BuiltInColorSchemes()) found |= builtIn.id == scheme;
         if (!found) plan.error = "not_found";
         else write(Field::Scheme,scheme);
-        if(app_.MediaViewSelected() && !app_.SelectedMediaGpuProcessingAvailable() && plan.error.isEmpty()) {
+        if(thresholdOnly && plan.error.isEmpty()) {
             // The selected-media CPU path implements a source threshold and
             // color recipe; it does not run CUDA's adaptive text pipeline.
             plan.writes.clear();
@@ -350,6 +366,8 @@ ControlPlan AppControlTarget::Prepare(ToolId tool, const QJsonObject& args, cons
             switch (field.field) {
             case Field::ZoomEnabled: case Field::ZoomAmount: case Field::CenterX: case Field::CenterY:
             case Field::Rotation: case Field::Framing: case Field::Preset: case Field::Camera: return false;
+            case Field::CustomColorRecipe:case Field::CustomColorMode:case Field::CustomColorStopCount:
+            case Field::CustomColorStops:case Field::CustomColorStepped:
             case Field::Scheme:case Field::BlackWhite:case Field::Threshold:case Field::Contrast:case Field::Brightness:
                 return !app_.MediaViewSelected();
             default: return true;

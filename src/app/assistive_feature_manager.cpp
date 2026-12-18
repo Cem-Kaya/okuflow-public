@@ -164,9 +164,11 @@ AssistiveRuntimeConfig AssistiveFeatureManager::BuildRuntimeConfig(
     cfg.codexCodingEnabled = assistive.codexCodingEnabled;
     cfg.codexWorkspaceDirectory = assistive.codexWorkspaceDirectory;
     cfg.assistantInstructions = assistive.assistantInstructions;
-    cfg.vlmApiUrl = assistive.vlmApiUrl;
-    cfg.vlmApiKey = assistive.vlmApiKey;
-    cfg.vlmModel = assistive.vlmModel;
+    cfg.acpExecutable = assistive.acpExecutable;
+    cfg.acpArguments = assistive.acpArguments;
+    cfg.acpModel = assistive.acpModel;
+    cfg.acpEffort = assistive.acpEffort;
+    cfg.acpTools = assistive.acpTools && assistive.externalMcpEnabled;
     cfg.vlmPrompt = assistive.vlmPrompt;
     cfg.ttsEngine = assistive.ttsEngine;
     cfg.ttsVoiceName = assistive.ttsVoiceName;

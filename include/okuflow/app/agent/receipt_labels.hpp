@@ -103,7 +103,7 @@ inline std::string_view ReceiptLabelSource(std::string_view key) {
         {"assistant_preferences.sceneExplain", "Scene Explain"},
         {"assistant_preferences.overlayEnabled", "Assistive Overlay"},
         {"assistant_preferences.provider", "AI Provider"}, {"assistant_preferences.codexModel", "Codex Model"},
-        {"assistant_preferences.codexReasoning", "Codex Reasoning"}, {"assistant_preferences.httpModel", "Model"},
+        {"assistant_preferences.codexReasoning", "Codex Reasoning"},
         {"assistant_preferences.instructions", "Assistant Instructions"},
         {"assistant_preferences.explainPrompt", "Explain Prompt"},
         {"assistant_preferences.ttsVoice", "Read Aloud Voice"}, {"assistant_preferences.ttsRate", "Read Aloud Speed"},

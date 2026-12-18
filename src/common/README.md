@@ -48,13 +48,10 @@ Current contents:
 - on-demand Read transcribes through the vision provider, using Luna 6/low as
   the Codex default; Explain retains its scene prompt. Both share bounded
   image preparation, busy/cancel handling, notes, and manual Read Aloud.
-  Read always opens a new ephemeral Codex thread; Explain continues one stored
-  thread (replaced transparently if it cannot be resumed). OpenAI-compatible
-  Explain resends up to four recent answers as text, kept in memory only.
-  Provider, URL, model, API-key changes and explicit resets clear that history
-  and revoke admission of pending answers, so late replies cannot restore it.
+  Read uses a temporary Codex thread or separate ACP child. Explain reuses
+  the current provider session until reset, configuration or tool scope changes.
 - asynchronous assistive analysis in `assistive_runtime.cpp`, including shared
-  response instructions for Codex and OpenAI-compatible requests plus
+  response instructions for Codex and ACP requests plus
   incrementally maintained HTML lecture notes; ordered bounded background
   storage handles note creation, image encoding, appends, flushes, and closing
   tags with asynchronous failure reporting
@@ -68,8 +65,9 @@ Current contents:
 - stage orchestration and debug compositing in `frame_pipeline.cpp`
   (the unused `ResampleToFill` path and its private dimension cache were removed;
   presentation uses the canonical viewport transform)
-- microphone PCM feeds AAC recording only; browser speech processing is separate
-  from the desktop media pipeline
+- recording PCM feeds the AAC encoder. Transcription reads only a saved
+  file or a finished microphone draft after explicit submission. The notes
+  writer appends escaped transcript text on request.
 - live AV1/H.264 Media Foundation sink-writer recording in `media_writer.cpp`;
   the app owns two instances for synchronized original/processed output. An
   automatic stop retains its terminal result and original failure; an early
@@ -99,13 +97,19 @@ and MCP remain under development, not public release capability.
 Profile-driven periodic analysis changes preserve user-requested reply ownership
 through `SetPeriodicAnalysisEnabled`, while explicit Stop stays unconditional.
 
-`http_agent_client.cpp` supplies the isolated OpenAI-compatible agent loop. It
-requires an explicit frame-free capability test and app-issued control context;
-editing endpoint/model/key never sends inference. Modern tools and legacy functions
-use distinct transcript roles. Every round is prevalidated before sequential core
-submissions, and observation images follow all tool replies and are not resent.
-Network errors expose fixed codes; API keys stay in Authorization headers. Private
-loopback HTTP fixtures exercise the adapter without a provider, camera or desktop.
+`acp_client.cpp` runs a [local ACP v1 agent](../../docs/acp.md), negotiates
+image and audio input, streams text and cancels pending turns. Explicit tool sharing offers
+a single stdio bridge. Native MCP review stays separate from ACP permission
+requests. The client exposes no file or terminal operations.
+`voice_message.hpp` validates one bounded PCM WAV and checks live model
+capabilities for the two Codex clients. The chat model stores only the label.
+The ACP bridge scope follows the active prompt and the native grant.
+`claude_adapter.cpp` handles worker-side download and verification for
+the optional [Claude connection](../../docs/acp.md#connect-claude-code).
+`audio_transcription.cpp` decodes only audio, uses a dedicated restricted
+provider session per section and returns timestamps and text. Continue
+rechecks the completed audio against an in-memory SHA-256 checkpoint before
+uploading any remaining sections. Closing the dialog ends that checkpoint.
 
 Shared chat presentation lives in `visible_chat_session.cpp`, independent of
 widgets and credentials. The runtime admits generation-tagged Explain/followup
@@ -121,8 +125,8 @@ Legacy provider histories remain separate; pending streamed rows are not saved
 as completed answers. Failed/interrupted rows stay outside followup context.
 
 The scoped scene lane in AssistiveRuntime is independent from shared chat and
-native Read/periodic ownership. Its app-issued frame guard fences actual HTTP
-submission, delayed Codex turn/start and terminal presentation/notes. It stays
+native Read ownership. Its app-issued frame guard fences delayed Codex
+turn/start and terminal presentation/notes. It stays
 tool-free, temporary, silent and bounded by the requesting core context.
 
 Ultra Clear Text core lives in `ultra_clear_text.cpp` (stamps, probes,
@@ -142,16 +146,21 @@ retention entries can be deleted. Failed publication preserves previous files.
 A cleanup failure permits one bounded committed overflow and blocks further
 writes until retention cleanup succeeds; restart can recover that overflow.
 
-Ordinary non-coding Codex children use the pinned constrained launch profile
-before inference. Read/Explain stay offline after a coding session. Optional
+All Codex children use the pinned launch checks before inference. The coding
+child inventories MCP in the selected workspace and disables each configured
+server before startup. New and resumed coding threads must report no active
+integrations before receiving input. Read/Explain stay offline after a coding session. Optional
 ordinary Assistant web search requires its internet preference. Changing
 coding/network/workspace permissions retires and replaces the child. The coding
 profile remains an explicit persistent-request opt-in with workspace sandbox
 and network policy. Protocol fixtures verify argv and lifecycle; they do not
 establish live model behavior or OS sandbox acceptance. Upstream
 [App Server documentation](https://learn.chatgpt.com/docs/app-server) describes
-thread/turn sandbox policies; the reviewed 0.160.1 feature inventory remains
-the compatibility authority here.
+thread/turn sandbox policies. Separate feature lists pin 0.160.1 and 0.178.0.
+
+Math builds a bounded tree of native MicroTeX layout atoms. Never pass recognized
+text to the TeX parser, including as a fallback. The picture viewer and annotation
+export share `picture_reader.hpp` to pin the decoder before checking dimensions.
 
 The worker's optional `RefineWordSurface` recovers four-corner geometry from a
 closed uniform surface around already fitted text. Source-supported shear/taper

@@ -2,6 +2,7 @@
 
 #include "okuflow/app/setup_assistant.hpp"
 
+#include "okuflow/common/codex_executable.hpp"
 #include "okuflow/common/maxine_superres.hpp"
 #include "okuflow/ui/live_status_text.hpp"
 #include "okuflow/ui/ui_translation.hpp"
@@ -427,12 +428,7 @@ QString SetupAssistantDialog::FindCodexExecutable(const QString& configuredPath)
             candidates.push_back(configuredFromPath);
         }
     }
-    for (const QString& name : {QStringLiteral("codex.exe"), QStringLiteral("codex")}) {
-        const QString fromPath = QStandardPaths::findExecutable(name);
-        if (!fromPath.isEmpty()) {
-            candidates.push_back(fromPath);
-        }
-    }
+    candidates.push_back(FindCodexOnPath());
     const QString localAppData = qEnvironmentVariable("LOCALAPPDATA").trimmed();
     if (!localAppData.isEmpty()) {
         const QDir local(localAppData);
@@ -442,8 +438,9 @@ QString SetupAssistantDialog::FindCodexExecutable(const QString& configuredPath)
             local.filePath(QStringLiteral("Microsoft/WinGet/Links/codex.exe")));
     }
     for (const QString& candidate : candidates) {
-        if (QFileInfo(candidate).isFile()) {
-            return QFileInfo(candidate).absoluteFilePath();
+        const auto native = NativeCodexExecutable(candidate);
+        if (QFileInfo(native).isFile()) {
+            return QFileInfo(native).absoluteFilePath();
         }
     }
     return {};

@@ -1,8 +1,8 @@
 #include "okuflow/common/file_document.hpp"
 #ifdef _WIN32
+#include "picture_reader.hpp"
 #include <QFile>
 #include <QFileInfo>
-#include <QImageReader>
 #include <QPdfDocument>
 #include <QPdfSelection>
 #include <algorithm>
@@ -34,9 +34,7 @@ struct FileDocument::Shared {
     QString annotationDirectory;
 };
 bool FileDocument::SupportsPath(const QString& path) {
-    const auto suffix = QFileInfo(path).suffix().toLower();
-    return suffix == "pdf" || suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
-        suffix == "bmp" || suffix == "webp" || suffix == "tif" || suffix == "tiff";
+    return QFileInfo(path).suffix().compare("pdf", Qt::CaseInsensitive) == 0 || !PictureFormat(path).isEmpty();
 }
 FileDocument::FileDocument() : shared_(std::make_shared<Shared>()) {
     std::thread([s = shared_] {
@@ -86,7 +84,8 @@ FileDocument::FileDocument() : shared_(std::make_shared<Shared>()) {
                 } else {
                     file.seek(0);
                     QImageReader reader(&file);
-                    reader.setAutoTransform(true);
+                    if (!ConfigurePictureReader(reader, request.path))
+                        throw QStringLiteral("The picture format is unsupported or does not match its filename.");
                     const auto source = reader.size();
                     if (source.isEmpty() || qint64(source.width()) * source.height() > 128ll * 1024 * 1024)
                         throw QStringLiteral("The picture has invalid or excessive dimensions.");

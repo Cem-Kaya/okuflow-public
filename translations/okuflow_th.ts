@@ -656,10 +656,6 @@
             <translation>ส่วนการตั้งค่า AI</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>เซิร์ฟเวอร์ที่รองรับ OpenAI</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>ผู้ให้บริการ AI:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>คำแนะนำของคุณ:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>เซิร์ฟเวอร์ประมวลผลภาพที่เข้ากันได้กับ OpenAI</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>URL เซิร์ฟเวอร์:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>รหัส API:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>โมเดลประมวลผลภาพ:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>วีแอลเอ็มพร้อมแล้ว</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>คำขอ VLM ล้มเหลว: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>การตอบสนองของ VLM ไม่มีข้อความที่อ่านได้</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>การตอบสนองของ VLM เกินขีดจำกัดขนาดที่ปลอดภัยของ OkuFlow</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM ส่งคืนคำอธิบายที่ว่างเปล่า</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>บันทึกวิดีโอแล้ว</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>พร้อมท์ Codex ในตัว</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>URL เซิร์ฟเวอร์ VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>คีย์ API</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>การอ่านออกเสียงข้อความไม่พร้อมใช้งานในโครงสร้างนี้</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>ทางเลือกสำหรับเซิร์ฟเวอร์ภายในเครื่อง</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>ฟีเจอร์ Read, Explain และ Assistant ใช้การสมัครสมาชิก ChatGPT ของคุณผ่าน Codex CLI ลงชื่อเข้าใช้โดยเลือก Connect ChatGPT ในแท็บ Assistant ของโหมดขั้นสูง</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>ฟีเจอร์ Read และ Explain จะส่งภาพจากกล้องไปยัง URL ของเซิร์ฟเวอร์ด้านล่าง ภาพจะอยู่ในคอมพิวเตอร์เครื่องนี้เท่านั้นเมื่อเซิร์ฟเวอร์ทำงานอยู่บนเครื่องนี้ เช่น LM Studio หรือ Ollama ที่ localhost ส่วนบทสนทนา Assistant ที่บันทึกไว้ต้องใช้การสมัครสมาชิก ChatGPT</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow จะส่งคำสั่งนี้ไปที่ Codex เสมอ ตามด้วยคำแนะนำของคุณและกฎการอนุญาต</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>การตั้งค่าเหล่านี้ใช้เฉพาะกับบทสนทนา Assistant ที่บันทึกไว้ รวมถึงคำถามจาก Assistant แบบลอย ส่วน Read และ Explain จะยังคงถูกจำกัดสิทธิ์เสมอ</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>เลือก ChatGPT ผ่าน Codex หรือเซิร์ฟเวอร์ที่รองรับ OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>การสนทนาเพื่อควบคุมไม่สามารถใช้อินเทอร์เน็ต เรียกใช้คำสั่งเขียนโค้ด หรือแก้ไขไฟล์ได้ ส่วนอ่านและอธิบายยังทำงานเหมือนเดิม</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>เมื่อเปิดใช้ Assistant จะปรับมุมมองได้ ภาพจากกล้องและรูปที่ถ่ายต้องได้รับอนุญาตแยกต่างหาก กด Ctrl+Shift+U เพื่อหยุดและเลิกทำ</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>เมื่อเปิดการควบคุม การส่งข้อความจะอนุญาตให้ผู้ช่วยดูและปรับมุมมองได้แม้ไม่มีไฟล์แนบ การถ่ายภาพและการบันทึกต้องได้รับอนุญาตแยกต่างหาก กด Ctrl+Shift+U เพื่อหยุดและเลิกทำ</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>โปรแกรมอื่นกำลังใช้การเชื่อมต่อ USB ของโทรศัพท์ ปิดโปรแกรมนั้นหรือรีสตาร์ตคอมพิวเตอร์</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>เอเจนต์ในเครื่อง (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ไฟล์ปฏิบัติการ ACP</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>อาร์กิวเมนต์ (หนึ่งรายการต่อบรรทัด)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>เสนอเครื่องมือของ OkuFlow ให้เอเจนต์ ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>อนุญาตให้เอเจนต์ ACP ทำรายการนี้ครั้งเดียวหรือไม่</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>ใช้เอเจนต์ที่เชื่อถือได้ เอเจนต์ทำงานด้วยสิทธิ์ของคุณและอาจส่งข้อความและรูปภาพผ่านอินเทอร์เน็ต โปรดลงชื่อเข้าใช้แยกต่างหาก อาร์กิวเมนต์จะบันทึกเป็นข้อความที่ไม่เข้ารหัส เปิดใช้การควบคุมภายนอกผ่าน MCP เพื่อแชร์เครื่องมือ</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>ไม่สามารถเล่นข้อความเสียงได้</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>ข้อความเสียง</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>บันทึกข้อความเสียง</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>เล่นข้อความเสียง</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>ไม่สามารถรับข้อมูลเสียงได้</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>เมื่อส่งข้อความ ระบบจะแชร์เสียงที่บันทึกไว้กับผู้ให้บริการ AI ที่เลือก</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>ไม่สามารถใช้ไมโครโฟนได้</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>ถอดเสียงจากวิดีโอเป็นข้อความ</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>แปลงข้อความเสียงเป็นตัวอักษร</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>ต้องการส่งเฉพาะเสียงไปยัง %1 เพื่อถอดเป็นข้อความหรือไม่ ระบบจะไม่ส่งภาพจากวิดีโอ</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>ไม่สามารถอ่านแทร็กเสียงได้</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>กำลังถอดเสียงเป็นข้อความ…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>เพิ่มในบันทึกการบรรยาย</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>หยุดบันทึกก่อนเริ่มถอดเสียง</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>ส่งข้อมูลเสียง</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>ถอดเสียงเรียบร้อยแล้ว</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>เพิ่มลงในบันทึกการบรรยายแล้ว</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>บันทึกไว้ที่ %1 แล้ว</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>ทิ้งข้อความถอดเสียงที่ยังไม่ได้บันทึกหรือไม่</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>ข้อความถอดเสียงที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>แทรกในข้อความ</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>เล่น</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>ส่งข้อความเสียงนี้ไปยัง %1 เพื่อถอดเสียงหรือไม่</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>โปรแกรมเอเจนต์</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>ระดับการให้เหตุผล</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>โหลดโมเดล</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>กำลังโหลดโมเดล...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>ค้นหาโมเดล</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>ไม่พบโมเดลที่ตรงกัน</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>เอเจนต์เป็นผู้เลือกโมเดล</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>โมเดลหรือระดับการให้เหตุผลนี้ไม่พร้อมใช้งาน โปรดเลือกตัวเลือกอื่น</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>เลือกไฟล์โปรแกรม ACP ในเครื่องจากการตั้งค่า AI</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>อนุญาตให้ผู้ช่วยดูและปรับมุมมองปัจจุบันเมื่อคุณส่งข้อความหรือไม่ การถ่ายภาพและการบันทึกยังต้องได้รับอนุญาต</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>สูงสุด</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>สูงเป็นพิเศษ</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>ต่อเนื่อง</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow จะดาวน์โหลดอะแดปเตอร์หากจำเป็น (%1) ตรวจสอบความถูกต้อง แล้วดึงรายการโมเดลที่ใช้ได้ผ่าน Claude Code โดยจะไม่ส่งข้อความหรือภาพจากกล้อง</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>ตั้งค่า Claude ไม่สำเร็จ โปรดตรวจสอบเวอร์ชันของ Claude Code สถานะการลงชื่อเข้าใช้ และการเชื่อมต่ออินเทอร์เน็ต</translation>
     </message>
 </context>
 </TS>

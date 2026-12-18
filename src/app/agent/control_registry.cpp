@@ -70,10 +70,11 @@ std::vector<ToolDescriptor> MakeCatalog(CatalogEdition edition) {
     add(ToolId::ResetView, "view.reset", "view_reset", "Reset magnification to one and center the view.",
         Tier::View, true, false, false, Object("{}"));
     add(ToolId::ReadingColors, "display.reading_colors.set", "display_reading_colors_set",
-        "Choose grayscale for photos, or high-contrast text colors. Source text polarity remains automatic.",
+        "Choose grayscale, high contrast, or custom reading colors. For any requested color pair use intent custom "
+        "with distinct textColor and backgroundColor (#RRGGBB). Use schemeId only for a known built-in scheme.",
         Tier::View, true, true, false,
         Object(
-            R"({"intent":{"enum":["photographic_color","grayscale","high_contrast_dark_on_light","high_contrast_light_on_dark","scheme"]},"schemeId":{"type":"string","pattern":"^[a-z0-9-]{1,64}$"}})",
+            R"({"intent":{"enum":["photographic_color","grayscale","high_contrast_dark_on_light","high_contrast_light_on_dark","scheme","custom"]},"schemeId":{"type":"string","pattern":"^[a-z0-9-]{1,64}$"},"textColor":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$","minLength":7,"maxLength":7},"backgroundColor":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$","minLength":7,"maxLength":7}})",
             R"(["intent"])"));
     add(ToolId::Contrast, "image.contrast.set", "image_contrast_set",
         "Set contrast multiplier and brightness offset, snapped to hundredths.", Tier::View, true, false,
@@ -281,11 +282,11 @@ const ToolDescriptor *FindControlTool(std::string_view name, CatalogEdition edit
 }
 std::string_view ControlFeatureInstructions() noexcept {
     return "Quick modes are presets, not the complete feature list. Discover individual options "
-        "with app_controls_list (follow pagination) and the grouped settings tools before saying "
+        "with okuflow_app_controls_list (follow pagination) and the grouped settings tools before saying "
         "an option is unavailable. Ultra Clear Text, UCT and OCR text replacement name the same "
         "feature: image.uct.enabled. Read it with image.textClarity.enabled and image.uct.showOriginal "
-        "using image_settings_get. To turn UCT on, enable both image.textClarity.enabled and "
-        "image.uct.enabled through image_settings_set; to turn UCT off, leave Text Clarity unchanged. "
+        "using okuflow_image_settings_get. To turn UCT on, enable both image.textClarity.enabled and "
+        "image.uct.enabled through okuflow_image_settings_set. To turn UCT off, leave Text Clarity unchanged. "
         "Show original is image.uct.showOriginal. Report requested state separately from effective "
         "OCR readiness; do not claim recognized text is visible before the backend is ready. ";
 }

@@ -459,19 +459,20 @@ QJsonObject AssistiveToJson(const AssistiveSettings& assistive)
     object.insert(QStringLiteral("codexCodingEnabled"), assistive.codexCodingEnabled);
     object.insert(QStringLiteral("codexWorkspaceDirectory"), assistive.codexWorkspaceDirectory);
     object.insert(QStringLiteral("assistantInstructions"), assistive.assistantInstructions);
-    object.insert(QStringLiteral("vlmApiUrl"), assistive.vlmApiUrl);
-    if (!assistive.vlmCredentialId.trimmed().isEmpty()) {
-        object.insert(QStringLiteral("vlmCredentialId"),
-                      assistive.vlmCredentialId.trimmed());
+    object.insert(QStringLiteral("acpExecutable"), assistive.acpExecutable);
+    object.insert(QStringLiteral("acpArguments"), QJsonArray::fromStringList(assistive.acpArguments));
+    object.insert(QStringLiteral("acpTools"), assistive.acpTools);
+    object.insert("acpName",assistive.acpName);
+    object.insert("acpModel",assistive.acpModel);
+    object.insert("acpEffort",assistive.acpEffort);
+    QJsonArray alternatives;
+    for (const auto& profile : assistive.acpAlternatives) {
+        if (alternatives.size() >= AcpProfile::Limit-1) break;
+        alternatives.append(QJsonObject{{"name",profile.name},{"executable",profile.executable},
+            {"arguments",QJsonArray::fromStringList(profile.arguments)},{"model",profile.model},
+            {"effort",profile.effort},{"tools",profile.tools && assistive.externalMcpEnabled}});
     }
-    QJsonArray pendingRemovals;
-    for (const auto& id : assistive.pendingCredentialRemovals) {
-        if (!id.trimmed().isEmpty()) pendingRemovals.append(id.trimmed());
-    }
-    if (!pendingRemovals.isEmpty()) {
-        object.insert(QStringLiteral("pendingCredentialRemovals"), pendingRemovals);
-    }
-    object.insert(QStringLiteral("vlmModel"), assistive.vlmModel);
+    object.insert("acpAlternatives",alternatives);
     object.insert(QStringLiteral("vlmPrompt"), assistive.vlmPrompt);
     object.insert(QStringLiteral("ttsEngine"), assistive.ttsEngine);
     object.insert(QStringLiteral("ttsVoiceName"), assistive.ttsVoiceName);
@@ -489,10 +490,8 @@ AssistiveSettings AssistiveFromJson(const QJsonObject& object)
     assistive.externalMcpEnabled = object.value(QStringLiteral("externalMcpEnabled")).toBool(false);
     assistive.aiProvider = object.value(QStringLiteral("aiProvider")).toString(assistive.aiProvider);
     assistive.codexExecutablePath = object.value(QStringLiteral("codexExecutablePath")).toString();
-    assistive.codexModel =
-        object.value(QStringLiteral("codexModel"))
-            .toString(assistive.codexModel)
-            .trimmed();
+    const auto configuredModel=object.value(QStringLiteral("codexModel")).toString().trimmed();
+    if (!configuredModel.isEmpty()) assistive.codexModel=configuredModel;
     if (assistive.codexModel.compare(
             QStringLiteral("gpt-5.6-tera"), Qt::CaseInsensitive) == 0) {
         assistive.codexModel = QStringLiteral("gpt-5.6-terra");
@@ -507,16 +506,36 @@ AssistiveSettings AssistiveFromJson(const QJsonObject& object)
                                              .toString();
     assistive.assistantInstructions = object.value(QStringLiteral("assistantInstructions"))
                                           .toString(assistive.assistantInstructions);
-    assistive.vlmApiUrl = object.value(QStringLiteral("vlmApiUrl")).toString(assistive.vlmApiUrl);
-    assistive.vlmCredentialId =
-        object.value(QStringLiteral("vlmCredentialId")).toString();
-    for (const auto& value : object.value(QStringLiteral("pendingCredentialRemovals")).toArray()) {
-        const QString id = value.toString().trimmed();
-        if (!id.isEmpty() && !assistive.pendingCredentialRemovals.contains(id)) {
-            assistive.pendingCredentialRemovals.append(id);
+    // Retired endpoint configurations must not silently route prompts to another provider.
+    if (assistive.aiProvider != "codex" && assistive.aiProvider != "acp") {
+        assistive.aiProvider = "acp";
+        assistive.agentControlEnabled = false;
+    } else {
+        assistive.acpExecutable = object.value("acpExecutable").toString();
+        for (const auto& argument : object.value("acpArguments").toArray()) {
+            if (!argument.isString()) { assistive.acpExecutable.clear(); break; }
+            assistive.acpArguments.append(argument.toString());
+        }
+        assistive.acpTools = object.value("acpTools").toBool();
+        assistive.acpName = object.value("acpName").toString().simplified().left(80);
+        assistive.acpModel = object.value("acpModel").toString();
+        assistive.acpEffort = object.value("acpEffort").toString();
+        for (const auto& value : object.value("acpAlternatives").toArray()) {
+            if (assistive.acpAlternatives.size() >= AcpProfile::Limit-1) break;
+            const auto row=value.toObject();
+            const auto executable=row.value("executable").toString().trimmed();
+            const auto args=row.value("arguments").toArray();
+            if (executable.isEmpty() || executable.size()>32767 || executable.contains(QChar::Null) ||
+                !row.value("arguments").isArray() || args.size()>64 ||
+                !std::all_of(args.begin(),args.end(),[](const QJsonValue& arg) {
+                    return arg.isString() && arg.toString().size()<=4096 && !arg.toString().contains(QChar::Null);
+                })) continue;
+            assistive.acpAlternatives.push_back({row.value("name").toString().simplified().left(80),
+                executable,row.value("arguments").toVariant().toStringList(),
+                row.value("model").toString(),assistive.externalMcpEnabled && row.value("tools").toBool(),
+                row.value("effort").toString()});
         }
     }
-    assistive.vlmModel = object.value(QStringLiteral("vlmModel")).toString(assistive.vlmModel);
     assistive.vlmPrompt = object.value(QStringLiteral("vlmPrompt")).toString(assistive.vlmPrompt);
     assistive.ttsEngine = object.value(QStringLiteral("ttsEngine")).toString();
     assistive.ttsVoiceName = object.value(QStringLiteral("ttsVoiceName")).toString();

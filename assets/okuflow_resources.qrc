@@ -6,6 +6,8 @@
         <file alias="chat-history.svg">icons/chat-history.svg</file>
         <file alias="chat-settings.svg">icons/chat-settings.svg</file>
         <file alias="chat-send.svg">icons/chat-send.svg</file>
+        <file alias="chat-mic.svg">icons/chat-mic.svg</file>
+        <file alias="chat-agent.svg">icons/chat-agent.svg</file>
         <file alias="app.png">okuflow-icon.png</file>
         <file alias="camera.svg">icons/lucide/camera.svg</file>
         <file alias="record.svg">icons/lucide/circle.svg</file>
@@ -33,6 +35,18 @@
         <file alias="pause.svg">icons/lucide/pause.svg</file>
         <file alias="play.svg">icons/lucide/play.svg</file>
         <file alias="step-forward.svg">icons/lucide/step-forward.svg</file>
+    </qresource>
+    <qresource prefix="/okuflow/providers">
+        <file alias="openai.svg">icons/lobe/openai.svg</file>
+        <file alias="claude.svg">icons/lobe/claude-color.svg</file>
+        <file alias="grok.svg">icons/lobe/grok.svg</file>
+        <file alias="antigravity.svg">icons/lobe/antigravity-color.svg</file>
+        <file alias="opencode.svg">icons/lobe/opencode.svg</file>
+        <file alias="gemini.svg">icons/lobe/gemini-color.svg</file>
+        <file alias="mistral.svg">icons/lobe/mistral.svg</file>
+        <file alias="meta.svg">icons/lobe/meta-color.svg</file>
+        <file alias="deepseek.svg">icons/lobe/deepseek-color.svg</file>
+        <file alias="qwen.svg">icons/lobe/qwen.svg</file>
     </qresource>
     <qresource prefix="/flags">
         <file alias="us.svg">flags/us.svg</file>

@@ -115,11 +115,11 @@ SaveAttempt ClickSave(AiSettingsDialog& dialog, QPushButton& save)
 class AiSettingsDialogTests final : public QObject {
     Q_OBJECT
 private slots:
-    void clearedApiKeyRetainsProtectedCredentialId();
+    void acpArgumentsAreLiteralAndToolsRequireExternalControl();
     void unavailableVoicePreservesSavedChoice();
     void assistantControlDefaultsAndSavedOptOut();
     void codexExplainPromptIsEditableAndReturned();
-    void serverProviderPreservesHiddenCodexPreferences();
+    void acpProviderPreservesHiddenCodexPreferences();
     void codingWorkspaceRejectsInvalidPathThenAcceptsCorrection_data();
     void codingWorkspaceRejectsInvalidPathThenAcceptsCorrection();
     void textEditorsTraverseWithTab_data();
@@ -155,6 +155,19 @@ void AiSettingsDialogTests::assistantControlDefaultsAndSavedOptOut()
     QVERIFY(control); QVERIFY(external);
     QVERIFY(control->isChecked()); QVERIFY(!external->isChecked());
     QVERIFY(defaults.result().agentControlEnabled);
+    defaults.SetCodexModelCatalog({
+        QJsonObject{{"id","audio-model"},{"inputModalities",QJsonArray{"text","image","audio"}}},
+        QJsonObject{{"id","text-model"},{"inputModalities",QJsonArray{"text"}}}}, "audio-model");
+    auto* models=Accessible<QComboBox>(defaults,"Codex Model");
+    QVERIFY(models);
+    QCOMPARE(models->itemText(models->findData("text-model")),QString("text-model"));
+    const int audio=models->findData("audio-model");
+    QVERIFY(models->itemText(audio).contains("Voice message"));
+    QVERIFY(!models->itemIcon(audio).pixmap(20).isNull());
+    QCOMPARE(models->itemIcon(audio).pixmap(20).toImage(),
+             models->itemIcon(models->findData("text-model")).pixmap(20).toImage());
+    models->setCurrentIndex(audio);
+    QCOMPARE(defaults.result().codexModel,QString("audio-model"));
     control->setChecked(false);
     const auto disabled = defaults.result();
     QVERIFY(!disabled.agentControlEnabled);
@@ -163,34 +176,28 @@ void AiSettingsDialogTests::assistantControlDefaultsAndSavedOptOut()
     QVERIFY(!restored.result().agentControlEnabled);
 }
 
-void AiSettingsDialogTests::clearedApiKeyRetainsProtectedCredentialId()
+void AiSettingsDialogTests::acpArgumentsAreLiteralAndToolsRequireExternalControl()
 {
     settings::AssistiveSettings initial;
-    initial.aiProvider = QStringLiteral("openai-compatible");
-    initial.vlmCredentialId = QStringLiteral("fixture-credential-id");
-    initial.vlmApiKey = QStringLiteral("fixture-placeholder-not-a-secret");
+    initial.aiProvider = "acp";
+    initial.acpExecutable = "agent.exe";
     AiSettingsDialog dialog(initial);
-    auto* key = Accessible<QLineEdit>(dialog, "API Key");
-    auto* buttons = dialog.findChild<QDialogButtonBox*>();
-    QVERIFY(key);
-    QVERIFY(buttons);
-    auto* save = buttons->button(QDialogButtonBox::Ok);
-    QVERIFY(save);
-    QCOMPARE(key->echoMode(), QLineEdit::Password);
-    QVERIFY(ShowDialog(dialog));
-    key->setFocus();
-    QTRY_VERIFY(key->hasFocus());
-    QTest::keyClick(key, Qt::Key_A, Qt::ControlModifier);
-    QTest::keyClick(key, Qt::Key_Backspace);
-    QVERIFY(key->text().isEmpty());
-    QSignalSpy accepted(&dialog, &QDialog::accepted);
-    const SaveAttempt attempt = ClickSave(dialog, *save);
-    QVERIFY(!attempt.timedOut);
-    QCOMPARE(attempt.warnings, 0);
-    QCOMPARE(accepted.count(), 1);
-    const settings::AssistiveSettings result = dialog.result();
-    QVERIFY(result.vlmApiKey.isEmpty());
-    QCOMPARE(result.vlmCredentialId, initial.vlmCredentialId);
+    QVERIFY(!Accessible<QLineEdit>(dialog, "API Key"));
+    auto* args = Accessible<QPlainTextEdit>(dialog,"ACP arguments");
+    auto* tools = Accessible<QCheckBox>(dialog,"Offer OkuFlow tools to ACP");
+    auto* external = dialog.findChild<QCheckBox*>("externalMcpEnabled");
+    QVERIFY(args && tools && external);
+    QVERIFY(!tools->isEnabled());
+    external->setChecked(true); QVERIFY(tools->isEnabled());
+    tools->setChecked(true);
+    args->setPlainText("--mode\nliteral & spaces");
+    QCOMPARE(dialog.result().acpArguments,QStringList({"--mode","literal & spaces"}));
+    QVERIFY(!tools->isChecked());
+    QVERIFY(!dialog.result().acpTools);
+    tools->setChecked(true);
+    QVERIFY(dialog.result().acpTools);
+    external->setChecked(false);
+    QVERIFY(!dialog.result().acpTools);
 }
 
 void AiSettingsDialogTests::codexExplainPromptIsEditableAndReturned()
@@ -228,7 +235,7 @@ void AiSettingsDialogTests::codexExplainPromptIsEditableAndReturned()
     QCOMPARE(dialog.result().vlmPrompt, edited);
 }
 
-void AiSettingsDialogTests::serverProviderPreservesHiddenCodexPreferences()
+void AiSettingsDialogTests::acpProviderPreservesHiddenCodexPreferences()
 {
     settings::AssistiveSettings initial;
     initial.agentControlEnabled = false;
@@ -242,7 +249,7 @@ void AiSettingsDialogTests::serverProviderPreservesHiddenCodexPreferences()
     auto* provider = Accessible<QComboBox>(dialog, "AI Provider");
     auto* coding = Accessible<QCheckBox>(dialog, "Allow Assistant Coding");
     auto* workspace = Accessible<QLineEdit>(dialog, "Assistant Coding Workspace");
-    auto* server = Accessible<QLineEdit>(dialog, "VLM Server URL");
+    auto* server = Accessible<QLineEdit>(dialog, "ACP executable");
     auto* buttons = dialog.findChild<QDialogButtonBox*>();
     QVERIFY(provider);
     QVERIFY(coding);
@@ -252,21 +259,21 @@ void AiSettingsDialogTests::serverProviderPreservesHiddenCodexPreferences()
     auto* save = buttons->button(QDialogButtonBox::Ok);
     QVERIFY(save);
     QVERIFY(ShowDialog(dialog));
-    const int serverIndex = provider->findData(QStringLiteral("openai-compatible"));
+    const int serverIndex = provider->findData(QStringLiteral("acp"));
     QVERIFY(serverIndex >= 0);
     provider->setCurrentIndex(serverIndex);
     QVERIFY(!coding->isVisible());
     QVERIFY(!workspace->isVisible());
     QVERIFY(server->isVisible());
-    server->setText(QStringLiteral("http://localhost:11434/v1/chat/completions"));
+    server->setText(QStringLiteral("fixture.exe"));
     QSignalSpy accepted(&dialog, &QDialog::accepted);
     const SaveAttempt attempt = ClickSave(dialog, *save);
     QVERIFY(!attempt.timedOut);
     QCOMPARE(attempt.warnings, 0);
     QCOMPARE(accepted.count(), 1);
     const settings::AssistiveSettings result = dialog.result();
-    QCOMPARE(result.aiProvider, QStringLiteral("openai-compatible"));
-    QCOMPARE(result.vlmApiUrl, server->text());
+    QCOMPARE(result.aiProvider, QStringLiteral("acp"));
+    QCOMPARE(result.acpExecutable, server->text());
     QCOMPARE(result.codexCodingEnabled, initial.codexCodingEnabled);
     QCOMPARE(result.codexInternetEnabled, initial.codexInternetEnabled);
     QCOMPARE(result.codexWorkspaceDirectory, initial.codexWorkspaceDirectory);
@@ -339,7 +346,7 @@ void AiSettingsDialogTests::textEditorsTraverseWithTab_data()
 {
     QTest::addColumn<QString>("provider");
     QTest::newRow("codex") << QStringLiteral("codex");
-    QTest::newRow("server") << QStringLiteral("openai-compatible");
+    QTest::newRow("server") << QStringLiteral("acp");
 }
 
 void AiSettingsDialogTests::textEditorsTraverseWithTab()
@@ -419,7 +426,7 @@ void AiSettingsDialogTests::narrowGroupsKeepFieldsReachable()
     const QStringList fields{
         QStringLiteral("AI Provider"),
         provider == QStringLiteral("codex") ? QStringLiteral("Codex Model")
-                                            : QStringLiteral("VLM Server URL"),
+                                            : QStringLiteral("ACP executable"),
         QStringLiteral("Assistant Instructions"),
         QStringLiteral("Explain Prompt")};
     for (const QString& name : fields) {

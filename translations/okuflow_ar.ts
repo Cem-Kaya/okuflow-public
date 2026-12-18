@@ -656,10 +656,6 @@
             <translation>أقسام إعدادات الذكاء الاصطناعي</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>خادم متوافق مع OpenAI</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>مزود الذكاء الاصطناعي:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>تعليماتك:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>خادم رؤية متوافق مع OpenAI</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>عنوان URL للخادم:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>مفتاح واجهة برمجة التطبيقات:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>نموذج الرؤية:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM جاهز.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>فشل طلب VLM: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>لم تحتوي استجابة VLM على نص قابل للقراءة.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>تجاوزت استجابة VLM الحد الأقصى للحجم الآمن لـ OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>قام VLM بإرجاع وصف فارغ.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>تم تسجيل الفيديو</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>الموجّه المضمّن في Codex</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>عنوان URL لخادم VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>مفتاح واجهة برمجة التطبيقات</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>تحويل النص إلى كلام غير متوفر في هذا الإصدار</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>اختياري للخوادم المحلية</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>تستخدم ميزات «القراءة» و«الشرح» و«المساعد» اشتراك ChatGPT عبر Codex CLI. سجّل الدخول عبر «Connect ChatGPT» في علامة تبويب «المساعد» ضمن الوضع المتقدم.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>ترسل ميزتا «القراءة» و«الشرح» مشهد الكاميرا إلى عنوان URL للخادم أدناه. تبقى الصور على هذا الكمبيوتر فقط إذا كان الخادم يعمل عليه، مثل LM Studio أو Ollama على localhost. تتطلب محادثات «المساعد» المحفوظة اشتراك ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>يرسل OkuFlow هذه التعليمات دائمًا إلى Codex، تليها تعليماتك وقواعد الأذونات.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>تنطبق هذه الإعدادات على محادثات «المساعد» المحفوظة فقط، بما فيها الأسئلة المرسلة من «المساعد» العائم. وتظل ميزتا «القراءة» و«الشرح» مقيّدتين دائمًا.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>اختر ChatGPT من خلال Codex أو خادم متوافق مع OpenAI</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>تظل ميزتا «اقرأ» و«اشرح» دون تغيير.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>عند تفعيل هذه الميزة، يمكن للمساعد ضبط مجال العرض. تتطلب صور الكاميرا والصور أو التسجيلات إذنًا منفصلًا. أوقف التحكم وتراجع عن التغييرات باستخدام Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>عند تفعيل التحكم، يتيح الإرسال للمساعد رؤية العرض وتعديله حتى بدون مرفقات. يتطلب التقاط الصور والتسجيل إذنًا منفصلًا. للإيقاف والتراجع اضغط Ctrl+Shift+U.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>يستخدم برنامج آخر اتصال USB الخاص بالهاتف. أغلقه أو أعد تشغيل الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>وكيل محلي (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ملف ACP التنفيذي</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>الوسائط (واحد في كل سطر)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>إتاحة أدوات OkuFlow لوكيل ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>هل تسمح لوكيل ACP بهذا الإجراء مرة واحدة؟</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>استخدم وكيلاً موثوقًا. يعمل بصلاحياتك وقد يرسل نصوصًا وصورًا عبر الإنترنت. سجّل الدخول بشكل منفصل. تُحفظ الوسائط كنص غير مشفّر. فعّل التحكم الخارجي عبر MCP لمشاركة الأدوات.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>تعذّر تشغيل الرسالة الصوتية.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>رسالة صوتية</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>تسجيل رسالة صوتية</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>تشغيل الرسالة الصوتية</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>الإدخال الصوتي غير متاح.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>عند الإرسال، تتم مشاركة تسجيلك مع مزوّد الذكاء الاصطناعي المحدد.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>الميكروفون غير متاح.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>تحويل صوت الفيديو إلى نص</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>تحويل الرسالة الصوتية إلى نص</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>هل تريد إرسال الصوت إلى %1 لتحويله إلى نص؟ لن يتم إرسال أي إطارات من الفيديو.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>تعذّرت قراءة المسار الصوتي.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>جارٍ تحويل الصوت إلى نص…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>إضافة إلى ملاحظات المحاضرة</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>أوقف التسجيل قبل تحويل الصوت إلى نص.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>إرسال الصوت</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>النص المفرّغ جاهز</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>تمت الإضافة إلى ملاحظات المحاضرة</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>تم الحفظ في %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>هل تريد تجاهل النص المفرّغ غير المحفوظ؟</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>إعادة المحاولة</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>النص المفرّغ المحفوظ</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>إضافة النص إلى الرسالة</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>تشغيل</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>هل تريد إرسال هذه الرسالة الصوتية إلى %1 لتفريغها نصيًا؟</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>مشغّل الوكيل</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>جهد الاستدلال</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>تحميل النماذج</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>جارٍ تحميل النماذج...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>البحث في النماذج</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>لا توجد نماذج مطابقة</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>يختار الوكيل النموذج.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>هذا النموذج أو مستوى الجهد غير متاح. اختر خيارًا آخر.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>اختر ملفًا تنفيذيًا محليًا لـ ACP في إعدادات الذكاء الاصطناعي.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>هل تسمح للمساعد برؤية العرض الحالي وتعديله عند إرسال رسالة؟ لا يزال التقاط الصور والتسجيل يتطلبان إذنًا.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>أقصى</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>فائق</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>مستمر</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>سينزّل OkuFlow المحوّل عند الحاجة (%1)، ثم يتحقق منه ويجلب قائمة النماذج المتاحة عبر Claude Code. لن يتم إرسال أي رسائل أو صور من الكاميرا.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>تعذّر إعداد Claude. تحقّق من إصدار Claude Code ومن تسجيل الدخول والاتصال بالإنترنت.</translation>
     </message>
 </context>
 </TS>

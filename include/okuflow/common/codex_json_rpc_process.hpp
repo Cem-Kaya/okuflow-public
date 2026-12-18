@@ -42,7 +42,8 @@ public:
     explicit CodexJsonRpcProcess(QObject* parent = nullptr);
     ~CodexJsonRpcProcess() override;
 
-    void SetProgram(const QString& program, const QStringList& arguments);
+    void SetProgram(const QString& program, const QStringList& arguments,
+                    const QString& workingDirectory = {});
     void SetProcessEnvironment(const QProcessEnvironment& environment);
     void SetRequestTimeoutMs(int timeoutMs);
     void SetServerRequestHandler(ServerRequestHandler handler);
@@ -92,11 +93,13 @@ private:
 
     static constexpr int kDefaultRequestTimeoutMs = 60000;
     static constexpr int kShutdownGraceMs = 250;
-    static constexpr qsizetype kMaximumProtocolBufferBytes = 4 * 1024 * 1024;
-    static constexpr qsizetype kMaximumProtocolMessageBytes = 2 * 1024 * 1024;
+    // One 90 s / 48 kHz PCM prompt is 11.52 MB base64 before other items.
+    static constexpr qsizetype kMaximumProtocolBufferBytes = 16 * 1024 * 1024;
+    static constexpr qsizetype kMaximumProtocolMessageBytes = kMaximumProtocolBufferBytes;
 
     std::unique_ptr<QProcess> process_;
     QByteArray stdoutBuffer_;
+    bool discardOutput_{false};
     bool stderrObserved_{false};
     QHash<qint64, PendingReply> pendingReplies_;
     QTimer* replyTimeoutTimer_{nullptr};

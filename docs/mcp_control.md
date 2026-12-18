@@ -1,5 +1,20 @@
 # Local MCP control (development)
 
+[Local ACP agents](acp.md) may receive an instance-specific stdio server on
+Assistant Send. They use the native approval and lease rules with an additional
+prompt boundary. The stdio offer carries a new session binding in
+`OKUFLOW_ACP_SESSION`. The bridge echoes it in its private pipe hello. It
+does not authorize tools. While the offer exists, a new connection needs
+that binding. An already paired independent host can reconnect. End the ACP
+session with New before switching to another external host.
+
+The app admits an ACP lease only while the associated prompt is running.
+Completion, cancellation or session retirement revokes the active grant,
+including pending operations and camera authorization. A grant reviewed
+while idle cannot admit calls until the next prompt. Native view, frame,
+recording and source budgets still apply. An agent running under the user's
+account is trusted software and can use its own integrations independently.
+
 UCT model choices use the existing `image_settings_get` / `image_settings_set`
 tools in the full catalog. The four keys are `image.uct.gpu.detector`,
 `image.uct.gpu.recognizer`, `image.uct.cpu.detector`, and
@@ -12,7 +27,7 @@ requested/saved values separate from effective values (null for an inactive
 backend). Selecting models does not enable UCT or grant camera-image access.
 
 Image delivery retains the native observation's original control stamp, frame
-sequence and monotonic processing time through local preview, HTTP/Codex and
+sequence and monotonic processing time through local preview, ACP/Codex and
 MCP serialization. The final delivery fence rechecks that exact record, current
 modal state and frame-grant generation. Turning image permission off and back
 on cannot authorize an earlier captured image. Synthetic targets may report
@@ -36,12 +51,23 @@ runtime. Selecting `v1` does not clear acceptance or enable packaging.
 The preserved development editions contain 14, 17 and 19 tools respectively.
 `dev-full` and the still-gated `v1` contain 43 tools: the original 19 plus
 `app.controls.list`, eight finite grouped get/set pairs and seven selected-video
-actions. Their inventory describes 98 adjustable parameters, 17 protected metadata entries and 46
+actions. Their inventory describes 99 adjustable parameters, 17 protected metadata entries and 46
 workflow actions. A listed field is not proof that its native implementation,
 hardware or permission is available. Runtime rows expose availability,
 writability and unsupported reasons; protected entries expose no secret values.
 Native-only workflow metadata is not a callable automation method. See the
 [control inventory](control_inventory.md) for ownership and field semantics.
+
+For a specific color pair, call the MCP tool `display.reading_colors.set`
+(`okuflow_display_reading_colors_set` in the embedded Codex catalog) with
+`{"intent":"custom","textColor":"#ff69b4","backgroundColor":"#000000"}`.
+The two RGB colors must be distinct. Omit `schemeId`, which identifies
+built-in schemes only. This creates a complete two-stop custom recipe in
+the native color picker and uses the existing view permission and undo
+journal. Adaptive processing uses automatic text polarity. The selected
+media CPU path maps dark and light pixels by threshold, so it cannot
+infer text polarity. For additional stops use the full catalog's
+`image.settings.set` color fields.
 
 Selected-video MCP tools are `video_state_get`, `video_pause`, `video_resume`,
 `video_seek`, `video_jump_latest_end`, `video_return_to_camera` and
@@ -199,7 +225,7 @@ independent client interoperability for that private fixture, not live-app,
 provider, device, accessibility or shipping acceptance.
 ## Expanded private acceptance and packaging preparation
 
-The current expanded catalog contains **43 tools, 98 parameters, 17 protected
+The current expanded catalog contains **43 tools, 99 parameters, 17 protected
 entries and 46 actions**. The opt-in SDK scripts now assert those current counts
 and accept V1 for the same scenarios. `devFullProcessSubset` also runs under V1
 instead of skipping its assertions. The real-target fixture can be built with
@@ -247,7 +273,7 @@ report `denied_by_policy` before any availability check (§14.3).
 Cold image effects remain explicitly unavailable without CUDA; CPU fixture
 availability is never fabricated to obtain a passing mutation.
 Its results must stay separate from the synthetic fixture above, and neither
-proves all 98 native effects, real camera/media, live provider, rendered approval
+proves all 99 native effects, real camera/media, live provider, rendered approval
 UI, accessibility, the embedded assistant adapter or shipping acceptance.
 
 Operation-state waits compare the complete public status projection at admission

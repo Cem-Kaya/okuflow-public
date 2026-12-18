@@ -1,52 +1,41 @@
 # Local development storage
 
-On the owner's Windows workstation, large OkuFlow work data now lives under
-`Z:\Projects\OkuFlow`. The main Git checkout remains at
-`Y:\Drive\My_Drive\folder\Projects\oku_flow`.
+New project-local build, test, scratch and CAB-cache data goes under
+`<repo>\.work` by default. Set `OKUFLOW_WORK_DIR` to an absolute private
+directory to relocate these outputs. For a separate release tree use
+`OKUFLOW_AGENT_RELEASE_BUILD_DIR`. See the [developer guide](developer_guide.md)
+for supported overrides. Keep physical drive names, usernames, checkout paths
+and migration receipts out of published documentation and release metadata.
 
-| Folder on Z: | Contents |
+## Existing work folders
+
+Historical evidence references use `<private-work-root>` for the workstation's
+original `local-work-data` directory. The relative paths identify the same
+evidence if that directory has moved.
+
+Older workstations can have a separate storage root with the following folders.
+
+| Folder | Contents |
 | --- | --- |
-| `local-work-data` | Build outputs, development SDKs, OCR models/engines, installer artifacts, test evidence and the older local worktrees |
-| `t3-worktrees` | Relocated T3 checkouts and the active checkout's build outputs |
-| `migration-20261021-181357` | Original inventory, copy failures, SHA-256/structure manifests, Git-state checks, cleanup receipts and a retired source snapshot |
+| `local-work-data` | Build outputs, development SDKs, OCR models and engines, installer artifacts, test evidence and older worktrees |
+| `t3-worktrees` | Relocated checkouts and redirected build outputs |
+| Migration archive | Original inventory, copy failures, SHA-256 and structure manifests, Git state, cleanup receipts and a retired snapshot |
 
-Existing work-folder paths below `%LOCALAPPDATA%\OkuFlow` redirect to their
-matching Z: folders through NTFS directory junctions. Inactive T3 checkout
-paths below `%USERPROFILE%\.t3\worktrees\oku_flow` have individual junctions.
-These preserve Git registrations, T3 thread bindings and existing absolute
-CMake/SDK paths. They do not store a second copy on C:. Disk analyzers that
-follow junctions can still display the relocated files below their old paths.
+LocalAppData work directories and individual T3 worktrees may be NTFS junctions.
+They preserve Git registrations, thread bindings and absolute CMake and SDK
+paths. Disk analyzers that follow them may show the same files twice. Inspect
+existing directories before configuring new checkouts. Preserve junctions and
+never replace a populated build directory without verified relocation. Do not
+move active source directories while applications hold them open. A redirected
+build folder does not imply an additional live checkout.
+
+Leave private signing, Google Play, app state, MCP instances, system tools and
+credentials in place. Verify file contents, junction targets, worktree HEADs
+and uncommitted changes before removing a source copy. Retain the private
+migration archive and keep the retired snapshot's Git pointer disabled.
+Storage verification does not clear failed or unfinished test evidence.
 
 The synthetic bundle-publication fixture resolves its own scratch-root junction
-to the physical destination before creating cases. Publication itself still
-rejects reparse paths at every ancestor and inside a bundle; the dedicated
-reparse-refusal scenario remains unchanged. This avoids mistaking the workstation
-storage redirect for a bundle being published through an unsafe path.
-
-Windows holds this thread's active `feature-uct-recap-player` directory open.
-Its roughly 20 MiB of live source remains on C:; its `build` directory is a
-junction to `Z:\Projects\OkuFlow\t3-worktrees\feature-uct-recap-player\build`.
-That Z: folder contains build outputs, not another live checkout. The migration
-snapshot has its `.git` pointer renamed to avoid accidental use as a checkout.
-Do not remove or replace the active source directory during a running session.
-
-Private `android-signing`, `google-play`, nested app-state `OkuFlow`, and
-`mcp-instances` folders remain on C:. Small loose work files also remain there:
-automatic approval review rejected their move with only “blocked by policy.”
-Installed Qt, Visual Studio and other shared system tools were not relocated.
-
-For new large Windows work folders on this workstation, choose
-`Z:\Projects\OkuFlow\local-work-data\<task-name>`. Use the documented output-root
-overrides, including `OKUFLOW_AGENT_RELEASE_BUILD_DIR`, where supported.
-Before configuring a new T3 checkout that still lives on C:, place its
-`build` directory on Z: and retain a junction at the preset's expected path.
-Never overwrite an existing build directory or redirect without inspecting it.
-Keep existing cache aliases and private credentials in place. This is a local
-workstation layout, not a compiled application default or a CI drive requirement.
-
-The migration verified file contents and link structure before removing source
-copies. All 13 registered C: worktrees retained their original HEAD and
-modified/untracked-file state; the Y: checkout was unchanged. A read-only Ninja
-graph check confirmed the relocated FFmpeg build remains discoverable. These
-checks do not establish a new application/test pass or clear failed/unfinished
-test evidence. Existing release, desktop and hardware gates still apply.
+to its physical destination before creating cases. Publication rejects reparse
+paths at every ancestor and inside a bundle. The dedicated reparse-refusal
+scenario still applies.

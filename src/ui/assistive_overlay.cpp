@@ -423,17 +423,6 @@ AssistiveOverlay::AssistiveOverlay(QWidget* parent)
     });
     connect(questionEdit_, &QLineEdit::returnPressed, this, &AssistiveOverlay::SubmitQuestion);
     connect(askButton_, &QPushButton::clicked, this, &AssistiveOverlay::SubmitQuestion);
-    auto* closeShortcut = new QShortcut(QKeySequence::Cancel, this);
-    closeShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-    connect(closeShortcut, &QShortcut::activated, this, [this]() {
-        if (questionEdit_->hasFocus() && !questionEdit_->text().isEmpty()) {
-            questionEdit_->clear();
-        } else if (renderTarget_) {
-            renderTarget_->window()->activateWindow();
-            renderTarget_->setFocus(Qt::ShortcutFocusReason);
-        }
-    });
-
     headerWidget_->installEventFilter(this);
     titleLabel_->installEventFilter(this);
     headerWidget_->setMouseTracking(true);
@@ -457,6 +446,7 @@ AssistiveOverlay::AssistiveOverlay(QWidget* parent)
     setVisible(false);
     // The shared Explain conversation is a pure chat view. Read owns a separate
     // result window so a Read completion cannot replace or hide that conversation.
+    // Chat owns Escape in its composer, approval row and drawers.
     chatView_=new AssistantChatView(content);
     agentControlPanel_=new AgentControlPanel;
     chatView_->SetSettingsWidget(agentControlPanel_);
@@ -472,8 +462,27 @@ AssistiveOverlay::AssistiveOverlay(QWidget* parent)
     auto* chatHeader=qobject_cast<QHBoxLayout*>(headerWidget_->layout());
     chatHeader->addWidget(dockPositionButton_);chatHeader->addWidget(closeButton_);
     setTitleBarWidget(headerWidget_);
+    // The new title bar lives outside the chat subtree. Reconnect both ends
+    // of its focus chain after Qt has reparented the controls.
+    auto* history=headerWidget_->findChild<QToolButton*>("chatHistory");
+    auto* settings=headerWidget_->findChild<QToolButton*>("chatSettings");
+    QWidget::setTabOrder(chatView_->newButton(),history);
+    QWidget::setTabOrder(history,settings);
+    QWidget::setTabOrder(settings,dockPositionButton_);
+    QWidget::setTabOrder(dockPositionButton_,closeButton_);
+    QWidget::setTabOrder(closeButton_,chatView_->transcript());
+    chatView_->InstallPickerShortcuts(headerWidget_);
+    auto* headerMic=new QShortcut(QKeySequence("Ctrl+Shift+D"),headerWidget_);
+    headerMic->setContext(Qt::WidgetWithChildrenShortcut);
+    headerMic->setAutoRepeat(false);
+    connect(headerMic,&QShortcut::activated,chatView_,[this] {
+        if (chatView_->voiceButton()->isVisible() && chatView_->voiceButton()->isEnabled())
+            chatView_->voiceButton()->click();
+    });
     headerWidget_->setCursor(Qt::SizeAllCursor);
-    headerWidget_->setStyleSheet(QStringLiteral("QWidget#chatHeader { background: palette(base); }"));
+    headerWidget_->setStyleSheet(QStringLiteral(
+        "QWidget#chatHeader { background: palette(base); }"
+        "QPushButton:focus, QToolButton:focus { border: 3px solid palette(highlight); }"));
     headerWidget_->installEventFilter(this);headerWidget_->setMouseTracking(true);
     setMinimumSize(480,380);
     readResultPane_=new QWidget(parent?parent->window():nullptr,Qt::Tool);
@@ -763,6 +772,16 @@ bool AssistiveOverlay::event(QEvent* event)
     if (dockHeaderPressed_ &&
         (event->type() == QEvent::WindowDeactivate || event->type() == QEvent::UngrabMouse)) {
         CancelDockedDrag();
+    }
+    if (chatView_ && event->type()==QEvent::KeyPress && !QApplication::activePopupWidget()) {
+        const auto* key=static_cast<QKeyEvent*>(event);
+        if (key->key()==Qt::Key_Escape && key->modifiers()==Qt::NoModifier) {
+            if (chatView_->StopActiveVoice()) return true;
+            if (chatView_->DrawerOpen()) chatView_->CloseDrawer();
+            else emit chatView_->EscapeRequested();
+            event->accept();
+            return true;
+        }
     }
     return QDockWidget::event(event);
 }
@@ -1257,7 +1276,24 @@ QString AssistiveOverlay::QuestionDraft() const { return chatView_?chatView_->co
 
 std::vector<QWidget*> AssistiveOverlay::FocusTargets() const
 {
-    if(chatView_)return {chatView_->transcript(),chatView_->newButton(),chatView_->composer(),chatView_->readAloudButton(),chatView_->attachmentCheckbox(),chatView_->sendButton(),dockPositionButton_,closeButton_};
+    if(chatView_) {
+        std::vector<QWidget*> targets{chatView_->transcript(),chatView_->newButton(),
+            headerWidget_->findChild<QToolButton*>("chatHistory"),headerWidget_->findChild<QToolButton*>("chatSettings")};
+        for (const char* name : {"chatStartVoice","chatStartFile","agentApprovalDetails","agentApprovalArguments","agentApprovalAllow","agentApprovalDeny",
+                                 "chatStop","chatStopUndo","chatReviewLease","chatHarness","chatModel","chatEffort"}) {
+            if (auto* control=chatView_->findChild<QWidget*>(name); control && control->isVisibleTo(chatView_))
+                targets.push_back(control);
+        }
+        targets.push_back(chatView_->composer());
+        if (!chatView_->voiceButton()->isHidden()) targets.push_back(chatView_->voiceButton());
+        if (auto* remove=chatView_->findChild<QToolButton*>("chatRemoveVoice"); remove && !remove->isHidden())
+            targets.push_back(remove);
+        if (auto* transcribe=chatView_->findChild<QPushButton*>("chatTranscribeVoice"); transcribe && !transcribe->isHidden())
+            targets.push_back(transcribe);
+        targets.insert(targets.end(),{chatView_->readAloudButton(),chatView_->attachmentCheckbox(),
+            chatView_->sendButton(),dockPositionButton_,closeButton_});
+        return targets;
+    }
     return {bodyView_, readAloudButton_, newChatButton_, questionEdit_,askButton_,dockPositionButton_,closeButton_};
 }
 

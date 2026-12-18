@@ -1,4 +1,5 @@
 #include "okuflow/common/codex_agent_client.hpp"
+#include "okuflow/common/voice_message.hpp"
 #include <QtTest>
 #include <QJsonDocument>
 #include "okuflow/app/agent/operation_tracker.hpp"
@@ -127,9 +128,9 @@ public:
 };
 class CodexAgentClientTests final : public QObject {
     Q_OBJECT
-    bool Ready(CodexAgentClient& client,AppControlService& service) {
+    bool Ready(CodexAgentClient& client,AppControlService& service,QString model={}) {
         client.SetControlService(&service);
-        client.Configure(QStringLiteral(OKUFLOW_FAKE_AGENT_BINARY),{},"low",{});
+        client.Configure(QStringLiteral(OKUFLOW_FAKE_AGENT_BINARY),model,"low",{});
         client.TestCapability();
         return QTest::qWaitFor([&]{return client.IsReady() && !client.IsTurnActive();},10000);
     }
@@ -147,6 +148,23 @@ class CodexAgentClientTests final : public QObject {
     static QJsonObject Data(const QJsonArray& replies,int row=0){return replies[row].toObject()["data"].toObject();}
 private slots:
     void init(){qunsetenv("OKUFLOW_FAKE_AGENT_SCENARIO");}
+    void voiceControlsRequireAudioSupport() {
+        for(const auto mode : {"audio","audio-denied","audio-selected","legacy"}) {
+            qputenv("OKUFLOW_FAKE_AGENT_SCENARIO",mode);
+            AgentTarget target;AppControlService service(target);service.SetEnabled(true,false);
+            CodexAgentClient client;
+            const QString selected=QString(mode)=="audio-selected" ? "silent" : QString(mode)=="audio" ? " astra " : "";
+            QVERIFY(Ready(client,service,selected));
+            QCOMPARE(target.effects,0);
+            QSignalSpy done(&client,&CodexAgentClient::TurnFinished);
+            const auto context=service.Begin({ContextKind::EmbeddedTurn,"trusted",1,{}});
+            QVERIFY(client.SubmitTurn(context,"Voice message",{},{},{},voice::Wave(QByteArray(96000*30,'s'),48000)));
+            QTRY_COMPARE_WITH_TIMEOUT(done.size(),1,10000);
+            const bool supported=QString(mode)=="audio";
+            QCOMPARE(done.first().at(3).toString(),supported?QString():QString("Audio input is unavailable."));
+            QCOMPARE(target.effects,supported?1:0);
+        }
+    }
     void duplicateCapabilityProbeReportsAdmission() {
         AgentTarget target;AppControlService service(target);CodexAgentClient client;
         client.SetControlService(&service);

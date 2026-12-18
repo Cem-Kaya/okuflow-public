@@ -92,7 +92,7 @@ The underlying output gain API still preserves its independent mute state.
 
 Before/after logs, the original failed matrix and the 24-language label review
 are retained outside Git under
-`Z:/Projects/OkuFlow/local-work-data/video-audio-resume-20261025-r1/`.
+`<private-work-root>/video-audio-resume-20261025-r1/`.
 
 The final tracked background matrix compiled shipping Release, CPU and CUDA
 targets and passed: CPU **168 passed / 9 optional skipped / 0 unresolved**;

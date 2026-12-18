@@ -28,11 +28,7 @@ QT_END_NAMESPACE
 
 namespace okuflow {
 
-// Modal editor for Codex subscription permissions and OpenAI-compatible
-// assistive configuration, including local servers such as LM Studio or
-// Ollama so image-to-text can run fully offline. Only the selected
-// provider's groups are shown, and hidden values are still saved unchanged;
-// instructions, Read Aloud, and lecture notes apply to both providers.
+// Modal editor for direct Codex and local ACP provider preferences.
 class AiSettingsDialog : public QDialog {
     Q_OBJECT
 public:
@@ -42,6 +38,8 @@ public:
     okuflow::settings::AssistiveSettings result() const;
     void SetCodexModelCatalog(const QJsonArray& models,
                               const QString& selectedModel);
+    void AddAcpAgent(const settings::AcpProfile& preset={});
+    void FocusControl();
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -49,22 +47,26 @@ protected:
 
 private:
     void UpdateProviderFields();
+    void RefreshProviderIcons();
     void UpdateFormWrapping();
     void PopulateSpeechVoices();
     void UpdateSpeechRateLabel();
     void ApplySpeechPreviewSettings();
     void PreviewSpeech();
     void UpdateCodexReasoningOptions();
+    void EditAcpProfile(int index);
+    settings::AcpProfile EditedAcpProfile() const;
 
-    // Fields the dialog does not edit, such as the protected credential id,
-    // are carried through result() unchanged.
+    // Carry values outside the active form through result() unchanged.
     okuflow::settings::AssistiveSettings initial_;
     QScrollArea* scrollArea_{};
     QList<QFormLayout*> forms_;
     QLabel* providerHintLabel_{};
+    QLabel* restrictedNotice_{};
+    QLabel* controlNotice_{};
     QGroupBox* codexGroup_{};
     QGroupBox* permissionsGroup_{};
-    QGroupBox* serverGroup_{};
+    QGroupBox* acpGroup_{};
     QComboBox* providerCombo_{};
     QLineEdit* codexPathEdit_{};
     QComboBox* codexModelCombo_{};
@@ -80,9 +82,14 @@ private:
     QPlainTextEdit* builtInInstructionsEdit_{};
     QJsonArray codexModelCatalog_;
     QString preferredReasoningEffort_;
-    QLineEdit* apiUrlEdit_{};
-    QLineEdit* apiKeyEdit_{};
-    QLineEdit* modelEdit_{};
+    QLineEdit* acpExecutableEdit_{};
+    QComboBox* acpProfiles_{};
+    QLineEdit* acpName_{};
+    QPushButton *newAcp_{}, *removeAcp_{};
+    std::vector<settings::AcpProfile> profiles_;
+    int editingProfile_{};
+    QPlainTextEdit* acpArgumentsEdit_{};
+    QCheckBox* acpTools_{};
     QPlainTextEdit* promptEdit_{};
     QComboBox* ttsVoiceCombo_{};
     QSlider* ttsRateSlider_{};

@@ -1,8 +1,7 @@
 # Expanded native control inventory
 
-The implementation inventory records **98 adjustable values**,
-**13 protected entries** (including the
-four-field external lease bundle and an internal credential locator), and **46
+The implementation inventory records **99 adjustable values**, **17 protected entries** (including
+the external lease bundle and local ACP launch settings), and **46
 action/workflow identities** found in the current Windows production source.
 The original 19 MCP tools and their private SDK proof cover a subset. This
 inventory alone does not establish native target or hardware acceptance. The
@@ -11,11 +10,11 @@ target integration remains separately gated.
 
 | Group | Adjustable values | Native owner |
 | --- | ---: | --- |
-| Image | 53 | `app_controls.cpp`, `app_ultra_clear_text.cpp`, `ColorSchemePicker`, `UIStateManager` |
+| Image | 55 | `app_controls.cpp`, `app_ultra_clear_text.cpp`, `ColorSchemePicker`, `UIStateManager` |
 | View/navigation/presentation | 9 | `app_controls.cpp`, bootstrap, `PipelineOrchestrator` |
 | Camera/source | 5 | `app_controls.cpp`, bootstrap, `MediaCapture` |
 | Recording preferences | 2 | bootstrap, `RecordingManager` |
-| Assistant preferences | 10 | `app_assistant.cpp`, `AiSettingsDialog`, `AssistiveFeatureManager` |
+| Assistant preferences | 9 | `app_assistant.cpp`, `AiSettingsDialog`, `AssistiveFeatureManager` |
 | Notes/output | 2 | AI settings, `ChangeUserDataFolder` |
 | UI/locale/layout | 9 | `MainWindow`, `AssistiveOverlay`, `LanguageManager`, setup assistant |
 | Annotation | 8 | `AnnotationOverlay`, bootstrap preference persistence |
@@ -73,7 +72,7 @@ unchanged.
 
 These descriptors are implemented in `app/agent/control_registry.cpp` and
 `app/agent/parameter_registry.cpp`. `ParameterRegistry`/`FindParameter` return
-the immutable 98-field table; `ProtectedControlRegistry` returns 17 metadata
+the immutable 99-field table; `ProtectedControlRegistry` returns 17 metadata
 entries (the protected bundle's four fields are flattened), and
 `ControlActionRegistry` preserves the existing-tool/native-only classifications
 and adds seven selected-video actions. `ParameterGroupForTool` maps the eight appended finite pairs.
@@ -192,10 +191,10 @@ coverage does not turn these into a shell, browser, arbitrary file API or
 unrestricted UI clicker. Existing finite capture actions retain their ownership
 and approval contracts; other workflows need separate exact action contracts.
 
-API keys and credential locators are never readable/writable MCP values.
+ACP executable, arguments and tool sharing are never readable/writable MCP values.
 Masters, attachment/frame permission, capture grants and lease issuance remain
 trusted UI-owned actions. Internet/coding privileges, executable/workspace paths
-and secret-bearing provider destinations cannot be widened or redirected by a
+and local agent launch settings cannot be widened or redirected by a
 bulk setter. Ordinary model/reasoning/instruction/TTS/notes preferences can use
 typed setters with finite wire bounds, cancellation/configuration epochs and
 explicit handling of provider identity changes. Output-folder choice uses a
@@ -223,14 +222,14 @@ expanded groups; the existing private MCP SDK scenarios remain subset evidence.
 Runtime source switching, real device/media quality, CUDA/Maxine effects,
 native approval UI, accessibility and complete release gates remain outstanding.
 
-`mcp_bridge_contract` now validates the 98 compiled parameter mappings,
+`mcp_bridge_contract` now validates the 99 compiled parameter mappings,
 immutable old catalog sizes, all grouped closed schemas, protected fields,
 bounded metadata traversal and Protocol admission. The explicit `dev-full`
 private app implements metadata, four synthetic view reads and one synthetic
 assistant projection field through the production pure packing helper; new grouped
 setters return `unavailable` and leave its write count unchanged. That fixture
 proves honest discovery/admission through stdio/IPC/service, not native effects
-for all 98 controls. The default `dev-camera` SDK contract continues to advertise
+for all 99 controls. The default `dev-camera` SDK contract continues to advertise
 19 tools.
 
 The reviewed shared schemas now bound `sinceEvent` to the exact JSON integer

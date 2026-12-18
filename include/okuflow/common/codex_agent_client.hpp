@@ -27,7 +27,7 @@ public:
     bool IsTurnActive() const { return active_; }
     bool SubmitTurn(QString contextId, QString prompt, QByteArray jpeg = {},
                     QJsonArray completedTextContext = {},
-                    std::optional<agent::AuthorizedObservation> observation = {});
+                    std::optional<agent::AuthorizedObservation> observation = {}, QByteArray wav = {});
     void Cancel();
     void ResetConversation();
     void Shutdown();
@@ -66,7 +66,9 @@ private:
     QString version_, features_;
     QByteArray preflightBytes_;
     QString context_, prompt_, thread_, turn_, text_;
-    QByteArray jpeg_;
+    QByteArray jpeg_, wav_;
+    QString audioModel_;
+    bool audioInput_{};
     QJsonArray completedTextContext_;
     std::optional<agent::AuthorizedObservation> initialImageAuthorization_;
     QStringList retired_;

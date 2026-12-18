@@ -346,7 +346,7 @@ not full release acceptance.
 
 Commands, source/binary seals, failed attempts, ledgers, unchanged cache hashes
 and the four raw visits are under
-`Z:/Projects/OkuFlow/local-work-data/uct-height5-integration-20261025-r1/`.
+`<private-work-root>/uct-height5-integration-20261025-r1/`.
 The measured campaign is `worker-20261025T103406Z-b9d7668933dd47b2921c6af15b8b39bd/`
 (`plan.json`, `summary.json`, `complete.json`); the earlier actual paint samples
 and comparison are under `uct-height5-paint-20261025/`. No public release or
@@ -389,7 +389,7 @@ source-box IoU ≥0.5; split/merged words can appear as additions/omissions.
 
 Transparent SVG word-bound overlays, the box comparison gallery, exact matching
 records, full failed matrix and scoped receipts are retained under
-`Z:/Projects/OkuFlow/local-work-data/uct-ribbon-all-frames-20261025/`. No original
+`<private-work-root>/uct-ribbon-all-frames-20261025/`. No original
 image is repainted to manufacture a result. Boxes are source bounds of actually
 painted words; orange dashed references also show former omitted locations.
 
@@ -445,7 +445,7 @@ to `Curved page reading 1`; the straight control kept `18`. The gallery includes
 this error, original ink, both actual PNGs and admitted text. No accuracy claim
 or new startup quality gate follows from these samples. Their fresh receipts,
 commands and interactive gallery are under
-`Z:/Projects/OkuFlow/local-work-data/uct-ribbon-integration-20261024/`.
+`<private-work-root>/uct-ribbon-integration-20261024/`.
 
 ### Final root measurements and scope
 
@@ -498,7 +498,7 @@ physical phone, installer, full release gate or publication ran.
 All 19 changed code/build-input pins and 18 private plan copies matched after
 execution; owner/source plans were unchanged. Raw visits, profile/callback
 records, code/binary seals, cache inventories, exact commands and failed attempts:
-`Z:/Projects/OkuFlow/local-work-data/uct-ribbon-ink-20261024/root-final/`.
+`<private-work-root>/uct-ribbon-ink-20261024/root-final/`.
 Start with `worker-summary.json`, `primitive-summary.json`, `source-frozen.json`
 and `final-preservation.json`. These measurements preceded the owner's automatic
 selected-frame integration request. Measured compute cost is small here; real curved-page geometry and

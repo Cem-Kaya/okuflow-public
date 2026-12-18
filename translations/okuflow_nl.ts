@@ -656,10 +656,6 @@
             <translation>Secties AI-instellingen</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI-compatibele server</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>AI-aanbieder:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Uw instructies:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI-compatibele server voor beeldanalyse</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>Server-URL:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API-sleutel:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Beeldanalysemodel:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM klaar.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM-verzoek mislukt: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>Het VLM-antwoord bevatte geen leesbare tekst.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>De VLM-reactie overschreed de veilige groottelimiet van OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM retourneerde een lege beschrijving.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Video opgenomen</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Ingebouwde Codex Prompt</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>VLM-server-URL</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API-sleutel</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Tekst-naar-spraak is niet beschikbaar in deze build</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Optioneel voor lokale servers</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Gedeelde instellingen op het tabblad Instellingen blijven ongewijzigd.</translat
             <translation>Lezen, Uitleggen en Assistent gebruiken uw ChatGPT-abonnement via de Codex CLI. Meld u aan via ChatGPT verbinden op het tabblad Assistent in de geavanceerde modus.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Lezen en Uitleggen sturen het camerabeeld naar de server-URL hieronder. Afbeeldingen blijven alleen op deze computer als de server hier draait, bijvoorbeeld LM Studio of Ollama op localhost. Voor opgeslagen Assistentgesprekken is een ChatGPT-abonnement nodig.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow stuurt deze instructie altijd naar Codex, gevolgd door uw instructies en de toestemmingsregels.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Gedeelde instellingen op het tabblad Instellingen blijven ongewijzigd.</translat
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Deze instellingen gelden alleen voor opgeslagen Assistentgesprekken, ook voor vragen aan de zwevende Assistent. Lezen en Uitleggen blijven altijd beperkt.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Kies ChatGPT via Codex of een OpenAI-compatibele server</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Gebruik ChatGPT verbinden op het tabblad Assistent in de geavanceerde modus om u
             <translation>Gesprekken met bediening kunnen geen internettoegang, codeeropdrachten of bestandswijzigingen gebruiken. De functies Lees en Leg uit blijven ongewijzigd.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>Als je dit inschakelt, kan de Assistent de beeldweergave aanpassen. Voor camerabeelden en foto’s en opnamen is aparte toestemming nodig. Stop de bediening en maak wijzigingen ongedaan met Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Met bediening aan mag de assistent bij het verzenden de weergave zien en aanpassen, ook zonder bijlage. Voor foto’s en opnamen is aparte toestemming nodig. Druk op Ctrl+Shift+U om te stoppen en wijzigingen ongedaan te maken.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Gebruik ChatGPT verbinden op het tabblad Assistent in de geavanceerde modus om u
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>Een ander programma gebruikt de USB-verbinding van de telefoon. Sluit het of start de computer opnieuw op.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Lokale agent (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Uitvoerbaar ACP-bestand</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Argumenten (één per regel)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>OkuFlow-hulpmiddelen aanbieden aan de ACP-agent</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>Deze actie van de ACP-agent eenmalig toestaan?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Gebruik een vertrouwde agent. Deze werkt met uw rechten en kan tekst en afbeeldingen via internet verzenden. Meld u apart aan. Argumenten worden als platte tekst opgeslagen. Schakel externe MCP-bediening in om hulpmiddelen te delen.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Het spraakbericht kan niet worden afgespeeld.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Spraakbericht</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Spraakbericht opnemen</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Spraakbericht afspelen</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Audio-invoer is niet beschikbaar.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>Bij het verzenden wordt uw opname gedeeld met de gekozen AI-aanbieder.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Microfoon niet beschikbaar.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Geluid van video transcriberen</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Spraakbericht transcriberen</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Audio naar %1 sturen voor transcriptie? Er worden geen videobeelden verstuurd.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Kan het audiospoor niet lezen.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Bezig met transcriberen…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Toevoegen aan collegeaantekeningen</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Stop de opname voordat u de audio omzet in tekst.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Audio versturen</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Transcriptie klaar</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Toegevoegd aan de collegeaantekeningen</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Opgeslagen in %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Niet-opgeslagen transcriptie weggooien?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Opnieuw proberen</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Opgeslagen transcriptie</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>In bericht gebruiken</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Afspelen</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Dit spraakbericht naar %1 sturen om het uit te schrijven?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Agentprogramma</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Denkvermogen</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Modellen laden</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Modellen laden...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Modellen zoeken</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Geen overeenkomende modellen</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>De agent kiest het model.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Dit model of inspanningsniveau is niet beschikbaar. Kies een andere optie.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Kies in de AI-instellingen een lokaal uitvoerbaar ACP-bestand.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Mag de assistent de huidige weergave zien en aanpassen wanneer u een bericht verstuurt? Voor foto’s en opnamen is nog steeds toestemming nodig.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Maximaal</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Extreem</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Aanhoudend</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow downloadt de adapter indien nodig (%1), controleert deze en haalt de lijst met modellen op via Claude Code. Er worden geen berichten of camerabeelden verzonden.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude kon niet worden ingesteld. Controleer de versie van Claude Code, of u bent aangemeld en of u verbinding hebt met internet.</translation>
     </message>
 </context>
 </TS>

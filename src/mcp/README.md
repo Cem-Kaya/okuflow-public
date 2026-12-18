@@ -6,6 +6,10 @@ protocol code, the C++ runtime and Win32 libraries. It uses the static CRT and
 does not link Qt. The app endpoint is compiled separately with the application's
 Qt configuration. No third-party source or runtime dependency was introduced.
 
+The optional ACP offer binds the bridge hello to the local session. A reviewed
+native lease also needs an active prompt for access. The Qt-free bridge
+forwards the binding only through IPC.
+
 Read [the IPC and protocol contract](../../docs/mcp_control.md) and
 [the current inventory](../../docs/control_inventory.md) before changing
 transport behavior. The shared immutable `OKUFLOW_CONTROL_CATALOG_EDITION`

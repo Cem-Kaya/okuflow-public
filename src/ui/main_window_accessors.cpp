@@ -184,12 +184,18 @@ QCheckBox* MainWindow::vlmAssistCheckbox() const { return vlmAssistCheckbox_; }
 QCheckBox* MainWindow::assistiveOverlayCheckbox() const { return assistiveOverlayCheckbox_; }
 void MainWindow::focusAgentApproval()
 {
+    for (auto* focus=QApplication::focusWidget();focus;focus=focus->parentWidget()) {
+        auto* overlay=qobject_cast<AssistiveOverlay*>(focus);
+        if (overlay && overlay->agentControlPanel()->hasPendingApproval()) {
+            overlay->chatView()->FocusApproval(overlay->agentControlPanel()->approvalDenyButton());
+            return;
+        }
+    }
     if (!agentControlPanel_ || !agentControlPanel_->hasPendingApproval()) return;
     setUiHidden(false);
     advancedModeButton_->setChecked(true);
     advancedTabs_->setCurrentIndex(1);
-    assistantChatView_->CloseDrawer();
-    agentControlPanel_->FocusPendingApproval();
+    assistantChatView_->FocusApproval(agentControlPanel_->approvalDenyButton());
 }
 QCheckBox* MainWindow::spatialSharpenCheckbox() const { return spatialSharpenCheckbox_; }
 QComboBox* MainWindow::spatialBackendCombo() const { return spatialBackendCombo_; }

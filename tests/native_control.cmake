@@ -15,8 +15,9 @@ if(OKUFLOW_ENABLE_NATIVE_CONTROL_FIXTURE)
     target_link_libraries(native_app_control_fixture PRIVATE Qt6::Test)
     target_compile_definitions(native_app_control_fixture PRIVATE OKUFLOW_VIDEO_DOCUMENT_TESTS=1)
     target_compile_definitions(native_app_control_fixture PRIVATE
+        OKUFLOW_FAKE_ACP_BINARY="$<TARGET_FILE:fake_acp_agent>"
         OKUFLOW_FAKE_AGENT_BINARY="$<TARGET_FILE:fake_codex_agent_server>")
-    add_dependencies(native_app_control_fixture fake_codex_agent_server)
+    add_dependencies(native_app_control_fixture fake_codex_agent_server fake_acp_agent)
     set_target_properties(native_app_control_fixture PROPERTIES WIN32_EXECUTABLE FALSE OUTPUT_NAME ${MCP_FIXTURE_IMAGE_NAME}
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/native-control")
     add_dependencies(native_app_control_fixture release_okuflow_translations okuflow_mcp)
@@ -105,14 +106,22 @@ if(OKUFLOW_ENABLE_NATIVE_CONTROL_FIXTURE)
         assistantPreparationCanBeStoppedOrReconfigured
         assistantSendSeparatesRestoredProviderHistory
         assistantFailedPreparationNeverDispatchesControl
-        assistantHttpPreparationContinuesOrFailsWithoutDispatch
+        savedRecordingTranscriptionStartsOnlyAfterSend
+        assistantTranscriptRequiresSeparateSend
+        assistantAcpSendDoesNotBorrowEmbeddedGrants
+        assistantAcpToolUsesNativeExternalLease
         assistantUctRequestUsesDiscoveredSettingsAndNativeController
-        uctMasterAndOriginalUseNativeControllerWithoutClaimingReadiness)
+        uctMasterAndOriginalUseNativeControllerWithoutClaimingReadiness
+        assistantSelectedModelZoomsObservedTargetThenAppliesGrayscale
+        undoRestoresThePreviousReadingColors
+        assistantLunaObservesWithoutAttachmentAndAppliesCustomColors
+        claudeConnectionNeedsApprovalAndLeavesTheCurrentHarnessOnFailure
+        assistantSelectorsSwitchHarnessOnlyAfterExplicitChoice)
     set_tests_properties(native_app_assistant_routing_offscreen PROPERTIES TIMEOUT 60
         LABELS "headless;native-control-opt-in" RESOURCE_LOCK okuflow_process_identity
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}"
-        REQUIRED_FILES "$<TARGET_FILE:fake_codex_agent_server>;${PROJECT_SOURCE_DIR}/assets/codex-agent/0.160.1-profile.json;${PROJECT_SOURCE_DIR}/tests/native_app_control_fixture.cpp")
+        REQUIRED_FILES "$<TARGET_FILE:fake_codex_agent_server>;$<TARGET_FILE:fake_acp_agent>;$<TARGET_FILE_DIR:native_app_control_fixture>/okuflow_mcp.exe;${PROJECT_SOURCE_DIR}/assets/codex-agent/0.160.1-profile.json;${PROJECT_SOURCE_DIR}/tests/native_app_control_fixture.cpp")
     set_property(TEST native_app_control_offscreen APPEND PROPERTY REQUIRED_FILES
-        "$<TARGET_FILE:fake_codex_agent_server>" "${PROJECT_SOURCE_DIR}/assets/codex-agent/0.160.1-profile.json")
+        "$<TARGET_FILE:fake_codex_agent_server>" "$<TARGET_FILE:fake_acp_agent>" "${PROJECT_SOURCE_DIR}/assets/codex-agent/0.160.1-profile.json")
 endif()

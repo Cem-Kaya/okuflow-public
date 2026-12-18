@@ -22,8 +22,6 @@
 
 QT_BEGIN_NAMESPACE
 class QImage;
-class QNetworkAccessManager;
-class QNetworkReply;
 class QThreadPool;
 class QTimer;
 #if OKUFLOW_HAS_TTS
@@ -36,6 +34,7 @@ class AssistivePreparationTests;
 
 namespace okuflow {
 
+class AcpClient;
 class CodexAppServerClient;
 struct NotesWorkState;
 
@@ -51,9 +50,11 @@ struct AssistiveRuntimeConfig {
     bool codexCodingEnabled{false};
     QString codexWorkspaceDirectory;
     QString assistantInstructions;
-    QString vlmApiUrl;
-    QString vlmApiKey;
-    QString vlmModel;
+    QString acpExecutable;
+    QStringList acpArguments;
+    QString acpModel;
+    QString acpEffort;
+    bool acpTools{};
     QString vlmPrompt;
     QString ttsEngine;
     QString ttsVoiceName;
@@ -87,6 +88,11 @@ public:
     void CancelPeriodicForUserTurn();
     void ReserveForegroundCapture() { CancelPeriodicForUserTurn(); foregroundCaptureReserved_ = true; }
     void ReleaseForegroundCapture() { foregroundCaptureReserved_ = false; }
+    void SetAcpBridge(QString executable, QString instance);
+    QJsonObject PendingAcpPermission() const;
+    bool ResolveAcpPermission(const QString& id, bool allow);
+    void RevokeAcpTools();
+    void DiscoverAcpModels();
     bool IsCodexTurnActive() const;
 
     void SubmitFrame(const uint8_t* bgraData, int width, int height);
@@ -104,7 +110,9 @@ public:
     const VisibleChatSession& ChatSession() const { return *chatSession_; }
     bool HasChatTurn() const { return chatTicket_.has_value() || publishingChatEvent_; }
     bool PrepareChatTurn(const QString& text, ChatBackendKind backend,
-                         ChatRequestOrigin origin = ChatRequestOrigin::Followup);
+                         ChatRequestOrigin origin = ChatRequestOrigin::Followup, bool withoutControl = false,
+                         QByteArray wav = {});
+    QByteArray TakeChatVoice();
     void SubmitExplainFollowup(const QString& prompt, const uint8_t* data = nullptr,
                               int width = 0, int height = 0, bool attach = false);
     void ResetVisibleChat(ChatBackendKind kind = ChatBackendKind::Explain);
@@ -140,9 +148,13 @@ public:
     // ExplainConversationChanged reports every later change.
     void SetExplainConversationId(const QString& threadId);
     QString ExplainConversationId() const { return explainThreadId_; }
-    // Makes the next Explain open a new conversation: forgets the Codex
-    // thread id and the in-memory OpenAI-compatible Explain history.
+    // A fresh chat retires the live ACP session and the remembered Codex thread.
     void StartNewExplainConversation();
+
+    // Read a verified v2 sidecar only on a worker. No marker is created.
+    static QString ReadRecordingTranscript(const QString& path);
+    // Returns a ticket for TranscriptStored, or an empty string on refusal.
+    QString AddTranscriptToNotes(const QString& path, const QString& text);
 
     // A new finalized recording has one genuine Original media reference.
     // Optional session/part/clock metadata survives asynchronous note writes.
@@ -166,11 +178,16 @@ public:
     bool HasPendingNotesWrites() const { return pendingNotesWrites_ != 0; }
 
 signals:
+    void AcpToolScopeChanged(const QString& session, bool active);
     void OverlayUpdated(const QString& title, const QString& body, bool visible);
     void CodexServerStateChanged(bool ready, const QString& status);
     void CodexAccountChanged(bool signedIn, const QString& label, const QString& planType);
     void CodexModelsChanged(const QStringList& modelIds, const QString& selectedModel);
     void CodexModelCatalogChanged(const QJsonArray& models, const QString& selectedModel);
+    void CodexProviderAdvisory(const QString& message);
+    void AcpModelsChanged(const QJsonArray& models, const QString& current,
+                          const QJsonArray& efforts, const QString& currentEffort);
+    void AcpDiscoveryFinished(const QString& error);
     void CodexRateLimitChanged(const QString& summary);
     void CodexLoginUrlReady(const QUrl& url);
     // Emitted only when the effective outbound-data state changes, so the UI
@@ -198,6 +215,7 @@ signals:
     // One completion per accepted document/block write. Empty error = durable
     // success. Also emitted for queue rejection; paths identify captured targets.
     void NotesWriteFinished(const QString& path, const QString& error);
+    void TranscriptStored(const QString& ticket, bool success);
 
 private:
     friend class ::NotesHtmlTests;
@@ -215,9 +233,7 @@ private:
                        const QString& threadId,
                        bool persistent,
                        bool retainThread = false);
-    void PostVlmRequest(const QByteArray& requestBody,
-                        const QString& apiUrl,
-                        const QString& apiKey);
+    void SendAcp(QString prompt, QByteArray jpeg = {});
     void FinishVlmSuccess(const QString& text);
     void FinishVlmError(const QString& errorText);
     // Records a completed Advanced Assistant turn (question + analyzed image +
@@ -268,6 +284,7 @@ private:
         QString conversationId;
         // Finalized original video; fingerprinting runs in the serial writer.
         QString recordingPath;
+        QString transcriptTicket;
     };
     // Queues checked, flushed, rollback-on-short-write storage of one HTML
     // block and its retained images. All emitters share the same ordered queue.
@@ -320,29 +337,23 @@ private:
     std::size_t pendingNotesWrites_{};
 
     std::unique_ptr<QThreadPool> imagePreparationPool_;
-    QNetworkAccessManager* networkManager_{};
-    QNetworkReply* activeReply_{};
-    QNetworkReply* scopedSceneReply_{};
+    std::unique_ptr<AcpClient> acpClient_, acpRead_, acpDiscovery_;
+    QString acpBridge_, acpInstance_;
     std::unique_ptr<CodexAppServerClient> scopedSceneCodex_;
     quint64 scopedSceneGeneration_{};
     bool scopedSceneBusy_{};
     std::function<bool()> scopedSceneGuard_;
     std::function<void(bool)> scopedSceneCompletion_;
     void FinishScopedScene(quint64 generation,const QString& text);
-    bool vlmResponseTooLarge_{false};
     QString vlmPreparationThreadId_;
     QString explainThreadId_;
-    // OpenAI-compatible endpoints have no server-side thread. A bounded,
-    // text-only, in-memory record of recent Explain answers gives later
-    // Explains the same continuity. Cleared on provider/endpoint/model/key
-    // change or explicit reset, including admission of an in-flight answer.
-    QStringList explainHistory_;
-    bool vlmRequestRecordsExplainHistory_{false};
     QString lastPrivacyNotice_;
     std::unique_ptr<CodexAppServerClient> codexClient_;
     std::unique_ptr<VisibleChatSession> chatSession_;
     std::optional<ChatTurnTicket> chatTicket_;
+    QByteArray chatVoice_;
     ChatBackendKind chatBackend_{ChatBackendKind::Explain};
+    bool withoutControl_{};
     ChatRequestOrigin chatOrigin_{ChatRequestOrigin::Followup};
     bool assistantPermitCoding_{};
     bool publishingChatEvent_{};

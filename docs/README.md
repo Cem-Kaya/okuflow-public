@@ -175,18 +175,10 @@ Play API setup, private DPAPI credentials and validated testing-track releases.
 signing, winget drafts, the account's Store identity, structural MSIX review
 packages and the remaining clean-VM/Store runtime acceptance work.
 
-Recorded-video notes now hand off speech processing to the static Chrome tool
-at `okuflow.com/transcribe/`. The Windows app only records and generates the
-local notes viewer. The browser uses folder grants, a File/MessageChannel
-handoff and versioned sidecars; it never edits the app-owned HTML or uploads
-the recording. See the sibling website's `docs/browser-transcription.md` for
-model profiles, caching, security headers and browser validation.
-
-The 2026-10-12 removal/handoff implementation passed the tracked Windows matrix:
-shipping release compilation, 31 CPU tests and 36 CUDA tests, with GUI fixtures
-included and run serially. The website's Chrome fixture separately passed local
-recording recognition and notes-sidecar save/restore. Native Chrome folder-grant
-UI/persistence and long-recording acceptance remain separate manual checks.
+The development build offers [recording transcription](acp.md#transcribe-a-recording)
+under **Settings → Notes and files**. After recording, select the saved
+file and confirm Send. The chosen provider receives audio only. Add the text
+to current notes or save it separately. Existing notes remain readable.
 
 OkuFlow is a Windows-only live magnification application that combines:
 - Qt 6 for the desktop shell and input handling
@@ -321,8 +313,7 @@ processed-video copy.
 
 Assistant preparation cancellation retires its notes payload and emits one
 terminal event; late workers remove only their own temporary file. History
-loads have a separate generation canceled by newer loads/turns. Credential
-deletions persist opaque pending ids before removal and retain them on failure.
+loads have a separate generation canceled by newer loads/turns.
 Streamed answers preserve selection/scroll; short Draw rails scroll.
 
 Native/hardware checks are still pending. Source work reduction does not
@@ -574,11 +565,9 @@ legacy `powershell.exe` bridge.
   content beneath it never shows through the swatch and editor controls. Wheel
   scrolling never edits selectors or sliders.
 - Orientation is applied before the rest of the processing pipeline.
-- Settings persist to `%APPDATA%\OkuFlow\OkuFlow\settings.json`. A VLM API
-  key entered in AI Settings is protected by Windows Credential Manager; JSON
-  stores only an opaque credential id and ignores plaintext `vlmApiKey`
-  fields. The environment override remains available for local development
-  and is never persisted. Settings files are limited to 16 MiB on disk. An
+- Settings persist to `%APPDATA%\OkuFlow\OkuFlow\settings.json`. Local
+  ACP commands and arguments are plain text. Keep credentials out of them.
+  Settings files are limited to 16 MiB on disk. An
   oversized file is preserved beside the original and the last valid backup is
   restored. A save that would exceed the limit leaves both files unchanged
   and reports the cause.
@@ -625,11 +614,9 @@ legacy `powershell.exe` bridge.
   unexpected tool items are interrupted, and turn watchdogs always return the
   UI to idle. The stable app-server surface currently lacks a complete
   per-turn tool allow-list, so the interrupt path remains necessary defense in
-  depth. OpenAI-compatible HTTP servers remain an optional fallback; there,
-  Explain resends up to four recent Explain answers as text (never earlier
-  images), kept only in memory and cleared when the server URL, model, API key
-  or provider changes, or when New is pressed in the Assistant tab. Pending
-  answers cannot repopulate history after a reset or configuration change.
+  depth. The [ACP provider](acp.md) runs an owner-installed agent on demand.
+  Send can offer OkuFlow's instance-specific stdio bridge with explicit opt-in.
+  Read and Explain never offer the bridge. New retires the active session.
 - The streamed result panel is an owned floating tool window with native
   move/resize handling over the D3D camera surface. Streamed fragments update
   its 20-point, 135%-spaced text without reapplying geometry. Its prominent
@@ -655,11 +642,11 @@ legacy `powershell.exe` bridge.
   identifiers, and timing/error details, so review them before sharing.
   Legacy install-relative output can be copied without deleting its source.
 - AI Settings uses a bounded, vertically scrollable dialog with distinct Codex,
-  OpenAI-compatible VLM, speech, and notes sections. It displays the
+  local ACP, speech, and notes sections. It displays the
   built-in OkuFlow Codex instruction read-only and persists separate user
   preferences for response language, tone, and detail. Those preferences are
   added to Codex developer instructions without weakening its permission
-  policy and become a system message for the OpenAI-compatible fallback. The
+  policy and accompany ACP prompts for Explain and Send. The
   image-capable model list and per-model reasoning efforts are populated
   dynamically from Codex app-server `model/list`; a configured model missing
   from the current catalog remains identified as unavailable.
@@ -735,8 +722,8 @@ legacy `powershell.exe` bridge.
 - Subscription-backed AI depends on a compatible installed Codex CLI and
   available account usage. Setup can install or update the per-user official
   CLI from a pinned, verified OpenAI bootstrap script; authentication remains
-  an explicit `Connect ChatGPT` action. The fallback VLM mode depends on a
-  user-provided OpenAI-compatible `chat/completions` server.
+  an explicit `Connect ChatGPT` action. ACP users install their agent and
+  sign in independently.
 
 USB companion connection recovery, preference persistence and adb bootstrap are
 mapped in [code_reference.md](code_reference.md) and

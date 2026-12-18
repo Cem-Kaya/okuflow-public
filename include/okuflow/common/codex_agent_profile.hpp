@@ -4,24 +4,26 @@
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
+#include <optional>
 
 namespace okuflow {
 
-// Offline compatibility gate for constrained ordinary vision/Assistant and
-// dedicated agent children. This does not prove live provider/tool acceptance.
+// Offline compatibility gate shared by vision, Assistant, coding and agent children.
 struct CodexAgentLaunchProfile {
     bool available{};
     QString errorCode;
     QStringList arguments;
+    bool audioInput{};
 };
 
 class CodexAgentProfile final {
 public:
-    static constexpr auto Version = "0.160.1";
+    static constexpr auto Version = "0.178.0";
     static CodexAgentLaunchProfile Validate(const QString& versionOutput,
                                             const QString& featureOutput,
                                             const QJsonArray& mcpInventory,
-                                            bool allowWebSearch = false);
+                                            bool allowWebSearch = false,
+                                            std::optional<QString> codingWorkspace = std::nullopt);
     static QString FeatureInventoryDigest(const QString& featureOutput);
     static QJsonObject Initialization();
     static QStringList DisabledFeatures();

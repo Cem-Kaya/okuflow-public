@@ -656,10 +656,6 @@
             <translation>AI 설정 섹션</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI 호환 서버</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>AI 제공업체:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>귀하의 지시사항:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI 호환 비전 서버</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>서버 URL:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API 키:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>비전 모델:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM이 준비되었습니다.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM 요청 실패: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>VLM 응답에 읽을 수 있는 텍스트가 포함되어 있지 않습니다.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>VLM 응답이 OkuFlow의 안전 크기 제한을 초과했습니다.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM이 빈 설명을 반환했습니다.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>녹화된 영상</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>내장 Codex 프롬프트</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>VLM 서버 URL</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API 키</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>이 빌드에서는 텍스트 음성 변환을 사용할 수 없습니다.</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>로컬 서버의 경우 선택 사항</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>읽기, 설명, 어시스턴트 기능은 Codex CLI를 통해 ChatGPT 구독을 사용합니다. 고급 모드의 어시스턴트 탭에서 ‘ChatGPT 연결’을 눌러 로그인하세요.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>읽기와 설명 기능은 아래 서버 URL로 카메라 화면을 보냅니다. LM Studio나 localhost의 Ollama처럼 서버가 이 컴퓨터에서 실행 중일 때만 이미지가 이 컴퓨터에 남습니다. 저장된 어시스턴트 대화를 사용하려면 ChatGPT 구독이 필요합니다.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow는 항상 이 명령을 Codex로 보내고 그 뒤에 사용자의 명령과 권한 규칙을 보냅니다.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>이는 플로팅 어시스턴트의 질문을 포함하여 저장된 어시스턴트 대화에만 적용됩니다. 읽기 및 설명은 항상 제한되어 있습니다.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Codex 또는 OpenAI 호환 서버를 통해 ChatGPT를 선택하세요.</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>제어 대화에서는 인터넷에 접속하거나 코딩 명령을 실행하거나 파일을 변경할 수 없습니다. 읽기와 설명 기능은 그대로 사용할 수 있습니다.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>켜면 Assistant가 화면을 조정할 수 있습니다. 카메라 이미지와 촬영 사진에는 별도의 권한이 필요합니다. Ctrl+Shift+U를 눌러 중지하고 실행을 취소하세요.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>제어가 켜져 있으면 첨부 파일 없이 메시지를 보내도 어시스턴트가 화면을 보고 조정할 수 있습니다. 사진 촬영과 녹화에는 별도 권한이 필요합니다. Ctrl+Shift+U를 눌러 중지하고 실행을 취소하세요.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>다른 프로그램이 휴대폰의 USB 연결을 사용하고 있습니다. 그 프로그램을 닫거나 컴퓨터를 다시 시작하세요.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>로컬 에이전트(ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ACP 실행 파일</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>인수(한 줄에 하나씩)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>ACP 에이전트에 OkuFlow 도구 제공</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>ACP 에이전트의 이 작업을 한 번만 허용할까요?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>신뢰할 수 있는 에이전트를 사용하세요. 에이전트는 사용자 권한으로 실행되며 인터넷으로 텍스트와 이미지를 전송할 수 있습니다. 별도로 로그인하세요. 인수는 평문으로 저장됩니다. 도구를 공유하려면 외부 MCP 제어를 켜세요.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>음성 메시지를 재생할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>음성 메시지</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>음성 메시지 녹음</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>음성 메시지 재생</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>오디오 입력을 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>전송하면 선택한 AI 제공업체에 녹음한 음성이 전달됩니다.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>마이크를 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>동영상 음성을 텍스트로 변환</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>음성 메시지를 텍스트로 변환</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>오디오를 %1에 보내 텍스트로 변환할까요? 동영상 프레임은 전송되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>오디오 트랙을 읽을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>텍스트로 변환하는 중…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>강의 노트에 추가</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>텍스트로 변환하기 전에 녹화를 중지하세요.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>오디오 보내기</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>전사본이 준비되었습니다</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>강의 노트에 추가했습니다</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>%1에 저장했습니다</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>저장하지 않은 전사본을 버릴까요?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>저장된 전사본</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>메시지에 삽입</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>재생</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>이 음성 메시지를 텍스트로 변환하기 위해 %1에 보낼까요?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>에이전트 실행기</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>추론 강도</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>모델 불러오기</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>모델 불러오는 중...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>모델 검색</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>일치하는 모델이 없습니다</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>에이전트가 모델을 선택합니다.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>이 모델 또는 추론 강도를 사용할 수 없습니다. 다른 옵션을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>AI 설정에서 로컬 ACP 실행 파일을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>메시지를 보낼 때 어시스턴트가 현재 화면을 보고 조정하도록 허용할까요? 사진 촬영과 녹화에는 여전히 권한이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>최대</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>초고강도</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>지속</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow가 필요하면 어댑터를 다운로드하고(%1) 검증한 뒤 Claude Code를 통해 사용 가능한 모델 목록을 불러옵니다. 메시지나 카메라 이미지는 전송되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude를 설정하지 못했습니다. Claude Code 버전, 로그인 상태, 인터넷 연결을 확인하세요.</translation>
     </message>
 </context>
 </TS>

@@ -790,6 +790,23 @@ void EffectAndHistoryTests(Harness& harness, unsigned outputBuffers = 1)
     ProcessUntilReady(scene, a, 0, settings, 301, 11, false);
     ComparePixels(harness.ReadScene(scene).pixels, text, kWidth, 0, "text hysteresis same-frame replay");
 
+    // A custom reading scheme supplies a display LUT as well as explicit
+    // text colors. Reapplying that LUT to the mask would dim the pink ink.
+    std::array<std::uint32_t,256> pinkOnBlack{};
+    for (std::uint32_t i=0; i<pinkOnBlack.size(); ++i)
+        pinkOnBlack[i]=0xff000000u | (i<<16) | ((i*105u/255u)<<8) | (i*180u/255u);
+    settings.displayColorTransform = okuflow::DisplayColorTransform::kLumaLut;
+    settings.displayColorLut = pinkOnBlack.data();
+    settings.displayColorLutGeneration = 43;
+    settings.textForegroundBgra = pinkOnBlack.back();
+    settings.textBackgroundBgra = pinkOnBlack.front();
+    ProcessUntilReady(scene, a, 0, settings, 301, 12, false);
+    const auto recolored = harness.ReadScene(scene).pixels;
+    Require(std::find(recolored.begin(), recolored.end(), Bgra{180, 105, 255, 255}) != recolored.end(),
+            "custom pink text was lost or color graded twice");
+    Require(std::find(recolored.begin(), recolored.end(), Bgra{0, 0, 0, 255}) != recolored.end(),
+            "custom black background was lost");
+
     settings = {}; settings.enableAutoContrast = true; settings.autoContrastStrength = 1;
     ProcessUntilReady(scene, a, 0, settings, 302, 20, false);
     const auto contrast = harness.ReadScene(scene).pixels;

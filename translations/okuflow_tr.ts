@@ -656,10 +656,6 @@
             <translation>Yapay Zekâ ayar bölümleri</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI uyumlu sunucu</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>Yapay zekâ sağlayıcısı:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Talimatlarınız:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI uyumlu görsel yapay zekâ sunucusu</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>Sunucu URL'si:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API anahtarı:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Görsel yapay zekâ modeli:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM hazır.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM isteği başarısız: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>VLM yanıtı okunabilir metin içermedi.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>VLM yanıtı OkuFlow'un güvenli boyut sınırını aştı.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM boş bir açıklama döndürdü.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Video kaydedildi</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Yerleşik Codex İstemi</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>VLM Sunucu URL'si</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API Anahtarı</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Bu derlemede metin okuma özelliği kullanılamıyor</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Yerel sunucular için isteğe bağlı</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Ayarlar sekmesindeki ortak ayarlar değişmeyecek.</translation>
             <translation>Oku, Açıkla ve Asistan özellikleri ChatGPT aboneliğinizi Codex CLI üzerinden kullanır. Gelişmiş modda Asistan sekmesindeki ChatGPT’ye Bağlan seçeneğiyle oturum açın.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Oku ve Açıkla, kamera görüntüsünü aşağıdaki sunucu adresine gönderir. Görüntüler yalnızca sunucu bu bilgisayarda çalışıyorsa burada kalır; örneğin localhost üzerindeki LM Studio veya Ollama. Kaydedilen Asistan konuşmaları ChatGPT aboneliği gerektirir.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow bu talimatı her zaman Codex’e gönderir; ardından sizin talimatlarınız ve izin kuralları gelir.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Ayarlar sekmesindeki ortak ayarlar değişmeyecek.</translation>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Bunlar yalnızca kaydedilen Asistan konuşmalarında, kayan Asistan penceresinden sorulanlar da dâhil, geçerlidir. Oku ve Açıkla özellikleri her zaman kısıtlı kalır.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Codex üzerinden ChatGPT veya OpenAI uyumlu bir sunucu seçin</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Giriş yapmak için Gelişmiş Asistan sekmesindeki ChatGPT Bağlantısı’nı 
             <translation>Denetim konuşmaları internet erişimini, kod çalıştırma komutlarını veya dosya değişikliklerini kullanamaz. Oku ve Açıkla değişmeden kalır.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>Açıldığında Asistan görünümü ayarlayabilir. Kamera görüntüleri ve fotoğraflar için ayrıca izin gerekir. Ctrl+Shift+U ile durdurup geri alın.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Denetim açıkken mesajınıza görüntü eklemeseniz bile Asistan görüntüyü görebilir ve görünümü ayarlayabilir. Fotoğraf çekmek ve kayıt yapmak için ayrıca izin gerekir. Durdurup geri almak için Ctrl+Shift+U tuşlarına basın.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Giriş yapmak için Gelişmiş Asistan sekmesindeki ChatGPT Bağlantısı’nı 
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>Telefonun USB bağlantısını başka bir program kullanıyor. O programı kapatın veya bilgisayarı yeniden başlatın.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Yerel aracı (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ACP çalıştırılabilir dosyası</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Bağımsız değişkenler (her satıra bir tane)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>OkuFlow araçlarını ACP aracısına sun</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>ACP aracısının bu işlemi yapmasına bir kez izin verilsin mi?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Güvendiğiniz bir aracı kullanın. Aracı sizin yetkilerinizle çalışır ve internet üzerinden metin ve görüntü gönderebilir. Ayrı olarak oturum açın. Bağımsız değişkenler düz metin olarak kaydedilir. Araçları paylaşmak için harici MCP denetimini etkinleştirin.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Sesli mesaj oynatılamıyor.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Sesli mesaj</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Sesli mesaj kaydet</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Sesli mesajı dinle</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Ses girişi kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>Gönderdiğinizde ses kaydınız seçtiğiniz yapay zekâ sağlayıcısıyla paylaşılır.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Mikrofon kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Videonun sesini yazıya dök</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Sesli mesajı yazıya dök</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Ses, yazıya dökülmesi için %1 hizmetine gönderilsin mi? Videodan hiçbir kare gönderilmez.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Ses parçası okunamadı.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Ses yazıya dökülüyor…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Ders notlarına ekle</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Yazıya dökmeden önce kaydı durdurun.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Sesi gönder</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Döküm hazır</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Ders notlarına eklendi</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>%1 konumuna kaydedildi</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Kaydedilmemiş döküm silinsin mi?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tekrar dene</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Kaydedilmiş döküm</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Mesaja ekle</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Oynat</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Bu sesli mesaj yazıya dökülmek üzere %1 hizmetine gönderilsin mi?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Ajan uygulaması</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Akıl yürütme düzeyi</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Modelleri yükle</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Modeller yükleniyor...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Model ara</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Eşleşen model yok</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>Modeli ajan seçer.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Bu model veya akıl yürütme düzeyi kullanılamıyor. Başka bir seçenek belirleyin.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Yapay zekâ ayarlarından bilgisayarınızdaki bir ACP programını seçin.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Mesaj gönderdiğinizde Asistanın mevcut görüntüyü görmesine ve görünümü ayarlamasına izin verilsin mi? Fotoğraf çekmek ve kayıt yapmak için yine izin gerekir.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>En yüksek</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Çok ileri</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Sürekli</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow gerekirse bağdaştırıcıyı indirir (%1), doğrular ve Claude Code üzerinden model listesini alır. Mesajlarınız veya kamera görüntüleriniz gönderilmez.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude kurulamadı. Claude Code sürümünüzü, oturum açıp açmadığınızı ve internet bağlantınızı kontrol edin.</translation>
     </message>
 </context>
 </TS>

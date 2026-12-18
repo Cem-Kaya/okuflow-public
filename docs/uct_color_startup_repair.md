@@ -149,7 +149,7 @@ native display/screen-reader, broad matrix, accuracy, performance or release
 acceptance is claimed. The test source identity/recognizer metadata is fixed;
 model output is not ground truth. Private proposals, raw failures, archived Qt
 logs, executable/source hashes and scoped receipts are under
-`Z:/Projects/OkuFlow/local-work-data/uct-small-ink-20261022/`.
+`<private-work-root>/uct-small-ink-20261022/`.
 
 ## Tilted button color repair (2026-10-21)
 
@@ -232,7 +232,7 @@ latency, other-GPU performance or speedup claim follows from these observations.
 
 Raw receipts, images, histograms, per-word reasons and the source/executable
 bindings are under
-`Z:/Projects/OkuFlow/local-work-data/uct-oriented-color-20261021/evidence/`:
+`<private-work-root>/uct-oriented-color-20261021/evidence/`:
 `runs/final-color-menu-25000-{1,2,3}-receipt.json` and `final-summary.json`.
 Original baseline/intermediate failures remain retained. `agent_check.ps1`
 refused a full selection because the fresh focused build lacks a complete

@@ -21,6 +21,7 @@ class FixtureTarget final : public okuflow::agent::IAppControlTarget {
                                         {Field::CenterY, 0.5},
                                         {Field::Rotation, 0},
                                         {Field::Scheme, "normal"},
+                                        {Field::CustomColorStops, QJsonArray{"#000000", "#ffffff"}},
                                         {Field::Contrast, 1.0},
                                         {Field::Brightness, 0.0},
                                         {Field::AutoContrast, false},
@@ -121,6 +122,12 @@ class FixtureTarget final : public okuflow::agent::IAppControlTarget {
             break;
         case ToolId::ReadingColors: {
             auto intent = args["intent"].toString();
+            if (intent == "custom") {
+                write(Field::Scheme, "custom");
+                write(Field::CustomColorStops, QJsonArray{args["backgroundColor"], args["textColor"]});
+                write(Field::TextClarity, true);
+                break;
+            }
             auto scheme = intent == "scheme"                        ? args["schemeId"].toString()
                           : intent == "grayscale"                   ? "grayscale"
                           : intent == "photographic_color"          ? "normal"

@@ -26,7 +26,7 @@ enum class Field {
     HysteresisStrength, SelectiveSharpen, FocusDetection, FocusThreshold,
     Glare, GlareStrength, Preset, PresetList, Recording,
     AssistantSceneExplain, AssistantOverlay, AssistantProvider, AssistantCodexModel, AssistantReasoning,
-    AssistantHttpModel, AssistantInstructions, AssistantExplainPrompt, AssistantVoice, AssistantTtsRate, LectureNotes,
+    AssistantInstructions, AssistantExplainPrompt, AssistantVoice, AssistantTtsRate, LectureNotes,
     DebugView, SuperResEnabled, SuperResStrength, SuperResPrefer2x, SuperResUltra1440p,
     SuperResPerformanceOverride, BumpHold, KeystonePaused, CustomColorMode, CustomColorStopCount,
     CustomColorStops, CustomColorStepped, CustomColorRecipe, PresentationRate, VirtualJoystick, ZoomWheelAcceleration,

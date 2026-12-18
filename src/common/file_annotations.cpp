@@ -1,11 +1,11 @@
 #include "okuflow/common/file_annotations.hpp"
 #ifdef _WIN32
+#include "picture_reader.hpp"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -36,6 +36,9 @@ FileAnnotationCopy Identify(const QString& source, const QString& directory) {
     const QFileInfo input(source);
     if (!input.isFile() || input.size() <= 0 || input.size() > kMaxSourceBytes) {
         r.error = QStringLiteral("The original document is unavailable or exceeds 256 MiB."); return r;
+    }
+    if (input.suffix().compare("pdf", Qt::CaseInsensitive) != 0 && PictureFormat(source).isEmpty()) {
+        r.error = QStringLiteral("The picture format is unsupported."); return r;
     }
     r.sourceSha256 = HashFile(source);
     if (r.sourceSha256.isEmpty()) { r.error = QStringLiteral("The original document could not be read."); return r; }
@@ -295,7 +298,10 @@ FileAnnotationCopy SaveFileAnnotations(const QString& source, const QString& dir
             }
         }
     } else {
-        QImageReader reader(original); reader.setAutoTransform(true);
+        QImageReader reader(original);
+        if (!ConfigurePictureReader(reader, source)) {
+            r.error = QStringLiteral("The picture format is unsupported or does not match its filename."); return r;
+        }
         const auto size = reader.size();
         if (size.isEmpty() || qint64(size.width())*size.height() > 16ll*1024*1024 ||
             (validated.size() && (validated.size()!=1 || validated.firstKey()!=0))) {

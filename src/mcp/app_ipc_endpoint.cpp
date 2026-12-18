@@ -37,7 +37,7 @@ struct PipeSession : std::enable_shared_from_this<PipeSession> {
     std::set<std::string> canceled;
     std::string leaseContext;
     std::jthread writer;
-    std::string secret, mcpEpoch, pipeEpoch, clientName;
+    std::string secret, mcpEpoch, pipeEpoch, clientName, acpSession;
     explicit PipeSession(Handle p) : pipe(std::move(p)) {}
     ~PipeSession() { Stop(); }
     void Start() {
@@ -170,6 +170,11 @@ struct AppIpcEndpoint::Impl {
     std::shared_ptr<PeerIdentity> pairedIdentity;
     std::string pairedSecret, pairedMcpEpoch;
     QString clientName, context, peerId;
+    std::string expectedAcp, pairedAcp;
+    bool promptActive{};
+    QString Admission() const {
+        return pairedAcp.empty() || promptActive ? context : QString{};
+    }
     std::function<void()> changed;
     bool enabled{};
 #if defined(OKUFLOW_MCP_TEST_HOOKS)
@@ -188,6 +193,9 @@ struct AppIpcEndpoint::Impl {
             }
             if (pairedIdentity && !pairedIdentity->Alive()) {
                 Revoke();
+                if (session) session->Stop();
+                session.reset();
+                pairedAcp.clear();
                 pairedIdentity.reset();
                 pairedSecret.clear();
                 pairedMcpEpoch.clear();
@@ -212,9 +220,19 @@ struct AppIpcEndpoint::Impl {
     void Adopt(std::shared_ptr<PipeSession> next) {
         if (!enabled || stop.load() || next->stopped.load())
             return;
-        if (!pairedIdentity || !pairedIdentity->SameProcess(*next->identity) ||
+        // An already paired independent client may reconnect. A new bridge
+        // must present the binding while OkuFlow has an active ACP offer.
+        const bool reconnect = pairedAcp.empty() && next->acpSession.empty() && pairedIdentity &&
+            pairedIdentity->SameProcess(*next->identity) && pairedSecret == next->secret &&
+            pairedMcpEpoch == next->mcpEpoch;
+        if (next->acpSession != expectedAcp && !reconnect) {
+            next->Stop();
+            return;
+        }
+        if (pairedAcp != next->acpSession || !pairedIdentity || !pairedIdentity->SameProcess(*next->identity) ||
             pairedSecret != next->secret || pairedMcpEpoch != next->mcpEpoch) {
             Revoke();
+            pairedAcp = next->acpSession;
             pairedIdentity = next->identity;
             pairedSecret = next->secret;
             pairedMcpEpoch = next->mcpEpoch;
@@ -223,7 +241,7 @@ struct AppIpcEndpoint::Impl {
         }
         session = std::move(next);
         clientName = QString::fromStdString(session->clientName);
-        session->SetLease(context);
+        session->SetLease(Admission());
         session->Send(Json::Object{{"type", "hello"},
                                    {"protocolVersion", ProtocolVersion},
                                    {"appEpoch", descriptor.appEpoch},
@@ -233,7 +251,7 @@ struct AppIpcEndpoint::Impl {
     }
     void Dispatch(std::shared_ptr<PipeSession> s, std::string key, std::string tool,
                   std::string argumentBytes, std::string admittedLease) {
-        if (!enabled || session != s || s->stopped.load() || context.isEmpty() || !s->identity->Alive()) {
+        if (!enabled || session != s || s->stopped.load() || Admission().isEmpty() || !s->identity->Alive()) {
             if (s->Retire(key))
                 s->Send(Json::Object{{"type", "result"},
                                      {"key", key},
@@ -369,6 +387,7 @@ struct AppIpcEndpoint::Impl {
             s->secret = String(hello, "pairingSecret");
             s->mcpEpoch = String(hello, "mcpSessionEpoch");
             s->pipeEpoch = String(hello, "pipeEpoch");
+            s->acpSession = String(hello, "acpSession");
             s->clientName = SafeClientName(String(hello, "clientName"));
             if (String(hello, "type") != "hello" || String(hello, "protocolVersion") != ProtocolVersion ||
                 String(hello, "appEpoch") != descriptor.appEpoch || !IsHex(s->secret, 64) ||
@@ -478,6 +497,7 @@ bool AppIpcEndpoint::SetEnabled(bool enabled) {
         impl_->Revoke();
         impl_->session.reset();
         impl_->pairedIdentity.reset();
+        impl_->pairedAcp.clear();
         impl_->pairedSecret.clear();
         impl_->pairedMcpEpoch.clear();
         impl_->clientName.clear();
@@ -503,7 +523,8 @@ QString AppIpcEndpoint::InstanceSelector() const {
     return QString::fromStdString(impl_->descriptor.selector);
 }
 QString AppIpcEndpoint::PendingClientName() const {
-    return impl_->session && impl_->context.isEmpty() ? impl_->clientName : QString();
+    if (!impl_->session || !impl_->context.isEmpty() || impl_->session->stopped.load()) return {};
+    return AcpPeer() ? QStringLiteral("OkuFlow (ACP)") : impl_->clientName;
 }
 QString AppIpcEndpoint::PendingPeerId() const {
     return !PendingClientName().isEmpty() ? impl_->peerId : QString();
@@ -522,10 +543,37 @@ bool AppIpcEndpoint::ApprovePending(const QString &expectedPeerId, const agent::
     spec.epoch = ++impl_->leaseGeneration;
     spec.grants = grants;
     impl_->context = impl_->service.Begin(spec);
-    impl_->session->SetLease(impl_->context);
+    impl_->session->SetLease(impl_->Admission());
     if (impl_->changed)
         impl_->changed();
     return !impl_->context.isEmpty();
+}
+bool AppIpcEndpoint::AcpPeer() const {
+    return !impl_->pairedAcp.empty() && impl_->pairedAcp == impl_->expectedAcp;
+}
+void AppIpcEndpoint::SetAcpToolScope(const QString &session, bool active) {
+    Q_ASSERT(QThread::currentThread() == thread());
+    const bool wasActive = impl_->promptActive;
+    impl_->expectedAcp = session.toStdString();
+    impl_->promptActive = active && !session.isEmpty();
+    if (impl_->pairedAcp.empty()) return; // independent external MCP host
+    if (!AcpPeer()) {
+        if (impl_->session) impl_->session->Stop();
+        impl_->session.reset();
+        impl_->pairedIdentity.reset();
+        impl_->pairedAcp.clear();
+        impl_->pairedSecret.clear();
+        impl_->pairedMcpEpoch.clear();
+        impl_->clientName.clear();
+        impl_->peerId.clear();
+        impl_->Revoke();
+    } else if (wasActive && !active) {
+        // Ends pending approvals, observations and writer fences too. A grant
+        // reviewed while idle is usable only on the next explicit submission.
+        impl_->Revoke();
+    } else if (impl_->session) {
+        impl_->session->SetLease(impl_->Admission());
+    }
 }
 void AppIpcEndpoint::Revoke() {
     Q_ASSERT(QThread::currentThread() == thread());

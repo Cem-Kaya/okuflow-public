@@ -241,7 +241,7 @@ and waits for genuine offscreen paint authority before adding new masks.
 
 Raw baseline diagnostic logs/receipts, both fresh compile logs, the full tracked
 per-attempt log/JUnit/ledger and hash/mtime receipts remain under
-`Z:/Projects/OkuFlow/local-work-data/uct-protection-transaction-r19-20261022/`.
+`<private-work-root>/uct-protection-transaction-r19-20261022/`.
 The key receipts are `baseline-red-diagnostic-receipt-1.json`,
 `fixed-four-case-gate-receipt-1.json`,
 `fixed-gate-input-binary-receipt-1.json` and
@@ -362,7 +362,7 @@ unresolved failures in 121.05 seconds. This is scoped CPU evidence only;
 combined parent, shipping/CUDA, native UIA and physical-camera acceptance remain
 unrun here. Logs, including the repaired unsupported rectangle-hash compile
 attempt, remain under
-`Z:/Projects/OkuFlow/local-work-data/uct-regional-r11-20261022/`.
+`<private-work-root>/uct-regional-r11-20261022/`.
 That scoped result predates the 704-pixel follow-up. The separate CPU/PCH-off
 follow-up gate passed all **51/226 selected cases** in **88.19 seconds**, with
 zero skipped Qt rows, skips or unresolved failures: 32 planner slots, 18 scheduler
@@ -370,7 +370,7 @@ slots and the complete offscreen controller contract. This includes fifteen
 realized-dimension rows, ten malformed-input rows and unchanged paused dimensions.
 Its first configure/build and gate passed, without retries. Exact selection and
 logs remain under
-`Z:/Projects/OkuFlow/local-work-data/uct-regional-704-20261022/`.
+`<private-work-root>/uct-regional-704-20261022/`.
 GPU/model execution at 704, native UIA, source accuracy/performance and combined
 parent shipping acceptance remain unrun here.
 
@@ -393,7 +393,7 @@ for `Live` were rebuilt; original assertions and thresholds were retained.
 The second gate used changed fingerprints, not an unchanged failure retry.
 `agent_check.ps1`'s initial new-tree FULL-required refusal was preserved; no
 `-AllowFull` was used. Private helper invocation errors/exit receipts are also
-retained under `Z:/Projects/OkuFlow/local-work-data/active-regional-r7-20261021`.
+retained under `<private-work-root>/active-regional-r7-20261021`.
 
 No GPU, native desktop, application shipping build or complete matrix ran in
 this child. `shared_source_equivalence` was not run because its complete target
@@ -453,7 +453,7 @@ geometry remain separate limitations. Native UIA, physical-camera, audible
 playback and packaged-release acceptance are still pending.
 
 Raw receipts and logs are retained under the workstation evidence root
-`Z:/Projects/OkuFlow/local-work-data/uct-geometry-r3-20261021/`, including
+`<private-work-root>/uct-geometry-r3-20261021/`, including
 `evidence/runs/active-book-gpu-1-receipt.json`,
 `evidence/runs/active-integrated-book-detail-1-receipt.json` and
 `logs/active-combined-{cpu,cuda}-gate-1.log`. The tested isolated source is
@@ -477,7 +477,7 @@ the older expired-deadline fixture to require cancellation and no backend call.
 The original 17/18 gate and earlier red regressions remain in the evidence ledger.
 
 Logs are under
-`Z:/Projects/OkuFlow/local-work-data/uct-geometry-r3-20261021/logs/`, named
+`<private-work-root>/uct-geometry-r3-20261021/logs/`, named
 `active-r8-admission-{repro,fixed}-gate-1.log`,
 `active-r8-slack-repro-gate-1.log` and `active-r8-final-cpu-gate-{1,2}.log`.
 These are model-free scoped results; combined CUDA and actual native latency

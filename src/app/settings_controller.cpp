@@ -1,5 +1,4 @@
 #include "okuflow/app/settings_controller.hpp"
-#include "okuflow/app/protected_secret_store.hpp"
 #include "okuflow/app/app_language.hpp"
 
 #include <QDateTime>
@@ -40,11 +39,8 @@ SettingsController::SettingsController(QString settingsPath, StorageOperations s
                         ? settings::ResolveSettingsPath()
                         : std::move(settingsPath))
 {
-    if (!storage_.readSecret) storage_.readSecret = ProtectedSecretStore::Read;
-    if (!storage_.writeSecret) storage_.writeSecret = ProtectedSecretStore::Write;
-    if (!storage_.removeSecret) storage_.removeSecret = ProtectedSecretStore::Remove;
     if (!storage_.saveSettings) storage_.saveSettings = settings::SaveDetailed;
-    bool restoreBackupAfterSecretLoad = false;
+    bool restoreBackup = false;
     bool rewriteMigratedSettings = false;
     const QString backupPath = settingsPath_ + QStringLiteral(".backup");
     const settings::LoadResult primary = settings::LoadDetailed(settingsPath_);
@@ -60,7 +56,7 @@ SettingsController::SettingsController(QString settingsPath, StorageOperations s
         if (backup.status == settings::LoadStatus::Loaded && backup.settings) {
             settings_ = *backup.settings;
             RememberCommittedSettings(settings_);
-            restoreBackupAfterSecretLoad = true;
+            restoreBackup = true;
             rewriteMigratedSettings = backup.migrationApplied;
             startupNotice_ = QStringLiteral(
                 "The settings file was missing. Recovered the last valid settings backup.");
@@ -86,7 +82,7 @@ SettingsController::SettingsController(QString settingsPath, StorageOperations s
         if (backup.status == settings::LoadStatus::Loaded && backup.settings) {
             settings_ = *backup.settings;
             RememberCommittedSettings(settings_);
-            restoreBackupAfterSecretLoad = true;
+            restoreBackup = true;
             rewriteMigratedSettings = backup.migrationApplied;
             startupNotice_ =
                 QStringLiteral("%1 Recovered the last valid settings backup%2.")
@@ -105,9 +101,7 @@ SettingsController::SettingsController(QString settingsPath, StorageOperations s
         }
     }
 
-    pendingCredentialRemovals_ = settings_.assistive.pendingCredentialRemovals;
-    LoadProtectedSecrets();
-    if (restoreBackupAfterSecretLoad || rewriteMigratedSettings) {
+    if (restoreBackup || rewriteMigratedSettings) {
         const auto saveStatus = storage_.saveSettings(settingsPath_, settings_);
         if (saveStatus == settings::SaveStatus::Saved) {
             RememberCommittedSettings(settings_);
@@ -143,35 +137,6 @@ bool SettingsController::InitializeLegacyCameraIdentity(
     return true;
 }
 
-void SettingsController::LoadProtectedSecrets()
-{
-    auto& assistive = settings_.assistive;
-    if (assistive.vlmCredentialId.trimmed().isEmpty()) {
-        return;
-    }
-    const ProtectedSecretResult secret =
-        storage_.readSecret(assistive.vlmCredentialId);
-    switch (secret.status) {
-    case ProtectedSecretResult::Status::Found:
-        assistive.vlmApiKey = secret.value;
-        preparedCredential_ = CredentialBinding{
-            assistive.vlmCredentialId.trimmed(), assistive.aiProvider,
-            assistive.vlmApiUrl, secret.value};
-        break;
-    case ProtectedSecretResult::Status::NotFound:
-        startupNotice_ +=
-            (startupNotice_.isEmpty() ? QString() : QStringLiteral(" ")) +
-            QStringLiteral("The saved VLM credential was not found. Enter the API key again.");
-        break;
-    case ProtectedSecretResult::Status::Error:
-        protectedSecretReadFailed_ = true;
-        startupNotice_ +=
-            (startupNotice_.isEmpty() ? QString() : QStringLiteral(" ")) +
-            secret.error;
-        break;
-    }
-}
-
 const settings::PersistentSettings& SettingsController::Settings() const noexcept
 {
     return settings_;
@@ -190,7 +155,6 @@ const std::optional<settings::PersistentSettings>& SettingsController::LastCommi
 void SettingsController::RememberCommittedSettings(const settings::PersistentSettings& value)
 {
     lastCommittedSettings_ = value;
-    lastCommittedSettings_->assistive.vlmApiKey.clear();
     // Mirror the serializer's canonical language token, including its fallback.
     const auto language = NormalizeLanguagePreference(value.language);
     lastCommittedSettings_->language = language.isEmpty()
@@ -296,8 +260,6 @@ std::optional<settings::PresetDefinition> SettingsController::PromoteCurrentConf
     settings_.currentConfig = config;
     settings_.selectedPresetId = preset.id;
     const bool complete=Save(config);
-    // Credential cleanup can fail after the new settings generation committed.
-    // Preserve that durable success and its warning; only undo an unpublished mode.
     const bool committed=lastCommittedSettings_ && lastCommittedSettings_->selectedPresetId==preset.id;
     if(!complete && !committed) {
         settings_.customConfigs=previousConfigs;settings_.customPresets=previousPresets;
@@ -310,20 +272,14 @@ std::optional<settings::PresetDefinition> SettingsController::PromoteCurrentConf
 bool SettingsController::SaveModelSelection(const settings::AdvancedConfig& current,const uct::ModelSettings& models)
 {
     lastError_.clear();
-    if(!PrepareProtectedSecrets())return false;
     auto persisted=settings_;
     persisted.currentConfig=DecorateLiveConfig(current);
     persisted.ultraClearTextModels=models;
-    persisted.assistive.pendingCredentialRemovals=pendingCredentialRemovals_;
-    if(pendingCredentialRemovals_.contains(persisted.assistive.vlmCredentialId.trimmed()))
-        persisted.assistive.vlmCredentialId.clear();
     if(storage_.saveSettings(settingsPath_,persisted)!=settings::SaveStatus::Saved) {
         lastError_=QStringLiteral("OkuFlow could not save settings.");return false;
     }
     settings_.ultraClearTextModels=models;
     settings_.currentConfig=persisted.currentConfig;
-    settings_.assistive.vlmCredentialId=persisted.assistive.vlmCredentialId;
-    settings_.assistive.pendingCredentialRemovals=pendingCredentialRemovals_;
     RememberCommittedSettings(persisted);
     return true;
 }
@@ -332,14 +288,7 @@ bool SettingsController::Save(const settings::AdvancedConfig& current)
 {
     lastError_.clear();
     settings_.currentConfig = DecorateLiveConfig(current);
-    if (!PrepareProtectedSecrets()) {
-        return false;
-    }
-    auto persisted = settings_;
-    persisted.assistive.pendingCredentialRemovals = pendingCredentialRemovals_;
-    if (pendingCredentialRemovals_.contains(persisted.assistive.vlmCredentialId.trimmed())) {
-        persisted.assistive.vlmCredentialId.clear();
-    }
+    const auto& persisted = settings_;
     const auto saveStatus = storage_.saveSettings(settingsPath_, persisted);
     if (saveStatus != settings::SaveStatus::Saved) {
         // A late commit failure can leave the backup rotated to the current
@@ -354,76 +303,9 @@ bool SettingsController::Save(const settings::AdvancedConfig& current)
         return false;
     }
     RememberCommittedSettings(persisted);
-    settings_.assistive.vlmCredentialId = persisted.assistive.vlmCredentialId;
-    settings_.assistive.pendingCredentialRemovals = pendingCredentialRemovals_;
-    for (const QString& credentialToRemove : pendingCredentialRemovals_) {
-        QString removeError;
-        if (!storage_.removeSecret(credentialToRemove, &removeError)) {
-            lastError_ = removeError;
-            return false;
-        }
-
-    }
-    if (!pendingCredentialRemovals_.isEmpty()) {
-        persisted.assistive.pendingCredentialRemovals.clear();
-        if (storage_.saveSettings(settingsPath_, persisted) != settings::SaveStatus::Saved) {
-            lastError_ = QStringLiteral("Credential deletion completed, but its settings cleanup could not be saved. It will be retried.");
-            return false;
-        }
-        RememberCommittedSettings(persisted);
-        pendingCredentialRemovals_.clear();
-        settings_.assistive.pendingCredentialRemovals.clear();
-    }
     return true;
 }
 
-bool SettingsController::PrepareProtectedSecrets()
-{
-    auto& assistive = settings_.assistive;
-    if (protectedSecretReadFailed_ && assistive.vlmApiKey.isEmpty()) {
-        lastError_ =
-            QStringLiteral("Settings were not saved because Windows protected credential "
-                           "storage could not be read. This prevents accidental credential loss.");
-        return false;
-    }
-
-    if (!assistive.vlmApiKey.isEmpty()) {
-        if (preparedCredential_
-            && preparedCredential_->id == assistive.vlmCredentialId.trimmed()
-            && preparedCredential_->provider == assistive.aiProvider
-            && preparedCredential_->endpoint == assistive.vlmApiUrl
-            && preparedCredential_->secret == assistive.vlmApiKey
-            && !pendingCredentialRemovals_.contains(preparedCredential_->id)) {
-            return true;
-        }
-        // Never overwrite an id referenced by the primary or a recoverable
-        // backup. Endpoint/provider changes are new bindings even when the
-        // caller keeps the same key. Publish the new reference only after its
-        // write succeeds; a failed settings save can retry this generation.
-        const QString replacementId =
-            ProtectedSecretStore::DefaultVlmCredentialId() + QLatin1Char('/') +
-            QUuid::createUuid().toString(QUuid::WithoutBraces);
-        QString error;
-        if (!storage_.writeSecret(replacementId, assistive.vlmApiKey, &error)) {
-            lastError_ = error;
-            return false;
-        }
-        assistive.vlmCredentialId = replacementId;
-        preparedCredential_ = CredentialBinding{
-            replacementId, assistive.aiProvider, assistive.vlmApiUrl,
-            assistive.vlmApiKey};
-        protectedSecretReadFailed_ = false;
-        return true;
-    }
-
-    if (!assistive.vlmCredentialId.trimmed().isEmpty()) {
-        const QString credentialId = assistive.vlmCredentialId.trimmed();
-        if (!pendingCredentialRemovals_.contains(credentialId)) {
-            pendingCredentialRemovals_.append(credentialId);
-        }
-    }
-    return true;
-}
 
 QString SettingsController::TakeStartupNotice()
 {

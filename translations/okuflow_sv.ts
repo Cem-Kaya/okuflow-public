@@ -656,10 +656,6 @@
             <translation>AI-inställningar</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI-kompatibel server</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>AI-leverantör:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Dina instruktioner:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI-kompatibel vision-server</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>Server-URL:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API-nyckel:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Synmodell:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM redo.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM-begäran misslyckades: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>VLM-svaret innehöll inte läsbar text.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>VLM-svaret överskred OkuFlows gräns för säker storlek.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM returnerade en tom beskrivning.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Video inspelad</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Inbyggd Codex-prompt</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>URL till VLM-servern</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API-nyckel</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Talsyntes är inte tillgänglig i den här versionen</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Valfritt för lokala servrar</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Delade inställningar på fliken Inställningar förblir oförändrade.</transla
             <translation>Läs, Förklara och Assistent använder din ChatGPT-prenumeration via Codex CLI. Logga in med Anslut ChatGPT på fliken Assistent i avancerat läge.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Läs och Förklara skickar kameravyn till serveradressen nedan. Bilderna lämnar inte den här datorn om servern körs lokalt, till exempel LM Studio eller Ollama på localhost. Sparade Assistent-konversationer kräver en ChatGPT-prenumeration.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow skickar alltid denna instruktion till Codex, följt av dina instruktioner och tillståndsreglerna.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Delade inställningar på fliken Inställningar förblir oförändrade.</transla
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>De här behörigheterna gäller bara sparade Assistent-konversationer, även frågor som ställs via den flytande Assistenten. Läs och Förklara är alltid begränsade.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Välj ChatGPT genom Codex eller en OpenAI-kompatibel server</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Välj Anslut ChatGPT på fliken Assistent i avancerat läge för att logga in.</
             <translation>Samtal med styrning kan inte använda internet, kodkommandon eller filändringar. Läs och Förklara fungerar som vanligt.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>När den aktiveras kan Assistenten justera vyn. Kamerabilder och foton och inspelningar kräver separata tillstånd. Stoppa styrningen och ångra ändringar med Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>När styrning är på kan assistenten se och justera vyn när du skickar ett meddelande, även utan bilaga. Foton och inspelningar kräver separat tillstånd. Tryck på Ctrl+Shift+U för att stoppa och ångra.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Välj Anslut ChatGPT på fliken Assistent i avancerat läge för att logga in.</
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>Ett annat program använder telefonens USB-anslutning. Stäng det eller starta om datorn.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Lokal agent (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Körbar ACP-fil</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Argument (ett per rad)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>Erbjud OkuFlow-verktyg till ACP-agenten</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>Vill du tillåta ACP-agenten att utföra den här åtgärden en enda gång?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Använd en betrodd agent. Den körs med dina behörigheter och kan skicka text och bilder via internet. Logga in separat. Argument sparas i klartext. Aktivera extern MCP-styrning för att dela verktyg.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Det går inte att spela upp röstmeddelandet.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Röstmeddelande</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Spela in röstmeddelande</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Spela upp röstmeddelande</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Ljudinmatning är inte tillgänglig.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>När du skickar meddelandet delas din inspelning med den valda AI-leverantören.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Mikrofonen är inte tillgänglig.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Transkribera ljudet i videon</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Transkribera röstmeddelandet</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Skicka ljudet till %1 för transkribering? Inga bildrutor från videon skickas.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Det gick inte att läsa ljudspåret.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Transkriberar…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Lägg till i föreläsningsanteckningar</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Stoppa inspelningen innan du börjar transkribera.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Skicka ljud</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Transkriberingen är klar</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Tillagd i föreläsningsanteckningarna</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Sparad i %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Kasta den osparade transkriberingen?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Försök igen</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Sparad transkribering</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Infoga i meddelandet</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Spela upp</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Skicka det här röstmeddelandet till %1 för transkribering?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Agentprogram</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Resonemangsnivå</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Läs in modeller</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Läser in modeller...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Sök modeller</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Inga matchande modeller</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>Agenten väljer modell.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Modellen eller resonemangsnivån är inte tillgänglig. Välj ett annat alternativ.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Välj en lokal körbar ACP-fil i AI-inställningarna.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Får assistenten se och justera den aktuella vyn när du skickar ett meddelande? Foton och inspelningar kräver fortfarande tillstånd.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Maximal</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Extrem</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Ihållande</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>OkuFlow hämtar adaptern vid behov (%1), verifierar den och hämtar listan över modeller via Claude Code. Inga meddelanden eller kamerabilder skickas.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Det gick inte att konfigurera Claude. Kontrollera din version av Claude Code, att du är inloggad och att du har internetanslutning.</translation>
     </message>
 </context>
 </TS>

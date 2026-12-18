@@ -1,9 +1,9 @@
 #ifdef _WIN32
 
 #include "app_internal.hpp"
+#include "okuflow/app/assistant_voice.hpp"
 #include "okuflow/app/agent/app_control_target.hpp"
 #include "okuflow/common/codex_agent_client.hpp"
-#include "okuflow/common/http_agent_client.hpp"
 #include "okuflow/common/visible_chat_session.hpp"
 #include "okuflow/common/visible_chat_session_store.hpp"
 #include "okuflow/ui/assistant_chat_view.hpp"
@@ -228,8 +228,7 @@ bool OkuFlowApp::Initialize()
     auto* floatingChat = assistiveManager_->Overlay().chatView();
     visibleChatStore_ = std::make_unique<VisibleChatSessionStore>(
         QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath(QStringLiteral("visible-chat")));
-    visibleChatStore_->SetSecretFilters({settingsController_->MutableSettings().assistive.vlmApiKey.trimmed(),
-        qEnvironmentVariable("OKUFLOW_VLM_API_KEY").trimmed()});
+    visibleChatStore_->SetSecretFilters({qEnvironmentVariable("OKUFLOW_VLM_API_KEY").trimmed()});
     visibleChatSaveTimer_ = new QTimer(this); visibleChatSaveTimer_->setSingleShot(true);
     visibleChatSaveTimer_->setInterval(350);
     connect(visibleChatSaveTimer_,&QTimer::timeout,this,&OkuFlowApp::PersistVisibleChat);
@@ -257,6 +256,7 @@ bool OkuFlowApp::Initialize()
     };
     connect(&assistiveManager_->Runtime().ChatSession(),&VisibleChatSession::SnapshotChanged,this,renderChat);
     renderChat(assistiveManager_->Runtime().ChatSession().Snapshot());
+    BindChatPickers();
     for (auto* chat : {mainChat,floatingChat}) {
         connect(chat,&AssistantChatView::ChatDraftEdited,this,[this](const QString& draft) {
             assistiveManager_->Runtime().ChatSession().SetDraft(draft);
@@ -831,7 +831,7 @@ bool OkuFlowApp::Initialize()
         });
     }
     // Explain shows Stop only while a temporary Explain/Read request is in
-    // flight and cancellable (frame preparation, VLM HTTP reply, or Codex
+    // flight and cancellable (frame preparation, ACP prompt, or Codex
     // turn). Advanced Assistant chat work (open response or queued frame
     // prompt) is a different action and never flips this button.
     const auto explainIsCancellable = [this]() {
@@ -1035,6 +1035,7 @@ bool OkuFlowApp::Initialize()
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexServerStateChanged,
             this, [this,mainChat,floatingChat](bool ready, const QString& status) {
                 codexReady_ = ready;
+                if (settingsController_->MutableSettings().assistive.aiProvider == "acp") return;
                 SetLiveText(uiState_->assistantConnectionLabel_, status,
                             LivePoliteness::kPolite,
                             QStringLiteral("Codex connection status"));
@@ -1047,6 +1048,7 @@ bool OkuFlowApp::Initialize()
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexAccountChanged,
             this, [this,mainChat,floatingChat](bool signedIn, const QString& label, const QString& planType) {
                 codexSignedIn_ = signedIn;
+                if (settingsController_->MutableSettings().assistive.aiProvider == "acp") return;
                 const QString plan = planType.trimmed();
                 const QString account = plan.isEmpty()
                     ? label
@@ -1070,16 +1072,12 @@ bool OkuFlowApp::Initialize()
             });
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexModelsChanged,
             this, [this,floatingChat](const QStringList&, const QString& selectedModel) {
-                if (!selectedModel.isEmpty()) {
+                if (!selectedModel.isEmpty() && settingsController_->MutableSettings().assistive.aiProvider == "codex") {
                     for (QLabel* label : {uiState_->assistantConnectionLabel_, floatingChat->connectionLabel()})
                         label->setToolTip(QStringLiteral("Vision model: %1").arg(selectedModel));
                 }
             });
-    connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexModelCatalogChanged,
-            this, [this](const QJsonArray& models, const QString& selectedModel) {
-                codexModelCatalog_ = models;
-                selectedCodexModel_ = selectedModel;
-            });
+
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexRateLimitChanged,
             this, [this,floatingChat](const QString& summary) {
                 for (QLabel* label : {uiState_->assistantUsageLabel_, floatingChat->usageLabel()})
@@ -1420,12 +1418,12 @@ bool OkuFlowApp::Initialize()
 OkuFlowApp::~OkuFlowApp() {
     if (uctModelSetupCancel_) uctModelSetupCancel_->store(true);
     ++uctModelSetupGeneration_;
+    assistantVoice_.reset();
     ShutdownVideoPlayback();
     CancelAgentTurn();
     if (visibleChatSaveTimer_) visibleChatSaveTimer_->stop();
     PersistVisibleChat();
     agentIpc_.reset();
-    agentHttp_.reset();
     agentCodex_.reset();
     controlService_.reset();
     controlTarget_.reset();

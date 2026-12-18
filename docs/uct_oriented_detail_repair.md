@@ -170,7 +170,7 @@ with worker times about 19/20 ms for the selected/neighbour jobs. These exclude
 the 300 ms settle and are neither display nor screen-reader latency.
 
 Private receipts, input/executable/source hashes and images are under
-`Z:/Projects/OkuFlow/local-work-data/uct-geometry-r3-20261021/evidence/`.
+`<private-work-root>/uct-geometry-r3-20261021/evidence/`.
 The final runs use `final-*-1-receipt.json`; earlier intermediate evidence is
 retained. Optional N1/N8 strict comparison failures remain separate failures.
 Full-matrix/shared-source equivalence, native desktop, Windows screen-reader,
@@ -277,7 +277,7 @@ explicit scale-only skips, with the timing contract independently covered.
 
 Byte-verified copies of the first-attempt ledger, CTest log, detailed Qt log and
 JUnit XML are retained under
-`Z:/Projects/OkuFlow/local-work-data/uct-original-mask-f6-20261022/evidence/`.
+`<private-work-root>/uct-original-mask-f6-20261022/evidence/`.
 No unchanged retry, GPU, native app, real-camera or model work was run. This is
 SCOPED CPU/PCH-OFF evidence; PCH ON, the complete release matrix and combined
 root changes remain separate acceptance.

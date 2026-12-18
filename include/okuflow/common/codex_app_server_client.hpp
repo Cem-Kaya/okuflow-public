@@ -68,7 +68,7 @@ public:
                            bool persistent,
                            bool retainThread = false,
                            bool permitCoding = true,
-                           std::function<bool()> frameAuthorization = {});
+                           std::function<bool()> frameAuthorization = {}, QByteArray wav = {});
     void InterruptTurn();
     void LoadConversation(const QString& threadId);
     void CancelConversationLoad();
@@ -77,6 +77,7 @@ public:
 
 signals:
     void ServerStateChanged(bool ready, const QString& status);
+    void ProviderAdvisory(const QString& message);
     void AccountChanged(bool signedIn, const QString& label, const QString& planType);
     void ModelsChanged(const QStringList& modelIds, const QString& selectedModel);
     void ModelCatalogChanged(const QJsonArray& models, const QString& selectedModel);
@@ -103,6 +104,9 @@ signals:
 
 private:
     using ReplyHandler = CodexJsonRpcProcess::ReplyHandler;
+    void LoadTurnPage(const QString& threadId,quint64 generation,QString cursor,
+                      QJsonArray messages,int remaining);
+    void LoadLegacyTranscript(const QString& threadId,quint64 generation);
 
     // A request owns one generation from admission to its single TurnFinished.
     // Reply handlers capture it, so a late reply for a finished request can
@@ -110,6 +114,9 @@ private:
     struct PendingTurn {
         QString prompt;
         QString imagePath;
+        QByteArray wav;
+        QString requestedModel;
+        QString audioModel;
         QString threadId;
         quint64 generation{0};
         bool persistent{false};
@@ -141,6 +148,8 @@ private:
     void SubmitPendingTurn();
     void StartNewThreadForPendingTurn();
     void ResumeThreadForPendingTurn();
+    void CheckThreadBeforeTurn(quint64 generation, const QString& threadId, QJsonObject created = {});
+    void RetireCodingChild(bool interrupted = false);
     void StartTurnOnThread(QString threadId);
     void FinishActiveTurn(const QString& text,
                           const QString& error,
@@ -178,6 +187,7 @@ private:
     bool launchCoding_{}, launchInternet_{};
 
     QString configuredExecutable_;
+    bool audioInput_{};
     QString preferredModel_;
     QString selectedModel_;
     QString appServerIdentity_;

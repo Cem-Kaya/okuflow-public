@@ -210,7 +210,24 @@ $manifest = [ordered]@{
     }
     executables = @($executableSignatures)
     payloadDirectory = if ($layout.Prefix) { 'app' } else { '.' }
-    buildFacts = $buildFacts
+    # The sealed CMake facts include workstation paths needed for local validation.
+    # Publish an explicit subset so future private fields also stay local.
+    buildFacts = [ordered]@{
+        schema = 2
+        target = $buildFacts.target
+        generator = $buildFacts.generator
+        configuration = $buildFacts.configuration
+        cuda = [ordered]@{
+            enabled = $buildFacts.cuda.enabled
+            compilerVersion = $buildFacts.cuda.compilerVersion
+            compilerSha256 = $buildFacts.cuda.compilerSha256
+            toolkitVersion = $buildFacts.cuda.toolkitVersion
+            architectures = @($buildFacts.cuda.architectures)
+            runtimeLibrary = $buildFacts.cuda.runtimeLibrary
+            runtimeSha256 = $buildFacts.cuda.runtimeSha256
+            licenseSha256 = $buildFacts.cuda.licenseSha256
+        }
+    }
     windowsRuntime = [ordered]@{
         version = $runtimePin.version
         installation = 'system-wide, with user/admin approval only when required'
@@ -278,6 +295,17 @@ $packages = @(
         licenseDeclared = 'ISC AND MIT'
         copyrightText = 'Copyright Lucide Contributors and Feather Icons contributors'
         comment = 'Embedded application icons; complete notices are staged as licenses/LUCIDE_LICENSE.txt.'
+    },
+    [ordered]@{
+        SPDXID = 'SPDXRef-Package-LobeIcons'
+        name = '@lobehub/icons-static-svg'
+        versionInfo = '1.107.0'
+        downloadLocation = 'https://registry.npmjs.org/@lobehub/icons-static-svg/-/icons-static-svg-1.107.0.tgz'
+        filesAnalyzed = $false
+        licenseConcluded = 'MIT'
+        licenseDeclared = 'MIT'
+        copyrightText = 'Copyright (c) 2023 LobeHub'
+        comment = 'Assistant provider icons. See licenses/LOBE_ICONS_LICENSE.txt.'
     },
     [ordered]@{
         SPDXID = 'SPDXRef-Package-AMD-FSR1'
@@ -476,6 +504,7 @@ foreach ($dependency in @(
     'SPDXRef-Package-Microsoft-VC-Runtime',
     'SPDXRef-Package-Qt',
     'SPDXRef-Package-Lucide',
+    'SPDXRef-Package-LobeIcons',
     'SPDXRef-Package-AMD-FSR1',
     'SPDXRef-Package-NVIDIA-NIS',
     'SPDXRef-Package-CUDA',

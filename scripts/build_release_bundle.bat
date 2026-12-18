@@ -227,6 +227,8 @@ for %%M in (qtbase qtimageformats qtmultimedia qtspeech qtsvg qtpdf) do (
 )
 call :copy_required_file "%ROOT_DIR%\assets\icons\lucide\LICENSE" "%STAGING_DIR%\licenses\LUCIDE_LICENSE.txt"
 if errorlevel 1 goto :fail
+call :copy_required_file "%ROOT_DIR%\assets\icons\lobe\LICENSE" "%STAGING_DIR%\licenses\LOBE_ICONS_LICENSE.txt"
+if errorlevel 1 goto :fail
 if /I "%BUNDLE_EFFECTIVE_CUDA%"=="ON" call :copy_required_file "%ROOT_DIR%\third_party\amd_fsr1\LICENSE.txt" "%STAGING_DIR%\licenses\AMD_FSR1_LICENSE.txt"
 if errorlevel 1 goto :fail
 if /I "%BUNDLE_EFFECTIVE_CUDA%"=="ON" call :copy_required_file "%ROOT_DIR%\third_party\nvidia_nis\LICENSE.txt" "%STAGING_DIR%\licenses\NVIDIA_NIS_LICENSE.txt"
@@ -447,6 +449,7 @@ if not exist "%STAGING_DIR%\app\licenses\QT_LICENSE.txt" goto :deploy_incomplete
 if not exist "%STAGING_DIR%\app\licenses\QT_FFMPEG_LGPL_2_1.txt" goto :deploy_incomplete
 for %%M in (qtbase qtimageformats qtmultimedia qtspeech qtsvg qtpdf) do if not exist "%STAGING_DIR%\app\licenses\qt-sbom\%%M-%QT_RUNTIME_VERSION%.spdx.json" goto :deploy_incomplete
 if not exist "%STAGING_DIR%\app\licenses\LUCIDE_LICENSE.txt" goto :deploy_incomplete
+if not exist "%STAGING_DIR%\app\licenses\LOBE_ICONS_LICENSE.txt" goto :deploy_incomplete
 for %%F in (MICROTEX_MIT.txt TINYXML2_ZLIB.txt OKUFLOW_MODIFICATIONS.txt OFL.txt Knuth_License.txt License_for_dsrom.txt) do if not exist "%STAGING_DIR%\app\licenses\math\%%F" goto :deploy_incomplete
 if /I "%BUNDLE_EFFECTIVE_CUDA%"=="ON" if not exist "%STAGING_DIR%\app\licenses\AMD_FSR1_LICENSE.txt" goto :deploy_incomplete
 if /I "%BUNDLE_EFFECTIVE_CUDA%"=="ON" if not exist "%STAGING_DIR%\app\licenses\NVIDIA_NIS_LICENSE.txt" goto :deploy_incomplete
@@ -481,7 +484,7 @@ echo ERROR: Qt deployment or ancillary-file staging is incomplete.
 echo Required files include oku_flow.exe, mf_dxva_minimal.exe,
 echo Qt6Core/Gui/Widgets/Network/Pdf.dll,
 echo platforms\qwindows.dll, LICENSE, COMMERCIAL.md, THIRD_PARTY_LICENSES.md,
-echo complete Qt/FFmpeg/module-SPDX, Lucide, CUDA-upscaler, Maxine-header,
+echo complete Qt/FFmpeg/module-SPDX, Lucide, Lobe Icons, CUDA-upscaler, Maxine-header,
 echo and CUDA Toolkit notices,
 echo platform-tools\adb.exe, AdbWinApi.dll, AdbWinUsbApi.dll, NOTICE.txt,
 echo source.properties, adb-build.json, full adb dependency notices,

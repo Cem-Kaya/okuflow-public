@@ -21,7 +21,6 @@ set_tests_properties(retained_cleanup_contract PROPERTIES TIMEOUT 20 LABELS "hea
 add_executable(settings_store_tests
     settings_store_tests.cpp
     ${PROJECT_SOURCE_DIR}/src/app/color_schemes.cpp
-    ${PROJECT_SOURCE_DIR}/src/app/protected_secret_store.cpp
     ${PROJECT_SOURCE_DIR}/src/app/settings_controller.cpp
     ${PROJECT_SOURCE_DIR}/src/app/settings_store.cpp
     ${PROJECT_SOURCE_DIR}/src/app/app_language.cpp
@@ -50,13 +49,16 @@ include(assistant_parameter_policy.cmake)
 include(agent_control_coverage.cmake)
 include(image_parameter_planner.cmake)
 include(agent_control_panel.cmake)
-include(http_agent.cmake)
 include(visible_chat.cmake)
 include(visible_chat_store.cmake)
 include(mcp.cmake)
 include(bundle_publication.cmake)
 include(owned_build_cleanup.cmake)
 include(uct_distribution.cmake)
+if(WIN32)
+    add_executable(fake_acp_agent fake_acp_agent.cpp claude_code_version_fixture.rc)
+    target_link_libraries(fake_acp_agent PRIVATE Qt6::Core)
+endif()
 include(native_control.cmake)
 include(ultra_clear_text.cmake)
 include(uct_frozen_upload.cmake)
@@ -624,6 +626,7 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/src/app/assistive_feature_manager.cpp
         ${PROJECT_SOURCE_DIR}/src/app/user_data_paths.cpp
         ${PROJECT_SOURCE_DIR}/src/common/assistive_runtime.cpp
+        ${PROJECT_SOURCE_DIR}/src/common/acp_client.cpp
         ${PROJECT_SOURCE_DIR}/src/app/app_language.cpp
         ${PROJECT_SOURCE_DIR}/src/common/codex_app_server_client.cpp
         ${PROJECT_SOURCE_DIR}/src/common/codex_json_rpc_process.cpp
@@ -707,6 +710,7 @@ if (WIN32)
     # the fixture supplies that seam and disables speech engine discovery.
     add_executable(ai_settings_dialog_tests
         ai_settings_dialog_tests.cpp
+        ${PROJECT_SOURCE_DIR}/assets/okuflow_resources.qrc
         ${PROJECT_SOURCE_DIR}/include/okuflow/ui/ai_settings_dialog.hpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/ui/live_status_text.hpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/ui/ui_translation.hpp
@@ -786,6 +790,7 @@ if (WIN32)
         ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_app_server_client.hpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_json_rpc_process.hpp
         ${PROJECT_SOURCE_DIR}/src/common/assistive_runtime.cpp
+        ${PROJECT_SOURCE_DIR}/src/common/acp_client.cpp
         ${PROJECT_SOURCE_DIR}/src/app/app_language.cpp
         ${PROJECT_SOURCE_DIR}/src/common/codex_app_server_client.cpp
         ${PROJECT_SOURCE_DIR}/src/common/codex_json_rpc_process.cpp
@@ -819,26 +824,36 @@ if (WIN32)
     )
     target_link_libraries(fake_codex_app_server PRIVATE Qt6::Core)
     target_compile_definitions(fake_codex_app_server PRIVATE
-        OKUFLOW_AGENT_PROFILE_FIXTURE="${PROJECT_SOURCE_DIR}/assets/codex-agent/0.160.1-profile.json")
+        OKUFLOW_AGENT_PROFILE_FIXTURE="${PROJECT_SOURCE_DIR}/assets/codex-agent/0.178.0-profile.json")
     add_dependencies(notes_html_tests fake_codex_app_server)
 
     add_executable(assistive_preparation_tests
         assistive_preparation_tests.cpp
+        ${PROJECT_SOURCE_DIR}/include/okuflow/common/audio_transcription.hpp
+        ${PROJECT_SOURCE_DIR}/src/common/audio_transcription.cpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/common/assistive_runtime.hpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_app_server_client.hpp
         ${PROJECT_SOURCE_DIR}/include/okuflow/common/codex_json_rpc_process.hpp
         ${PROJECT_SOURCE_DIR}/src/common/assistive_runtime.cpp
+        ${PROJECT_SOURCE_DIR}/src/common/acp_client.cpp
         ${PROJECT_SOURCE_DIR}/src/app/app_language.cpp
         ${PROJECT_SOURCE_DIR}/src/common/codex_app_server_client.cpp
         ${PROJECT_SOURCE_DIR}/src/common/codex_json_rpc_process.cpp
         ${PROJECT_SOURCE_DIR}/src/common/response_language.cpp
     )
+    add_dependencies(assistive_preparation_tests fake_acp_agent okuflow_mcp)
+    target_compile_definitions(assistive_preparation_tests PRIVATE
+        OKUFLOW_ACP_BRIDGE_FIXTURE="$<TARGET_FILE:okuflow_mcp>")
     target_include_directories(assistive_preparation_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
     target_link_libraries(assistive_preparation_tests PRIVATE
-        Qt6::Core Qt6::Gui Qt6::Network Qt6::Test)
+        Qt6::Core Qt6::Gui Qt6::Network Qt6::Multimedia Qt6::Test)
     target_compile_definitions(assistive_preparation_tests PRIVATE
         NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE OKUFLOW_HAS_TTS=0)
     add_dependencies(assistive_preparation_tests fake_codex_app_server)
+    foreach(_target annotation_overlay_tests notes_html_tests assistive_preparation_tests)
+        target_sources(${_target} PRIVATE ${PROJECT_SOURCE_DIR}/src/common/claude_adapter.cpp)
+        target_link_libraries(${_target} PRIVATE version)
+    endforeach()
     okuflow_add_headless_cases(assistive_preparation assistive_preparation_tests AssistivePreparationTests)
 
 endif()

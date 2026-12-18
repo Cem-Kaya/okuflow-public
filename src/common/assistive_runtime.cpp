@@ -2,9 +2,11 @@
 
 #include "okuflow/common/assistive_runtime.hpp"
 #include "okuflow/common/notes_document_template.hpp"
-#include "okuflow/common/notes_transcribe_bridge.hpp"
 #include "okuflow/common/response_language.hpp"
 #include "okuflow/app/app_language.hpp"
+#include "okuflow/common/acp_client.hpp"
+#include "okuflow/common/assistant_instructions.hpp"
+#include "okuflow/common/voice_message.hpp"
 #include "okuflow/common/codex_app_server_client.hpp"
 
 #include <QBuffer>
@@ -20,9 +22,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QMetaObject>
 #include <QPointer>
 #include <QRegularExpression>
@@ -72,13 +71,7 @@ namespace {
 
 constexpr int kMinFrameEdge = 64;
 constexpr int kMaxVlmFrameEdge = 2048;
-constexpr int kVlmTransferTimeoutMs = 30000;
-constexpr qint64 kMaximumVlmResponseBytes = 2 * 1024 * 1024;
 constexpr qsizetype kMaximumDisplayedAssistantCharacters = 256 * 1024;
-// Continuity for OpenAI-compatible Explain requests: earlier answers only,
-// never earlier images, so each request stays small and bounded.
-constexpr qsizetype kMaximumExplainHistoryAnswers = 4;
-constexpr qsizetype kMaximumExplainHistoryAnswerCharacters = 1200;
 
 QByteArray ChatImagePreview(const QImage& image)
 {
@@ -134,10 +127,8 @@ QString NotesMediaUrl(const QString& notesFilePath, const QString& mediaPath)
     return QString::fromUtf8(url.toEncoded(QUrl::FullyEncoded));
 }
 
-// A portable bounded-memory fingerprint: start with 32 zero bytes and hash
-// (previous digest || next 1 MiB) until EOF. Browser WebCrypto can perform the
-// same chain without retaining the complete recording or custom crypto code.
-QJsonObject NotesRecordingIdentity(const QString& path)
+// Hash in 1 MiB blocks using the existing recording identity format.
+QJsonObject NotesRecordingIdentity(const QString& path, bool createMarker = true)
 {
     constexpr qint64 chunkBytes = 1024 * 1024;
     QFile media(path);
@@ -179,7 +170,7 @@ QJsonObject NotesRecordingIdentity(const QString& path)
     };
     // Identity is immutable. A stale/corrupt existing marker must never be
     // silently replaced and certify different bytes under an old notes card.
-    if (QFileInfo::exists(manifestPath)) return existingIdentity();
+    if (!createMarker || QFileInfo::exists(manifestPath)) return existingIdentity();
     QTemporaryFile staging(manifestPath + QStringLiteral(".XXXXXX"));
     if (!staging.open()) return {};
     const QByteArray payload = QJsonDocument(identity).toJson(QJsonDocument::Compact);
@@ -190,21 +181,6 @@ QJsonObject NotesRecordingIdentity(const QString& path)
     if (!staging.rename(manifestPath)) return existingIdentity();
     staging.setAutoRemove(false);
     return identity;
-}
-
-// Both current single-video cards and legacy pairs bind transcription to the
-// exact committed Original identity prepared by the serial notes writer.
-QString NotesTranscribeTools(const QString& escapedOriginalUrl)
-{
-    return QStringLiteral(
-            "    <section class=\"transcribe-tools\" data-transcribe-src=\"%1\" data-recording-identity=\"__OKUFLOW_MEDIA_IDENTITY__\">\n"
-            "      <div class=\"transcribe-actions\"><button type=\"button\" class=\"transcribe-start\">Transcribe</button>"
-            "<button type=\"button\" class=\"transcribe-stop\" hidden>Stop</button>"
-            "<button type=\"button\" class=\"transcribe-export\" hidden>Save as text</button></div>\n"
-            "      <p class=\"transcribe-status\" role=\"status\"></p>\n"
-            "      <div class=\"transcribe-result\" hidden><h3 class=\"transcribe-heading\">Transcript</h3>"
-            "<div class=\"transcribe-lines\"></div></div>\n"
-            "    </section>\n").arg(escapedOriginalUrl);
 }
 
 // Non-empty configured values take precedence over the environment variable.
@@ -219,23 +195,13 @@ QString ResolvedSetting(const QString& configured, const char* envName)
 
 QString VlmNotConfiguredMessage()
 {
-    return QStringLiteral("VLM not configured. Set the server URL and model in AI Settings "
-                          "or via OKUFLOW_VLM_API_URL and OKUFLOW_VLM_MODEL. An API key is optional for local servers.");
+    return QStringLiteral("Choose Codex or configure an ACP agent in AI Settings.");
 }
 
 QString CodexNotAvailableMessage()
 {
     return QStringLiteral("Codex is not ready. Open Advanced > Assistant to connect a ChatGPT account, "
-                          "or choose an OpenAI-compatible provider in AI Settings.");
-}
-
-bool IsLocalEndpoint(const QUrl& url)
-{
-    const QString host = url.host().trimmed().toLower();
-    return host == QStringLiteral("localhost") ||
-           host == QStringLiteral("127.0.0.1") ||
-           host == QStringLiteral("::1") ||
-           host.endsWith(QStringLiteral(".localhost"));
+                          "or choose an ACP agent in AI Settings.");
 }
 
 QString CreateAssistiveTemporaryFramePath(const QString& purpose,
@@ -330,114 +296,6 @@ void RemoveCurrentProcessAssistiveFrames()
     }
 }
 
-QString ParseVlmResponseText(const QByteArray& payload)
-{
-    QJsonParseError error{};
-    const QJsonDocument doc = QJsonDocument::fromJson(payload, &error);
-    if (error.error != QJsonParseError::NoError || !doc.isObject()) {
-        return {};
-    }
-
-    const QJsonObject root = doc.object();
-
-    const QJsonArray choices = root.value(QStringLiteral("choices")).toArray();
-    if (!choices.isEmpty()) {
-        const QJsonObject firstChoice = choices.first().toObject();
-        const QJsonObject message = firstChoice.value(QStringLiteral("message")).toObject();
-        const QJsonValue content = message.value(QStringLiteral("content"));
-        if (content.isString()) {
-            return SanitizeText(content.toString());
-        }
-        if (content.isArray()) {
-            QStringList parts;
-            for (const QJsonValue& itemValue : content.toArray()) {
-                const QJsonObject item = itemValue.toObject();
-                if (item.value(QStringLiteral("type")).toString() == QStringLiteral("text")) {
-                    parts.push_back(item.value(QStringLiteral("text")).toString());
-                }
-            }
-            return SanitizeText(parts.join(QStringLiteral("\n")));
-        }
-    }
-
-    const QJsonArray output = root.value(QStringLiteral("output")).toArray();
-    QStringList responseParts;
-    for (const QJsonValue& blockValue : output) {
-        const QJsonObject block = blockValue.toObject();
-        const QJsonArray content = block.value(QStringLiteral("content")).toArray();
-        for (const QJsonValue& itemValue : content) {
-            const QJsonObject item = itemValue.toObject();
-            if (item.value(QStringLiteral("type")).toString() == QStringLiteral("output_text")) {
-                responseParts.push_back(item.value(QStringLiteral("text")).toString());
-            }
-        }
-    }
-    return SanitizeText(responseParts.join(QStringLiteral("\n")));
-}
-
-QByteArray BuildVlmRequestBody(const QByteArray& jpegBytes,
-                               const QString& model,
-                               const QString& prompt,
-                               const QString& assistantInstructions,
-                               const QString& responseLanguageCode,
-                               int maximumTokens,
-                               const QStringList& explainHistory = {},
-                               const QJsonArray& textContext = {})
-{
-    const QString dataUri =
-        QStringLiteral("data:image/jpeg;base64,%1")
-            .arg(QString::fromLatin1(jpegBytes.toBase64()));
-
-    const QJsonObject textPart{
-        {QStringLiteral("type"), QStringLiteral("text")},
-        {QStringLiteral("text"), prompt}};
-    const QJsonObject imagePart{
-        {QStringLiteral("type"), QStringLiteral("image_url")},
-        {QStringLiteral("image_url"),
-         QJsonObject{{QStringLiteral("url"), dataUri}}}};
-    QJsonArray content{textPart};
-    if (!jpegBytes.isEmpty()) content.append(imagePart);
-    const QJsonObject message{
-        {QStringLiteral("role"), QStringLiteral("user")},
-        {QStringLiteral("content"), content}};
-
-    QJsonArray messages;
-    const QString languageDirective =
-        AssistiveRuntime::AppendResponseLanguageDirective(
-            QString(), responseLanguageCode);
-    if (!languageDirective.isEmpty()) {
-        messages.append(
-            QJsonObject{
-                {QStringLiteral("role"), QStringLiteral("system")},
-                {QStringLiteral("content"), languageDirective}});
-    }
-    if (!assistantInstructions.isEmpty()) {
-        messages.append(
-            QJsonObject{
-                {QStringLiteral("role"), QStringLiteral("system")},
-                {QStringLiteral("content"), assistantInstructions}});
-    }
-    for (const QString& earlierAnswer : explainHistory) {
-        messages.append(
-            QJsonObject{
-                {QStringLiteral("role"), QStringLiteral("user")},
-                {QStringLiteral("content"),
-                 QStringLiteral("Earlier Explain request (its camera image is not resent).")}});
-        messages.append(
-            QJsonObject{
-                {QStringLiteral("role"), QStringLiteral("assistant")},
-                {QStringLiteral("content"), earlierAnswer}});
-    }
-    for (const auto& earlier : textContext) messages.append(earlier);
-    messages.append(message);
-
-    const QJsonObject requestBody{
-        {QStringLiteral("model"), model},
-        {QStringLiteral("messages"), messages},
-        {QStringLiteral("max_tokens"), maximumTokens}};
-    return QJsonDocument(requestBody).toJson(QJsonDocument::Compact);
-}
-
 } // namespace
 
 AssistiveRuntime::AssistiveRuntime(QObject* parent)
@@ -450,11 +308,24 @@ AssistiveRuntime::AssistiveRuntime(QObject* parent)
     imagePreparationPool_ = std::make_unique<QThreadPool>();
     imagePreparationPool_->setMaxThreadCount(2);
     imagePreparationPool_->setExpiryTimeout(30000);
-    networkManager_ = new QNetworkAccessManager(this);
+    acpClient_ = std::make_unique<AcpClient>(this);
+    acpClient_->SetToolScope([this](const QString& session,bool active) {
+        emit AcpToolScopeChanged(session,active);
+    });
+    acpRead_ = std::make_unique<AcpClient>(this);
+    acpDiscovery_ = std::make_unique<AcpClient>(this);
+    const auto update=[this](const QJsonArray& models, const QString& model,
+                             const QJsonArray& efforts, const QString& effort) {
+        emit AcpModelsChanged(models,model,efforts,effort);
+    };
+    acpClient_->SetModelListHandler(update);
+    acpDiscovery_->SetModelListHandler(update);
     codexClient_ = std::make_unique<CodexAppServerClient>(this);
 
     connect(codexClient_.get(), &CodexAppServerClient::ServerStateChanged,
             this, &AssistiveRuntime::CodexServerStateChanged);
+    connect(codexClient_.get(), &CodexAppServerClient::ProviderAdvisory,
+            this, &AssistiveRuntime::CodexProviderAdvisory);
     connect(codexClient_.get(), &CodexAppServerClient::AccountChanged,
             this, &AssistiveRuntime::CodexAccountChanged);
     connect(codexClient_.get(), &CodexAppServerClient::ModelsChanged,
@@ -574,9 +445,9 @@ AssistiveRuntime::~AssistiveRuntime()
         imagePreparationPool_->clear();
         imagePreparationPool_->waitForDone();
     }
-    if (activeReply_) {
-        activeReply_->abort();
-    }
+    acpClient_.reset();
+    acpRead_.reset();
+    acpDiscovery_.reset();
     if (!pendingVlmNoteImagePath_.isEmpty()) {
         RemoveNoteImage(pendingVlmNoteImagePath_);
     }
@@ -601,23 +472,20 @@ void AssistiveRuntime::SetConfig(const AssistiveRuntimeConfig& config)
         config.ttsVoiceName != config_.ttsVoiceName ||
         config.ttsVoiceLocale != config_.ttsVoiceLocale ||
         config.ttsRate != config_.ttsRate;
-    // Earlier answers are only resent to the endpoint, model and credential
-    // that wrote them. Retire the active request's history admission too: its
-    // eventual answer still belongs to the old configuration.
+    // Changing agents or tool access retires the session before another send.
     if (config.aiProvider != config_.aiProvider ||
-        config.vlmApiUrl != config_.vlmApiUrl ||
-        config.vlmModel != config_.vlmModel ||
-        config.vlmApiKey != config_.vlmApiKey ||
+        config.acpExecutable != config_.acpExecutable || config.acpArguments != config_.acpArguments ||
+        config.acpTools != config_.acpTools || config.acpModel != config_.acpModel || config.acpEffort != config_.acpEffort ||
         config.codexExecutablePath != config_.codexExecutablePath || config.codexModel != config_.codexModel ||
         config.codexReasoningEffort != config_.codexReasoningEffort || config.assistantInstructions != config_.assistantInstructions ||
         config.codexCodingEnabled != config_.codexCodingEnabled || config.codexInternetEnabled != config_.codexInternetEnabled ||
         config.codexWorkspaceDirectory != config_.codexWorkspaceDirectory) {
-        if (chatTicket_) StopAssistant();
+        if (chatTicket_ || acpRead_->Busy() || acpClient_->Busy() || vlmPreparationPending_) StopAssistant();
         CancelAssistantConversationLoad();
         if (chatTicket_ && !IsBusy()) FinishChat({},"canceled",true);
         StartNewExplainConversation();
-        explainHistory_.clear();
-        vlmRequestRecordsExplainHistory_ = false;
+        acpRead_->Reset();
+        acpDiscovery_->Reset();
     }
     if (speechConfigChanged) {
         StopSpeech();
@@ -637,10 +505,11 @@ void AssistiveRuntime::SetConfig(const AssistiveRuntimeConfig& config)
                                 config_.codexWorkspaceDirectory);
         if (UsesCodexProvider()) {
             codexClient_->Start();
+        } else {
+            codexClient_->Shutdown();
         }
     }
 
-    // New credentials may fix a previous hard failure.
     vlmHardUnavailable_ = false;
 
     if (notesTargetChanged) {
@@ -680,9 +549,6 @@ void AssistiveRuntime::SetModes(bool vlmEnabled)
 {
     const bool vlmTurningOff = vlmEnabled_ && !vlmEnabled;
 
-    if (vlmTurningOff && activeReply_) {
-        activeReply_->abort();
-    }
     if (vlmTurningOff) {
         CancelVlmPreparation();
     }
@@ -713,7 +579,6 @@ void AssistiveRuntime::SetPeriodicAnalysisEnabled(bool enabled)
     vlmEnabled_ = enabled;
     if (turningOff && periodicOwned) {
         if (vlmPreparationPending_) CancelVlmPreparation();
-        if (activeReply_) activeReply_->abort();
         vlmText_.clear();
         vlmStatus_.clear();
     }
@@ -736,16 +601,14 @@ void AssistiveRuntime::DismissOverlay()
 
 bool AssistiveRuntime::WantsAnalysis() const
 {
-    // Subscription-backed Codex explanations are user initiated. This avoids
-    // spending a user's Codex allowance every 1.6 seconds in an assistive mode.
-    const bool automaticVlm = !UsesCodexProvider() && vlmEnabled_ && !vlmHardUnavailable_ &&
-        !chatTicket_ && !chatSession_->Busy() && !foregroundCaptureReserved_;
-    return automaticVlm;
+    // Neither local CLI may receive frames in the background.
+    return false;
 }
 
 bool AssistiveRuntime::IsBusy() const
 {
-    return foregroundCaptureReserved_ || controlAnswerPending_ || vlmPreparationPending_ || activeReply_ != nullptr ||
+    return foregroundCaptureReserved_ || controlAnswerPending_ || vlmPreparationPending_ ||
+           acpClient_->Busy() || acpRead_->Busy() ||
            (codexClient_ && codexClient_->IsTurnActive());
 }
 
@@ -759,22 +622,16 @@ void AssistiveRuntime::CancelPeriodicForUserTurn()
     if(scopedSceneBusy_)CancelScopedScene();
     if (!visionRequestPeriodic_) return;
     CancelVlmPreparation(); ++vlmPreparationGeneration_;
-    if (activeReply_) { auto* reply = activeReply_; activeReply_ = nullptr; reply->disconnect(this); reply->abort(); reply->deleteLater(); }
     if (!pendingVlmNoteImagePath_.isEmpty()) RemoveNoteImage(pendingVlmNoteImagePath_);
-    pendingVlmNoteImagePath_.clear(); vlmRequestRecordsExplainHistory_ = false;
+    pendingVlmNoteImagePath_.clear();
     visionRequestPeriodic_ = false;
 }
 
 void AssistiveRuntime::SubmitFrame(const uint8_t* bgraData, int width, int height)
 {
-    if (!WantsAnalysis() || !ValidateFrame(bgraData, width, height)) {
-        return;
-    }
-
-    if (vlmEnabled_ && !UsesCodexProvider() &&
-        !vlmPreparationPending_ && activeReply_ == nullptr) {
-        StartVlm(bgraData, width, height, false, false, true);
-    }
+    Q_UNUSED(bgraData);
+    Q_UNUSED(width);
+    Q_UNUSED(height);
 }
 
 void AssistiveRuntime::SubmitFrameForced(const uint8_t* bgraData, int width, int height, bool readText)
@@ -837,7 +694,6 @@ void AssistiveRuntime::NoteCapturedVideo(const QString& originalPath,
         .arg(originalUrl,
              QCoreApplication::translate("OkuFlow", "Open original video").toHtmlEscaped(),
              QCoreApplication::translate("OkuFlow", "Original camera video").toHtmlEscaped());
-    content += NotesTranscribeTools(originalUrl);
     NoteSectionMetadata metadata;
     metadata.cssClass = QStringLiteral("media");
     metadata.kind = QStringLiteral("video");
@@ -922,7 +778,6 @@ bool AssistiveRuntime::CancelVlmPreparation()
     vlmPreparationPending_ = false;
     vlmPreparationPersistent_ = false;
     vlmPreparationThreadId_.clear();
-    vlmRequestRecordsExplainHistory_ = false;
     if (persistent) {
         ClearPendingAssistantNote();
     } else if (!pendingVlmNoteImagePath_.isEmpty()) {
@@ -932,7 +787,8 @@ bool AssistiveRuntime::CancelVlmPreparation()
     vlmText_.clear();
     vlmStatus_ = QStringLiteral("Assistant stopped.");
     RefreshOverlay();
-    if (persistent && !chatTicket_) {
+    if (chatTicket_) FinishChat({},"canceled",true);
+    else if (persistent) {
         emit AssistantTurnFinished(threadId, {}, {},
                                    QStringLiteral("Assistant stopped."), true, true);
     }
@@ -946,32 +802,36 @@ void AssistiveRuntime::StopAssistant()
         if (stop) stop();
         return;
     }
-    if (CancelVlmPreparation()) {
-        if (chatTicket_) FinishChat({},"canceled",true);
-        return;
-    }
-    if (activeReply_) {
-        activeReply_->abort();
-        return;
-    }
+    if (CancelVlmPreparation()) return;
+    if (acpClient_->Busy()) { acpClient_->Cancel(); return; }
+    if (acpRead_->Busy()) { acpRead_->Cancel(); return; }
     if (codexClient_) {
         codexClient_->InterruptTurn();
     }
 }
 
-bool AssistiveRuntime::PrepareChatTurn(const QString& text,ChatBackendKind backend,ChatRequestOrigin origin)
+bool AssistiveRuntime::PrepareChatTurn(const QString& text,ChatBackendKind backend,ChatRequestOrigin origin,bool withoutControl,QByteArray wav)
 {
+    if (!wav.isEmpty() && (origin != ChatRequestOrigin::Followup || !voice::Valid(wav))) return false;
     CancelPeriodicForUserTurn();
     if (IsBusy() || chatTicket_ || chatSession_->Busy()) return false;
     const auto ticket = chatSession_->Admit(text,backend,origin);
     if (!ticket) return false;
     chatTicket_ = ticket; chatBackend_ = backend; chatOrigin_ = origin;
+    withoutControl_ = withoutControl;
+    chatVoice_ = std::move(wav);
     return true;
+}
+QByteArray AssistiveRuntime::TakeChatVoice()
+{
+    if (!chatTicket_ || !chatSession_->Current(*chatTicket_) || chatOrigin_!=ChatRequestOrigin::Followup) return {};
+    return std::exchange(chatVoice_,{});
 }
 void AssistiveRuntime::FinishChat(const QString& text,const QString& error,bool interrupted)
 {
     if (!chatTicket_) return;
     const auto ticket = *chatTicket_; chatTicket_.reset();
+    chatVoice_.clear();
     // The untyped overlay channel belongs to Read/focus/periodic presentation.
     // Never leave a completed chat answer cached for a later overlay refresh.
     vlmText_.clear(); vlmStatus_.clear(); vlmForcedVisible_ = false;
@@ -1012,14 +872,10 @@ void AssistiveRuntime::SubmitExplainFollowup(const QString& prompt,const uint8_t
         BridgePrompt(prompt,chatSession_->BridgeContext(ChatBackendKind::Explain)),responseLanguageCode_);
     if (UsesCodexProvider()) {
         // Retain Explain history without borrowing persistent/coding authority.
-        codexClient_->RequestVisionTurn(responsePrompt,{},explainThreadId_,false,true);
+        codexClient_->RequestVisionTurn(responsePrompt,{},explainThreadId_,false,true,false,{},TakeChatVoice());
     } else {
         if (!VlmConfigured()) { FinishVlmError(VlmNotConfiguredMessage()); return; }
-        const QString endpoint = ResolvedSetting(config_.vlmApiUrl,"OKUFLOW_VLM_API_URL");
-        const QString key = ResolvedSetting(config_.vlmApiKey,"OKUFLOW_VLM_API_KEY");
-        const auto body = BuildVlmRequestBody({},ResolvedSetting(config_.vlmModel,"OKUFLOW_VLM_MODEL"),
-            prompt,config_.assistantInstructions,responseLanguageCode_,2048,{},chatSession_->TextContext());
-        PostVlmRequest(body,endpoint,key);
+        SendAcp(AppendResponseLanguageDirective(prompt, responseLanguageCode_));
     }
 }
 
@@ -1159,7 +1015,7 @@ void AssistiveRuntime::SubmitAssistantPrompt(const QString& prompt,
     pendingAssistantNotePrompt_ = prompt;
 
     if (!attachFrame) {
-        codexClient_->RequestVisionTurn(responsePrompt, {}, threadId, true,false,assistantPermitCoding_);
+        codexClient_->RequestVisionTurn(responsePrompt, {}, threadId, true,false,assistantPermitCoding_,{},TakeChatVoice());
         return;
     }
 
@@ -1271,7 +1127,7 @@ void AssistiveRuntime::CompleteAssistantPreparation(
     vlmStatus_ = QStringLiteral("Thinking...");
     RefreshOverlay();
     if (chatTicket_) chatSession_->SetImagePreview(*chatTicket_,preview);
-    codexClient_->RequestVisionTurn(prompt, imagePath, threadId, true,false,assistantPermitCoding_);
+    codexClient_->RequestVisionTurn(prompt, imagePath, threadId, true,false,assistantPermitCoding_,{},TakeChatVoice());
 }
 
 void AssistiveRuntime::CancelAssistantConversationLoad()
@@ -1309,9 +1165,7 @@ void AssistiveRuntime::StartNewExplainConversation()
 {
     if (chatTicket_ && !IsBusy()) FinishChat({},"canceled",true);
     chatSession_->RetireBackends();
-    explainHistory_.clear();
-    // An in-flight HTTP answer must not repopulate the reset conversation.
-    vlmRequestRecordsExplainHistory_ = false;
+    acpClient_->Reset();
     if (explainThreadId_.isEmpty()) {
         return;
     }
@@ -1347,8 +1201,7 @@ bool AssistiveRuntime::VlmConfigured() const
     if (UsesCodexProvider()) {
         return codexClient_ != nullptr;
     }
-    return !ResolvedSetting(config_.vlmApiUrl, "OKUFLOW_VLM_API_URL").isEmpty() &&
-           !ResolvedSetting(config_.vlmModel, "OKUFLOW_VLM_MODEL").isEmpty();
+    return config_.aiProvider == "acp" && !config_.acpExecutable.trimmed().isEmpty();
 }
 
 bool AssistiveRuntime::UsesCodexProvider() const
@@ -1415,9 +1268,8 @@ void AssistiveRuntime::StartVlm(const uint8_t* bgraData, int width, int height,
             continueExplain);
         return;
     }
-    if (vlmHardUnavailable_ || vlmPreparationPending_) {
-        return;
-    }
+    if (vlmPreparationPending_) return;
+    if (vlmHardUnavailable_ && !chatTicket_) return;
     if (!VlmConfigured()) {
         vlmHardUnavailable_ = true;
         FinishVlmError(VlmNotConfiguredMessage());
@@ -1431,187 +1283,116 @@ void AssistiveRuntime::StartVlm(const uint8_t* bgraData, int width, int height,
         return;
     }
 
-    const QString apiUrl = ResolvedSetting(config_.vlmApiUrl, "OKUFLOW_VLM_API_URL");
-    const QString apiKey = ResolvedSetting(config_.vlmApiKey, "OKUFLOW_VLM_API_KEY");
-    const QString model = ResolvedSetting(config_.vlmModel, "OKUFLOW_VLM_MODEL");
     const bool followup = chatTicket_ && chatOrigin_ == ChatRequestOrigin::Followup;
-    QString prompt = readText ? readingPrompt : followup ? pendingAssistantNotePrompt_ : ResolvedSetting(config_.vlmPrompt, "OKUFLOW_VLM_PROMPT");
-    if (prompt.isEmpty()) {
-        prompt = QStringLiteral("Describe the visible scene briefly for a low-vision user. Focus on readable text, UI elements, and major objects.");
-    }
-    // Only a user-requested Explain sends and extends the Explain history;
-    // Read and periodic analyses remain independent single requests.
-    const QStringList explainHistory =
-        continueExplain && !chatTicket_ ? explainHistory_ : QStringList();
-    const QJsonArray textContext = chatTicket_ ? chatSession_->TextContext() : QJsonArray{};
-    if ((!explainHistory.isEmpty() || !textContext.isEmpty()) && !followup) {
-        prompt = ExplainContinuationPrompt(prompt);
-    }
-    // Reading copies source text verbatim, regardless of conversational
-    // language, tone, or summary preferences.
-    const QString assistantInstructions =
-        readText ? QString() : config_.assistantInstructions.trimmed();
-    const QString responseLanguageCode = readText ? QString() : responseLanguageCode_;
-    const QUrl endpoint(apiUrl);
-    const QString endpointName =
-        endpoint.host().trimmed().isEmpty()
-            ? apiUrl
-            : endpoint.host().trimmed();
-    const bool localEndpoint = IsLocalEndpoint(endpoint);
-    if (!continueExplain) {
-        EmitPrivacyNoticeIfChanged(
-            QStringLiteral("Sending the current camera frame and prompt to %1 "
-                           "(%2 endpoint). Conversation: temporary. Coding tools: unavailable.")
-                .arg(endpointName,
-                     localEndpoint
-                         ? QStringLiteral("local")
-                         : QStringLiteral("remote")));
-    } else {
-        EmitPrivacyNoticeIfChanged(
-            (localEndpoint
-                 ? QStringLiteral(
-                       "Sending the current camera frame, prompt, and recent Explain answers "
-                       "to %1 (local endpoint). Conversation: recent Explain answers, kept in "
-                       "memory only. Coding tools: unavailable.")
-                 : QStringLiteral(
-                       "Sending the current camera frame, prompt, and recent Explain answers "
-                       "to %1 (remote endpoint). Conversation: recent Explain answers, kept in "
-                       "memory only. Coding tools: unavailable."))
-                .arg(endpointName));
-    }
-
+    QString prompt = readText ? readingPrompt : followup ? pendingAssistantNotePrompt_ : config_.vlmPrompt.trimmed();
+    if (prompt.isEmpty()) prompt = QStringLiteral("Describe the visible scene briefly for a low-vision user.");
+    if (!readText) prompt = AppendResponseLanguageDirective(prompt, responseLanguageCode_);
+    pendingVlmNoteImagePath_ = SaveAnalyzedImageForNotes(copy);
     vlmPreparationPending_ = true;
     vlmPreparationPersistent_ = false;
     vlmPreparationThreadId_.clear();
-    vlmRequestRecordsExplainHistory_ = continueExplain;
-    if (!pendingVlmNoteImagePath_.isEmpty()) {
-        RemoveNoteImage(pendingVlmNoteImagePath_);
-    }
-    pendingVlmNoteImagePath_ = SaveAnalyzedImageForNotes(copy);
     vlmStatus_ = QStringLiteral("Preparing the current view...");
     RefreshOverlay();
-    const std::uint64_t generation = ++vlmPreparationGeneration_;
+    const auto generation = ++vlmPreparationGeneration_;
     QPointer<AssistiveRuntime> owner(this);
-    const bool queued = imagePreparationPool_ &&
-        imagePreparationPool_->tryStart(
-        [owner,
-         copy = std::move(copy),
-         apiUrl,
-         apiKey,
-         model,
-         prompt,
-         assistantInstructions,
-         responseLanguageCode,
-         readText,
-         explainHistory,
-         textContext,
-         followup,
-         generation]() mutable {
-            if (copy.width() > kMaxVlmFrameEdge ||
-                copy.height() > kMaxVlmFrameEdge) {
-                copy = copy.scaled(kMaxVlmFrameEdge,
-                                   kMaxVlmFrameEdge,
-                                   Qt::KeepAspectRatio,
-                                   Qt::SmoothTransformation);
-            }
-            QByteArray jpegBytes;
-            QBuffer buffer(&jpegBytes);
-            buffer.open(QIODevice::WriteOnly);
-            const bool encoded = copy.save(&buffer, "JPG", 82);
-            const auto preview=encoded ? ChatImagePreview(copy) : QByteArray{};
-            QByteArray requestBody;
-            if (encoded) {
-                requestBody =
-                    BuildVlmRequestBody(jpegBytes,
-                                        model,
-                                        prompt,
-                                        assistantInstructions,
-                                        responseLanguageCode,
-                                        readText ? 4096 : followup ? 2048 : 180,
-                                        explainHistory,textContext);
-            }
-            if (!owner) {
-                return;
-            }
-            QMetaObject::invokeMethod(
-                owner,
-                [owner,
-                 encoded,
-                 preview,
-                 requestBody = std::move(requestBody),
-                 apiUrl,
-                 apiKey,
-                 generation]() mutable {
-                    if (!owner ||
-                        generation != owner->vlmPreparationGeneration_ ||
-                        !owner->vlmPreparationPending_) {
-                        return;
-                    }
-                    owner->vlmPreparationPending_ = false;
-                    if (!encoded) {
-                        owner->FinishVlmError(
-                            QStringLiteral(
-                                "Failed to encode frame for VLM request."));
-                        return;
-                    }
-                    if (owner->chatTicket_) owner->chatSession_->SetImagePreview(*owner->chatTicket_,preview);
-                    owner->PostVlmRequest(requestBody, apiUrl, apiKey);
-                },
-                Qt::QueuedConnection);
-        });
-    if (!queued) {
+    if (!imagePreparationPool_->tryStart([owner, copy=std::move(copy), generation, prompt]() mutable {
+        if (copy.width() > kMaxVlmFrameEdge || copy.height() > kMaxVlmFrameEdge)
+            copy = copy.scaled(kMaxVlmFrameEdge,kMaxVlmFrameEdge,Qt::KeepAspectRatio,Qt::SmoothTransformation);
+        QByteArray jpeg;
+        QBuffer buffer(&jpeg);
+        if (!buffer.open(QIODevice::WriteOnly) || !copy.save(&buffer,"JPG",82)) jpeg.clear();
+        const auto preview = ChatImagePreview(copy);
+        if (!owner) return;
+        QMetaObject::invokeMethod(owner,[owner, generation, prompt, preview, jpeg=std::move(jpeg)]() mutable {
+            if (!owner || owner->vlmPreparationGeneration_ != generation || !owner->vlmPreparationPending_) return;
+            owner->vlmPreparationPending_ = false;
+            if (jpeg.isEmpty()) { owner->FinishVlmError("Failed to encode frame for ACP."); return; }
+            if (owner->chatTicket_) owner->chatSession_->SetImagePreview(*owner->chatTicket_,preview);
+            owner->SendAcp(prompt,std::move(jpeg));
+        }, Qt::QueuedConnection);
+    })) {
         vlmPreparationPending_ = false;
-        vlmRequestRecordsExplainHistory_ = false;
-        FinishVlmError(
-            QStringLiteral(
-                "VLM image preparation is busy. Try again in a moment."));
+        FinishVlmError("VLM image preparation is busy. Try again in a moment.");
     }
 }
 
-void AssistiveRuntime::PostVlmRequest(const QByteArray& requestBody,const QString& apiUrl,const QString& apiKey)
+QJsonObject AssistiveRuntime::PendingAcpPermission() const
 {
-    if (requestBody.size() > 2*1024*1024) { FinishVlmError("budget_exhausted"); return; }
-    const auto keyBytes = apiKey.toUtf8();
-    if (std::any_of(keyBytes.begin(),keyBytes.end(),[](unsigned char value) {return value<=32 || value>=127;}) ||
-        (!keyBytes.isEmpty() && requestBody.contains(keyBytes))) { FinishVlmError("authentication_failed"); return; }
-    QNetworkRequest request{QUrl(apiUrl)};
-    request.setHeader(QNetworkRequest::ContentTypeHeader,QStringLiteral("application/json"));
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
-    if (!apiKey.isEmpty()) request.setRawHeader("Authorization",QStringLiteral("Bearer %1").arg(apiKey).toUtf8());
-    request.setTransferTimeout(kVlmTransferTimeoutMs);
-    vlmStatus_ = QStringLiteral("Querying VLM..."); RefreshOverlay();
-    const auto generation = ++vlmPreparationGeneration_;
-    const auto ticket = chatTicket_;
-    auto* reply = networkManager_->post(request,requestBody); activeReply_ = reply;
-    reply->setReadBufferSize(kMaximumVlmResponseBytes+1);
-    connect(reply,&QNetworkReply::readyRead,this,[this,reply,generation] {
-        if (activeReply_ == reply && generation == vlmPreparationGeneration_ && reply->bytesAvailable() > kMaximumVlmResponseBytes) reply->abort();
-    });
-    connect(reply,&QNetworkReply::finished,this,[this,reply,generation,ticket,apiKey] {
-        reply->deleteLater();
-        if (activeReply_ != reply || generation != vlmPreparationGeneration_) return;
-        activeReply_ = nullptr;
-        if (ticket && (!chatTicket_ || *ticket != *chatTicket_ || !chatSession_->Current(*ticket))) {
-            ClearPendingAssistantNote();
-            if (!pendingVlmNoteImagePath_.isEmpty()) RemoveNoteImage(pendingVlmNoteImagePath_);
-            pendingVlmNoteImagePath_.clear(); FinishChat({},"canceled",true); return;
-        }
-        const auto payload = reply->read(kMaximumVlmResponseBytes+1);
-        if (payload.size() > kMaximumVlmResponseBytes) { FinishVlmError("response_too_large"); return; }
-        if (reply->error() == QNetworkReply::OperationCanceledError) {
-            ClearPendingAssistantNote();
+    return acpClient_->PendingPermission();
+}
+
+bool AssistiveRuntime::ResolveAcpPermission(const QString& id, bool allow)
+{
+    return acpClient_->ResolvePermission(id,allow && chatTicket_ && chatSession_->Current(*chatTicket_));
+}
+
+void AssistiveRuntime::RevokeAcpTools()
+{
+    if (config_.aiProvider == "acp" && config_.acpTools) acpClient_->Reset();
+}
+
+void AssistiveRuntime::DiscoverAcpModels()
+{
+    if (acpDiscovery_->Busy()) return;
+    if (!VlmConfigured() || config_.aiProvider!="acp" || IsBusy() ||
+        !acpDiscovery_->DiscoverModels(config_.acpExecutable,config_.acpArguments,
+            [this](QString,QString error,bool) { emit AcpDiscoveryFinished(error); }))
+        emit AcpDiscoveryFinished(QStringLiteral("Choose a local ACP executable in AI Settings."));
+}
+
+void AssistiveRuntime::SetAcpBridge(QString executable, QString instance)
+{
+    if (executable == acpBridge_ && instance == acpInstance_) return;
+    acpClient_->Reset();
+    acpBridge_ = std::move(executable);
+    acpInstance_ = std::move(instance);
+}
+
+void AssistiveRuntime::SendAcp(QString prompt, QByteArray jpeg)
+{
+    if (!VlmConfigured() || config_.aiProvider != "acp") { FinishVlmError(VlmNotConfiguredMessage()); return; }
+    if (chatTicket_ && !chatSession_->Current(*chatTicket_)) { FinishVlmError("canceled"); return; }
+    const bool read = readingText_;
+    const bool tools = !read && !withoutControl_ && config_.acpTools && chatTicket_ && chatOrigin_ == ChatRequestOrigin::Followup;
+    acpDiscovery_->Reset();
+    AcpConnection connection{config_.acpExecutable,config_.acpArguments,{},{},config_.acpModel,config_.acpEffort};
+    if (tools) {
+        if (acpBridge_.isEmpty() || acpInstance_.isEmpty()) { FinishVlmError("OkuFlow MCP bridge unavailable."); return; }
+        connection.bridge = acpBridge_;
+        connection.instance = acpInstance_;
+        prompt.prepend(QStringLiteral("Use the supplied okuflow MCP tools for OkuFlow controls. "
+            "If access is pending, ask the user to review External MCP control in OkuFlow.\n"));
+    }
+    if (!read) {
+        if (!config_.assistantInstructions.trimmed().isEmpty())
+            prompt.prepend(config_.assistantInstructions.trimmed() + "\n\n");
+        prompt.prepend(assistant::VisualHelp() +
+            (tools ? assistant::WithControls(true) : assistant::WithoutControls(true)) + "\n\n");
+    }
+    auto* client = read ? acpRead_.get() : acpClient_.get();
+    vlmText_.clear();
+    vlmStatus_ = QStringLiteral("Thinking...");
+    RefreshOverlay();
+    EmitPrivacyNoticeIfChanged(!chatVoice_.isEmpty() ? QCoreApplication::translate("OkuFlow","Voice message") :
+                               jpeg.isEmpty() ? QStringLiteral("Sending text to the selected ACP agent.")
+                                              : QStringLiteral("Sending the current view and prompt to the selected ACP agent."));
+    const auto delta = [this](const QString& chunk) {
+        if (chatTicket_ && chatSession_->Current(*chatTicket_)) chatSession_->AppendDelta(*chatTicket_,chunk);
+    };
+    const auto done = [this,read](QString text, QString error, bool canceled) {
+        if (read) acpRead_->Reset();
+        if (canceled) {
             if (!pendingVlmNoteImagePath_.isEmpty()) RemoveNoteImage(pendingVlmNoteImagePath_);
             pendingVlmNoteImagePath_.clear();
-            if (chatTicket_) FinishChat({},"canceled",true); else FinishVlmError("Assistant stopped."); return;
-        }
-        const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) { FinishVlmError("provider_unavailable"); return; }
-        if (!apiKey.isEmpty() && payload.contains(apiKey.toUtf8())) { FinishVlmError("invalid_response"); return; }
-        const auto text = ParseVlmResponseText(payload);
-        if (!apiKey.isEmpty() && text.contains(apiKey)) { FinishVlmError("invalid_response"); return; }
-        if (text.isEmpty()) FinishVlmError("VLM response did not contain readable text.");
+            ClearPendingAssistantNote();
+            vlmStatus_ = QStringLiteral("Assistant stopped.");
+            FinishChat({},"canceled",true);
+            RefreshOverlay();
+        } else if (!error.isEmpty()) FinishVlmError(error);
         else FinishVlmSuccess(text);
-    });
+    };
+    if (!client->Submit(connection,std::move(prompt),std::move(jpeg),delta,done,read ? QByteArray() : TakeChatVoice()))
+        FinishVlmError("ACP request unavailable or too large.");
 }
 
 void AssistiveRuntime::CancelScopedScene()
@@ -1620,8 +1401,6 @@ void AssistiveRuntime::CancelScopedScene()
     scopedSceneBusy_=false;
     scopedSceneGuard_={};
     auto completed=std::move(scopedSceneCompletion_);
-    auto* reply=scopedSceneReply_;scopedSceneReply_=nullptr;
-    if(reply)reply->abort();
     if(scopedSceneCodex_) { auto* client=scopedSceneCodex_.release();client->Shutdown();client->deleteLater(); }
     if(completed)completed(false);
 }
@@ -1649,15 +1428,14 @@ void AssistiveRuntime::FinishScopedScene(quint64 generation,const QString& text)
 bool AssistiveRuntime::SubmitScopedScene(const QByteArray& jpeg,std::function<bool()> guard,
                                          std::function<void(bool)> completion)
 {
+    if (!UsesCodexProvider()) return false;
     if(scopedSceneBusy_ || (IsForegroundBusy() && !controlAnswerPending_) || jpeg.isEmpty() || jpeg.size()>256*1024 || !guard || !guard())return false;
     const auto generation=++scopedSceneGeneration_;
     scopedSceneBusy_=true;scopedSceneGuard_=std::move(guard);scopedSceneCompletion_=std::move(completion);
     const auto prompt=AppendResponseLanguageDirective(ResolvedSetting(config_.vlmPrompt,"OKUFLOW_VLM_PROMPT").isEmpty()
         ? QStringLiteral("Describe the current view for a low-vision user. Keep the description concise.")
         : ResolvedSetting(config_.vlmPrompt,"OKUFLOW_VLM_PROMPT"),responseLanguageCode_);
-    const auto key=ResolvedSetting(config_.vlmApiKey,"OKUFLOW_VLM_API_KEY");
-    if(!key.isEmpty() && prompt.contains(key)) {FinishScopedScene(generation,{});return true;}
-    if(UsesCodexProvider()) {
+    {
         const auto path=CreateAssistiveTemporaryFramePath("codex","jpg");
         QSaveFile file(path);
         if(path.isEmpty() || !file.open(QIODevice::WriteOnly) || file.write(jpeg)!=jpeg.size() || !file.commit()) {
@@ -1668,8 +1446,8 @@ bool AssistiveRuntime::SubmitScopedScene(const QByteArray& jpeg,std::function<bo
         scopedSceneCodex_->SetRestrictedLaunchMode(true);
         scopedSceneCodex_->Configure(config_.codexExecutablePath,config_.codexModel,config_.codexReasoningEffort,{},false,false,{});
         connect(scopedSceneCodex_.get(),&CodexAppServerClient::TurnFinished,this,
-            [this,generation,key](const QString&,const QString&,const QString& text,const QString& error,bool interrupted,bool) {
-                FinishScopedScene(generation,error.isEmpty() && !interrupted && (key.isEmpty() || !text.contains(key))?text:QString());
+            [this,generation](const QString&,const QString&,const QString& text,const QString& error,bool interrupted,bool) {
+                FinishScopedScene(generation,error.isEmpty() && !interrupted ? text : QString());
             });
         QPointer<AssistiveRuntime> self=this;
         auto authorize=[self,generation]{return self && self->scopedSceneGeneration_==generation && self->scopedSceneBusy_
@@ -1677,36 +1455,6 @@ bool AssistiveRuntime::SubmitScopedScene(const QByteArray& jpeg,std::function<bo
         scopedSceneCodex_->RequestVisionTurn(prompt,path,{},false,false,false,std::move(authorize));
         return true;
     }
-    const auto endpoint=ResolvedSetting(config_.vlmApiUrl,"OKUFLOW_VLM_API_URL");
-    const QUrl url(endpoint);
-    const auto keyBytes=key.toUtf8();
-    if(!url.isValid() || (url.scheme()!="http" && url.scheme()!="https") || url.host().isEmpty() || !url.userInfo().isEmpty()
-        || std::any_of(keyBytes.begin(),keyBytes.end(),[](unsigned char c){return c<=32 || c>=127;})) {
-        FinishScopedScene(generation,{});return true;
-    }
-    const auto body=BuildVlmRequestBody(jpeg,ResolvedSetting(config_.vlmModel,"OKUFLOW_VLM_MODEL"),prompt,config_.assistantInstructions,responseLanguageCode_,512);
-    if((!keyBytes.isEmpty() && body.contains(keyBytes)) || !scopedSceneGuard_()) {FinishScopedScene(generation,{});return true;}
-    QNetworkRequest request(url);
-    request.setHeader(QNetworkRequest::ContentTypeHeader,QStringLiteral("application/json"));
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
-    request.setTransferTimeout(kVlmTransferTimeoutMs);
-    if(!keyBytes.isEmpty())request.setRawHeader("Authorization","Bearer "+keyBytes);
-    auto* reply=networkManager_->post(request,body);scopedSceneReply_=reply;
-    reply->setReadBufferSize(kMaximumVlmResponseBytes+1);
-    connect(reply,&QNetworkReply::readyRead,this,[this,reply,generation] {
-        if(scopedSceneReply_==reply && scopedSceneGeneration_==generation && reply->bytesAvailable()>kMaximumVlmResponseBytes)reply->abort();
-    });
-    connect(reply,&QNetworkReply::finished,this,[this,reply,generation,key] {
-        reply->deleteLater();
-        if(scopedSceneReply_!=reply || scopedSceneGeneration_!=generation)return;
-        scopedSceneReply_=nullptr;
-        const auto payload=reply->read(kMaximumVlmResponseBytes+1);
-        const auto status=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const auto text=payload.size()<=kMaximumVlmResponseBytes && reply->error()==QNetworkReply::NoError && status>=200 && status<300
-            ? ParseVlmResponseText(payload):QString();
-        FinishScopedScene(generation,key.isEmpty() || (!payload.contains(key.toUtf8()) && !text.contains(key))?text:QString());
-    });
-    return true;
 }
 
 void AssistiveRuntime::StartCodexVlm(const uint8_t* bgraData,
@@ -1819,7 +1567,7 @@ void AssistiveRuntime::StartCodexVlm(const uint8_t* bgraData,
                     owner->RefreshOverlay();
                     if (owner->chatTicket_) owner->chatSession_->SetImagePreview(*owner->chatTicket_,preview);
                     owner->codexClient_->RequestVisionTurn(
-                        prompt, imagePath, threadId, persistent, retainThread);
+                        prompt, imagePath, threadId, persistent, retainThread, false, {}, owner->TakeChatVoice());
                 },
                 Qt::QueuedConnection);
         });
@@ -1847,8 +1595,6 @@ void AssistiveRuntime::FinishVlmSuccess(const QString& text)
     }
     const QString analyzedImage = pendingVlmNoteImagePath_;
     pendingVlmNoteImagePath_.clear();
-    const bool recordExplainHistory = vlmRequestRecordsExplainHistory_;
-    vlmRequestRecordsExplainHistory_ = false;
     const QString fullText = SanitizeText(text);
     vlmText_ = readingText_ ? fullText.left(kMaximumDisplayedAssistantCharacters)
                             : TruncateText(fullText, 700);
@@ -1857,13 +1603,6 @@ void AssistiveRuntime::FinishVlmSuccess(const QString& text)
         vlmStatus_ = QStringLiteral("VLM returned an empty description.");
     } else {
         vlmStatus_.clear();
-        if (recordExplainHistory && !readingText_) {
-            explainHistory_.append(
-                fullText.left(kMaximumExplainHistoryAnswerCharacters));
-            while (explainHistory_.size() > kMaximumExplainHistoryAnswers) {
-                explainHistory_.removeFirst();
-            }
-        }
         noted = AppendNoteSection(
             QCoreApplication::translate("OkuFlow", readingText_ ? "Text on screen" : "Scene explanation"),
             fullText, analyzedImage, true);
@@ -1878,7 +1617,6 @@ void AssistiveRuntime::FinishVlmSuccess(const QString& text)
 void AssistiveRuntime::FinishVlmError(const QString& errorText)
 {
     ClearPendingAssistantNote();
-    vlmRequestRecordsExplainHistory_ = false;
     if (!pendingVlmNoteImagePath_.isEmpty()) {
         RemoveNoteImage(pendingVlmNoteImagePath_);
         pendingVlmNoteImagePath_.clear();
@@ -2010,8 +1748,6 @@ bool AssistiveRuntime::EnsureNotesFile()
     // resources. Placeholders are token-replaced (never QString::arg) so
     // literal % signs in CSS/JS stay inert.
     QString document = QString::fromUtf8(kNotesDocumentTemplate);
-    document.replace(QStringLiteral("@@TRANSCRIBE_SCRIPT@@"),
-                     QString::fromUtf8(kNotesTranscribeBridge));
     document.replace(QStringLiteral("@@LANG@@"),
                      documentLanguage.toHtmlEscaped());
     document.replace(QStringLiteral("@@DIR@@"),
@@ -2230,9 +1966,6 @@ void AssistiveRuntime::AppendNoteMediaPair(const QString& heading,
                  processedMedia,
                  processedUrl,
                  processedCaption);
-    if (video) {
-        content += NotesTranscribeTools(originalUrl);
-    }
     NoteSectionMetadata metadata;
     metadata.cssClass = QStringLiteral("media");
     metadata.kind = video ? QStringLiteral("video") : QStringLiteral("photo");
@@ -2243,6 +1976,55 @@ void AssistiveRuntime::AppendNoteMediaPair(const QString& heading,
               : QCoreApplication::translate("OkuFlow",
                                             "Original and processed photo");
     AppendNoteHtmlSection(heading, content, metadata);
+}
+
+QString AssistiveRuntime::ReadRecordingTranscript(const QString& path)
+{
+    // Old notes used a JSON file beside the video. Only consider a sidecar
+    // for the exact immutable UUID and freshly checked recording bytes.
+    if (!path.endsWith(".mp4",Qt::CaseInsensitive)) return {};
+    QFile marker(path + ".okuflow-media.json");
+    if (!marker.open(QIODevice::ReadOnly) || marker.size() > 4096) return {};
+    const auto identity = QJsonDocument::fromJson(marker.read(4096)).object();
+    const auto id = identity["mediaId"].toString();
+    if (QUuid(id).isNull() || QUuid(id).toString(QUuid::WithoutBraces) != id) return {};
+    QFile sidecar(QFileInfo(path).dir().filePath(".okuflow-transcript-" + id + ".json"));
+    constexpr int maxBytes = 8 * 1024 * 1024;
+    if (!sidecar.open(QIODevice::ReadOnly) || sidecar.size() > maxBytes) return {};
+    const auto data = QJsonDocument::fromJson(sidecar.read(maxBytes)).object();
+    const auto segments = data["segments"].toArray();
+    if (data["version"] != 2 || data["recording"].toObject() != identity ||
+        segments.isEmpty() || segments.size() > 50000 ||
+        NotesRecordingIdentity(path, false) != identity) return {};
+    QStringList lines;
+    for (const auto& value : segments) {
+        const auto segment = value.toObject();
+        const auto text = segment["text"].toString();
+        const auto start = segment["start"].toDouble(-1);
+        const auto end = segment["end"].toDouble(-1);
+        if (text.isEmpty() || text.size() >= 20000 || start < 0 || end < start || end > 86400)
+            return {};
+        const int seconds = int(start);
+        lines.append(QStringLiteral("[%1:%2:%3] ").arg(seconds/3600,2,10,QChar('0'))
+            .arg(seconds/60%60,2,10,QChar('0')).arg(seconds%60,2,10,QChar('0')) + text);
+    }
+    return lines.join(QChar('\n'));
+}
+
+QString AssistiveRuntime::AddTranscriptToNotes(const QString& path, const QString& text)
+{
+    if (!config_.lectureNotesEnabled || config_.notesDirectory.trimmed().isEmpty() ||
+        text.trimmed().isEmpty() || !EnsureNotesFile()) return {};
+    NoteSectionMetadata metadata;
+    metadata.cssClass = QStringLiteral("media");
+    metadata.kind = QStringLiteral("video");
+    metadata.previewText = text.simplified().left(160);
+    metadata.transcriptTicket = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QString title = QCoreApplication::translate("OkuFlow", "Lecture transcript");
+    if (!path.isEmpty()) title += QStringLiteral(" — ") + QFileInfo(path).fileName();
+    const QString content = QStringLiteral("    <p class=\"note-text\" dir=\"auto\">%1</p>\n")
+                                .arg(text.toHtmlEscaped());
+    return AppendNoteHtmlSection(title, content, metadata) ? metadata.transcriptTicket : QString();
 }
 
 bool AssistiveRuntime::QueueNotesWork(const QString& path, qint64 bytes,
@@ -2290,6 +2072,7 @@ bool AssistiveRuntime::QueueNotesWork(const QString& path, qint64 bytes,
                                 receiver->notesDocumentOpen_ = false;
                             }
                         }
+                        if (!identity.isEmpty()) emit receiver->TranscriptStored(identity, success);
                         emit receiver->NotesWriteFinished(path, success ? QString() :
                             QStringLiteral("Failed to save lecture notes."));
                     }, Qt::QueuedConnection);
@@ -2391,6 +2174,9 @@ bool AssistiveRuntime::AppendNoteHtmlSection(const QString& heading,
         attributes += QStringLiteral(" data-sequence=\"%1\"")
                           .arg(metadata.dataSequence);
     }
+    if (!metadata.recordingPath.isEmpty()) {
+        attributes += QStringLiteral(" data-recording-identity=\"__OKUFLOW_MEDIA_IDENTITY__\"");
+    }
     if (metadata.approximateTime) {
         attributes += QStringLiteral(" data-time-precision=\"approximate\"");
     }
@@ -2428,7 +2214,7 @@ bool AssistiveRuntime::AppendNoteHtmlSection(const QString& heading,
                                      metadata.startCollapsed ? QString()
                                                              : QStringLiteral(" open"),
                                      preview);
-    return AppendNoteBlock(section, {}, metadata.recordingPath);
+    return AppendNoteBlock(section, metadata.transcriptTicket, metadata.recordingPath);
 }
 
 void AssistiveRuntime::SpeakText(const QString& text)

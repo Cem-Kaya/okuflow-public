@@ -52,7 +52,7 @@ public:
         if (tool == ToolId::Contrast) plan.writes = {{Field::Contrast,args["contrast"]},{Field::Brightness,args["brightness"]}};
         if (tool == ToolId::AutoAdjust) plan.writes = {{Field::Contrast,1.5}};
         if (tool == ToolId::RecordingStop) plan.targetIdentity = session;
-        if (tool == ToolId::AssistantPreferencesSet) plan.writes = {{Field::Contrast,args["assistant_preferences.httpModel"]}};
+        if (tool == ToolId::AssistantPreferencesSet) plan.writes = {{Field::Contrast,args["assistant_preferences.codexModel"]}};
         if (tool == ToolId::ImageSettingsGet) {
             for (const auto& value : args["fields"].toArray()) {
                 if (value == "image.contrast") plan.observedFields.push_back(Field::Contrast);
@@ -123,6 +123,39 @@ class AgentControlTests : public QObject {
     }
     QString Error(const ControlResult& r) { return r.content["error"].toObject()["code"].toString(); }
 private slots:
+    void readingColorsRequireACompleteDistinctPair() {
+        Target target;
+        AppControlService service(target,CatalogEdition::V1);
+        const auto context=Begin(service);
+        int key=0;
+        auto apply=[&](QJsonObject args) {
+            return Call(service,context,QString::number(++key),"display_reading_colors_set",args);
+        };
+        const QJsonObject pink{{"intent","custom"},{"textColor","#FF69b4"},{"backgroundColor","#000000"}};
+        for (const auto field : {"textColor","backgroundColor"}) {
+            auto incomplete=pink;
+            incomplete.remove(field);
+            QCOMPARE(Error(apply(incomplete)),"invalid_argument");
+            for (const auto* invalid : {"red","#123","#ff0000ff","#xx2222","#111111\n"," 000000"}) {
+                auto bad=pink;
+                bad[field]=invalid;
+                QCOMPARE(Error(apply(bad)),"invalid_argument");
+            }
+        }
+        auto same=pink;
+        same["backgroundColor"]="#ff69B4";
+        QCOMPARE(Error(apply(same)),"invalid_argument");
+        auto preset=pink;
+        preset["schemeId"]="yellow-black";
+        QCOMPARE(Error(apply(preset)),"invalid_argument");
+        preset["intent"]="scheme";
+        QCOMPARE(Error(apply(preset)),"invalid_argument");
+        auto gray=pink;
+        gray["intent"]="grayscale";
+        QCOMPARE(Error(apply(gray)),"invalid_argument");
+        QCOMPARE(target.effects,0);
+        QVERIFY(apply(pink).content["ok"].toBool());
+    }
     void embeddedCurrentViewPolicyKeepsFreshnessAndExternalIsolation() {
         Target target;AppControlService service(target,CatalogEdition::DevCamera);
         service.SetEnabled(true,true);
@@ -625,7 +658,7 @@ private slots:
         Target target; target.configurationApproval = true; target.exactApproval = true;
         AppControlService service(target,CatalogEdition::DevFull); service.SetEnabled(true,true);
         const auto context = service.Begin({ContextKind::ExternalLease,"trusted-bridge",1,{}});
-        const auto pending = Call(service,context,"config","assistant_preferences_set",{{"assistant_preferences.httpModel","reviewed-model"}});
+        const auto pending = Call(service,context,"config","assistant_preferences_set",{{"assistant_preferences.codexModel","reviewed-model"}});
         QCOMPARE(Error(pending),"consent_required"); QCOMPARE(target.effects,0);
         QVERIFY(service.ResolveApproval(pending.content["approvalId"].toString(),true).content["ok"].toBool());
         QCOMPARE(target.effects,1);
@@ -633,7 +666,7 @@ private slots:
         QCOMPARE(Error(Call(service,context,"camera","camera_settings_set",{{"camera.orientation",90}})),"denied_by_policy");
         QCOMPARE(target.captures,0); QCOMPARE(target.effects,1); QVERIFY(service.PendingApproval().isEmpty());
         target.configurationApproval = false;
-        QCOMPARE(Error(Call(service,context,"generic","assistant_preferences_set",{{"assistant_preferences.httpModel","other-model"}})),"denied_by_policy");
+        QCOMPARE(Error(Call(service,context,"generic","assistant_preferences_set",{{"assistant_preferences.codexModel","other-model"}})),"denied_by_policy");
         QVERIFY(service.PendingApproval().isEmpty());
     }
     void groupedReadRefreshesOnlyReturnedFields() {
@@ -671,12 +704,12 @@ private slots:
         qint64 now = 1000; Target target; target.configurationApproval = true; target.exactApproval = true;
         AppControlService service(target,CatalogEdition::DevFull,nullptr,[&] { return now; }); service.SetEnabled(true,true);
         auto context = service.Begin({ContextKind::ExternalLease,"trusted-bridge",1,{}});
-        const auto expired = Call(service,context,"config","assistant_preferences_set",{{"assistant_preferences.httpModel","model-a"}});
+        const auto expired = Call(service,context,"config","assistant_preferences_set",{{"assistant_preferences.codexModel","model-a"}});
         now += 60001;
         QCOMPARE(Error(service.ResolveApproval(expired.content["approvalId"].toString(),true)),"context_expired");
         QCOMPARE(target.effects,0);
         context = service.Begin({ContextKind::ExternalLease,"trusted-bridge",1,{}});
-        const auto stale = Call(service,context,"config","assistant_preferences_set",{{"assistant_preferences.httpModel","model-b"}});
+        const auto stale = Call(service,context,"config","assistant_preferences_set",{{"assistant_preferences.codexModel","model-b"}});
         target.fields[Field::Contrast] = "native-new-model"; service.NativeFieldsChanged({Field::Contrast});
         QCOMPARE(Error(service.ResolveApproval(stale.content["approvalId"].toString(),true)),"stale_state");
         QCOMPARE(target.effects,0);
@@ -948,7 +981,7 @@ private slots:
         QVERIFY(cataloged(fallback));
         // Layout-only preferences without their own caption keep the neutral label.
         const QSet<QString> neutral{"ui.mode","ui.activeTab","ui.sectionExpanded","video.selection"};
-        QCOMPARE(ParameterRegistry().size(),size_t(100));
+        QCOMPARE(ParameterRegistry().size(),size_t(99));
         for (const auto& descriptor : ParameterRegistry()) {
             const auto id = QString::fromUtf8(descriptor.id.data(),static_cast<qsizetype>(descriptor.id.size()));
             QVERIFY2(cataloged(label(id)),qPrintable(id));

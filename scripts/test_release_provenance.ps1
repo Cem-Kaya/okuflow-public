@@ -155,8 +155,22 @@ try {
         $bundle = Join-Path $work "bundle-$mode"
         New-MetadataFixture $bundle $build $source ($mode -eq 'ON')
         & (Join-Path $PSScriptRoot 'generate_release_metadata.ps1') -BundlePath $bundle -RepositoryPath $source -BuildDirectory $build -QtVersion '6.12.0'
-        $manifest = Get-Content -LiteralPath (Join-Path $bundle 'release-manifest.json') -Raw | ConvertFrom-Json
+        $manifestText = Get-Content -LiteralPath (Join-Path $bundle 'release-manifest.json') -Raw
+        $manifest = $manifestText | ConvertFrom-Json
+        Assert-Provenance ($manifestText -notmatch '((?<![A-Za-z])[A-Za-z]:[\\/]|\\\\\\\\)' -and
+            $manifestText -notmatch [regex]::Escape((Split-Path $work -Leaf))) 'Public manifest contains a workstation path.'
+        $public = $manifest.buildFacts
+        Assert-Provenance ($public.schema -eq 2 -and
+            ($public.PSObject.Properties.Name -join ',') -ceq 'schema,target,generator,configuration,cuda' -and
+            ($public.cuda.PSObject.Properties.Name -join ',') -ceq 'enabled,compilerVersion,compilerSha256,toolkitVersion,architectures,runtimeLibrary,runtimeSha256,licenseSha256') 'Public build facts fields changed.'
+        foreach ($field in $public.cuda.PSObject.Properties.Name) {
+            Assert-Provenance (($public.cuda.$field -join ',') -ceq ($facts.cuda.$field -join ',')) "Lost CUDA provenance for $field."
+        }
         $sbom = Get-Content -LiteralPath (Join-Path $bundle 'SBOM.spdx.json') -Raw | ConvertFrom-Json
+        $icons = @($sbom.packages | Where-Object SPDXID -eq 'SPDXRef-Package-LobeIcons')
+        Assert-Provenance ($icons.Count -eq 1 -and $icons[0].licenseDeclared -eq 'MIT' -and
+            $icons[0].versionInfo -eq '1.107.0') 'Missing provider icon notice.'
+        Assert-Provenance (@($sbom.relationships | Where-Object relatedSpdxElement -eq 'SPDXRef-Package-LobeIcons').Count -eq 1) 'Missing provider icon dependency.'
         foreach ($id in @('MicroTeX','tinyxml2','Math-Fonts')) {
             Assert-Provenance (@($sbom.packages | Where-Object SPDXID -eq "SPDXRef-Package-$id").Count -eq 1) "Missing Math dependency: $id"
             Assert-Provenance (@($sbom.relationships | Where-Object relatedSpdxElement -eq "SPDXRef-Package-$id").Count -eq 1) "Missing Math relationship: $id"

@@ -35,6 +35,11 @@ the held file and parser. One latest request replaces queued navigation;
 generation checks discard stale completion after another file, page or Camera
 selection. Close and destruction do not wait for a decoder on the UI thread.
 
+Picture viewing and annotation export select a single Qt decoder from the
+original name, including when saving from a temporary copy without a suffix.
+PNG, JPEG (`.jpg` or `.jpeg`), BMP, WebP and TIFF (`.tif` or `.tiff`) are
+case-insensitive. If the format is missing, unsupported or mismatched, opening
+or saving fails. Use the correct extension for the actual picture format.
 Pictures honor Qt's orientation metadata. PDFs render onto white and retain
 their existing text/fonts. Magnification can request a higher-resolution vector
 render after 250 ms of settled zoom, with the preceding page staying visible.

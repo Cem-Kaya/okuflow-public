@@ -34,11 +34,22 @@ proof. Paused video/Freeze instead uses standalone selected-image recognition
 and same-image bounded detail, without a neighbour analysis pass. See
 [active execution](../../docs/uct_active_regional_ocr.md).
 
-Protected VLM credential ids are immutable generations. A changed key, provider
-or endpoint stages a new id before publishing settings; save retries reuse that
-staged binding. Previous generations remain available for settings-backup
-recovery rather than being overwritten. Plaintext keys and the controller's
-runtime `CredentialBinding` never enter settings JSON or diagnostic receipts.
+`assistant_voice.cpp` owns the shared Assistant microphone, draft and local
+preview. `app_assistant.cpp` keeps the draft in memory until explicit submission.
+The separate transcription dialog asks before sending audio, displays
+completed sections, protects unsaved results and saves text on demand.
+File transcription can continue from the last verified section in that dialog.
+Voice transcripts can replace the audio attachment in the same conversation.
+The Notes and files button and both chat views share the same picker.
+Recording and finalization block
+submission. Older transcript lookups run on a worker. Capture stops for foreground analysis. See [voice messages](../../docs/acp.md#send-a-voice-message).
+
+The [local ACP provider](../../docs/acp.md) stores a trusted executable and
+literal arguments. Retired HTTP fields are ignored on load and omitted on
+save. The app never reads or deletes old Windows credential entries. Only the
+trusted local UI can opt in to offering the instance-specific MCP bridge.
+`claude_setup.cpp` asks before installing the pinned adapter and discovering
+models. The picker changes harness only on successful setup.
 
 Normal source changes now retire capture through asynchronous producer and
 consumer phases in `app_camera_transition.cpp`. Queued camera frames and imports

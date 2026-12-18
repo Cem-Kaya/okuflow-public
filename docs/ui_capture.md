@@ -15,14 +15,15 @@ saves only this sibling settings file; an APPDATA override alone does not
 isolate Windows known-folder settings. Hash the source settings before and
 after the session to verify they stayed unchanged.
 
-From PowerShell 7, with the deployed executable and an existing trial directory:
+Run this example from the repository root in PowerShell 7 with the deployed
+executable and an existing trial directory.
 
 ```powershell
-$captureTrial = (Join-Path $env:LOCALAPPDATA 'OkuFlow\ui-capture\simple')
+$captureTrial = Join-Path $env:LOCALAPPDATA 'OkuFlow\ui-capture\simple'
 $env:OKUFLOW_UI_CAPTURE_PATH = Join-Path $captureTrial 'simple.png'
 $env:OKUFLOW_UI_CAPTURE_DELAY_MS = '30000'
 try {
-    & 'Y:\Drive\My_Drive\folder\Projects\oku_flow\dist\OkuFlow2\oku_flow.exe' `
+    & '.\dist\OkuFlow2\oku_flow.exe' `
         "--startup-profile=$captureTrial\startup.json" '--startup-profile-ms=60000'
 } finally {
     Remove-Item Env:OKUFLOW_UI_CAPTURE_PATH -ErrorAction SilentlyContinue

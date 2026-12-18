@@ -656,10 +656,6 @@
             <translation>Разделы настроек ИИ</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>OpenAI-совместимый сервер</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>Поставщик ИИ:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>Ваши инструкции:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI-совместимый сервер машинного зрения</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>URL-адрес сервера:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>Ключ API:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>Модель компьютерного зрения:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM готова.</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>Запрос VLM не выполнен: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>Ответ VLM не содержал читаемого текста.</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>Ответ VLM превысил безопасный предел размера OkuFlow.</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM вернул пустое описание.</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>Видео записано</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Встроенная подсказка Codex</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>URL-адрес сервера VLM</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API-ключ</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>Преобразование текста в речь недоступно в этой сборке.</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>Необязательно для локальных серверов</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>Функции «Читать», «Объяснить» и «Ассистент» используют вашу подписку ChatGPT через Codex CLI. Чтобы войти, нажмите «Подключить ChatGPT» на вкладке «Ассистент» в расширенном режиме.</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Функции «Читать» и «Объяснить» отправляют изображение с камеры на указанный ниже URL сервера. Изображения остаются на этом компьютере, только если сервер запущен здесь, например LM Studio или Ollama на localhost. Для сохранённых диалогов с «Ассистентом» нужна подписка ChatGPT.</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow всегда отправляет эту инструкцию в Codex, а за ней — ваши инструкции и правила доступа.</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>Эти разрешения применяются только к сохранённым диалогам с «Ассистентом», включая вопросы, заданные во всплывающем окне «Ассистент». Функции «Читать» и «Объяснить» всегда работают с ограничениями.</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Выберите ChatGPT через Codex или сервер, совместимый с OpenAI.</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>Разговоры с управлением не могут использовать интернет, команды для работы с кодом или изменять файлы. «Читать» и «Объясни» остаются без изменений.</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>При включении Ассистент сможет менять изображение. Для изображений с камеры и фотографий и записей нужны отдельные разрешения. Остановите управление и отмените изменения сочетанием Ctrl+Shift+U.</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>Когда управление включено, при отправке сообщения ассистент может видеть и настраивать текущий вид даже без вложения. Для фото и записи нужно отдельное разрешение. Нажмите Ctrl+Shift+U, чтобы остановить и отменить изменения.</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>USB-подключение телефона использует другая программа. Закройте её или перезагрузите компьютер.</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>Локальный агент (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>Исполняемый файл ACP</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>Аргументы (по одному в строке)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>Предложить инструменты OkuFlow агенту ACP</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>Разрешить агенту ACP это действие один раз?</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>Используйте доверенного агента. Он работает с вашими правами и может отправлять текст и изображения через интернет. Войдите в аккаунт отдельно. Аргументы сохраняются открытым текстом. Чтобы предоставить агенту доступ к инструментам, включите внешнее управление через MCP.</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>Не удалось воспроизвести голосовое сообщение.</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>Голосовое сообщение</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>Записать голосовое сообщение</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>Прослушать голосовое сообщение</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>Аудиоввод недоступен.</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>При отправке сообщения ваша запись передаётся выбранному поставщику ИИ.</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>Микрофон недоступен.</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>Расшифровать звук из видео</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>Расшифровать голосовое сообщение</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>Отправить аудио в %1 для расшифровки? Кадры видео отправлены не будут.</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>Не удалось прочитать звуковую дорожку.</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>Идёт расшифровка…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>Добавить в конспект лекции</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>Остановите запись перед расшифровкой.</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>Отправить аудио</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>Расшифровка готова</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>Добавлено в конспект лекции</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Сохранено в %1</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>Удалить несохранённую расшифровку?</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Повторить попытку</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>Сохранённая расшифровка</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>Вставить в сообщение</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Воспроизвести</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>Отправить это голосовое сообщение в %1 для расшифровки?</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>Клиент агента</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>Глубина анализа</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>Загрузить модели</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>Загрузка моделей...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>Поиск моделей</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>Нет подходящих моделей</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>Модель выбирает агент.</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>Эта модель или глубина анализа недоступна. Выберите другой вариант.</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>Выберите локальный исполняемый файл ACP в настройках ИИ.</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>Разрешить ассистенту видеть и настраивать текущий вид при отправке сообщения? Для фото и записи по-прежнему нужно разрешение.</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>Максимальная</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>Сверхвысокая</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>Непрерывная</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>При необходимости OkuFlow скачает адаптер (%1), проверит его и получит список моделей через Claude Code. Сообщения и изображения с камеры отправляться не будут.</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Не удалось настроить Claude. Проверьте версию Claude Code и подключение к интернету. Убедитесь, что вы вошли в учётную запись.</translation>
     </message>
 </context>
 </TS>

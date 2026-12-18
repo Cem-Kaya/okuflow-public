@@ -57,7 +57,7 @@ inline constexpr char kNotesDocumentTemplate[] = R"HTML(<!doctype html>
       --shadow: none;
       color-scheme: dark;
     }
-    :root[data-theme="contrast"] details.note, :root[data-theme="contrast"] .transcribe-tools { border-width: 2px; }
+    :root[data-theme="contrast"] details.note { border-width: 2px; }
     * { box-sizing: border-box; }
     html { font: calc(18px * var(--scale)) / 1.65 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
     body { margin: 0; background: var(--bg); color: var(--ink); }
@@ -140,19 +140,6 @@ R"HTML(
     .note-actions button { font-size: .88rem; }
 )HTML"
 R"HTML(
-    /* Transcription panel (filled in by the transcription bridge) */
-    .transcribe-tools { margin-top: 1.2rem; padding: 1rem 1.1rem 1.1rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; }
-    .transcribe-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
-    .transcribe-actions .transcribe-start { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; padding-inline: 1.2rem; }
-    .transcribe-status { color: var(--muted); margin: .6rem 0 0; overflow-wrap: anywhere; }
-    .transcribe-status:empty { display: none; }
-    .transcribe-heading { font-size: 1.05rem; margin: 1rem 0 .4rem; }
-    .transcribe-lines { max-height: 60vh; overflow: auto; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-    .transcribe-line { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr); gap: .8rem; align-items: baseline; margin: 0; padding: .4rem .2rem; border-bottom: 1px solid var(--line); line-height: 1.6; }
-    .transcribe-line button { min-height: 44px; padding: .1rem .5rem; border-radius: 999px; font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); }
-    .transcribe-line.is-now { background: var(--accent-soft); border-radius: 10px; }
-    .transcribe-line.is-now button { color: var(--accent); border-color: var(--accent); }
-    :root[data-theme="contrast"] .transcribe-line.is-now { outline: 2px solid var(--accent); }
     /* Back to top */
     .to-top { position: fixed; inset-inline-end: max(1rem, calc((100vw - 60rem) / 2 - 4rem)); bottom: 1.2rem; z-index: 15; border-radius: 999px; box-shadow: var(--shadow); font-weight: 650; }
     @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } html { scroll-behavior: auto; } }
@@ -172,10 +159,9 @@ R"HTML(
       time.at { justify-self: start; margin-top: .25rem; }
       .note-body { padding: 1rem min(.75rem, 24px) 1.2rem; }
       details.convo > .note-body { padding: 12px; }
-      .transcribe-tools { padding: min(.75rem, 18px); }
     }
     @media print {
-      .topbar, .filters, .note-actions, .transcribe-actions, .to-top, .skip { display: none !important; }
+      .topbar, .filters, .note-actions, .to-top, .skip { display: none !important; }
       main { width: 100%; padding: 0; }
       details.note { break-inside: avoid; box-shadow: none; border-color: #999; }
       details:not([open]) > summary ~ * { display: revert; }
@@ -427,31 +413,6 @@ R"HTML(
       main.insertBefore(bar, created ? created.nextSibling : main.firstChild);
     }
 
-    // Highlight the transcript line that matches the playing recording.
-    function followPlayback(event) {
-      var video = event.target;
-      if (!video || video.tagName !== "VIDEO") return;
-      var card = video.closest("details");
-      var lines = card ? card.querySelectorAll(".transcribe-line[data-start]") : [];
-      var now = video.currentTime;
-      for (var i = 0; i < lines.length; i++) {
-        var start = parseFloat(lines[i].dataset.start);
-        var end = parseFloat(lines[i].dataset.end);
-        var active = now >= start && now < (end > start ? end : start + 4);
-        if (active !== lines[i].classList.contains("is-now")) {
-          lines[i].classList.toggle("is-now", active);
-          if (active && !video.paused) {
-            var panel = lines[i].parentElement;
-            var panelBox = panel.getBoundingClientRect();
-            var lineBox = lines[i].getBoundingClientRect();
-            var offset = lineBox.top < panelBox.top ? lineBox.top - panelBox.top
-              : lineBox.bottom > panelBox.bottom ? lineBox.bottom - panelBox.bottom : 0;
-            if (offset) panel.scrollTop += offset; // Follow inside the transcript; keep the document still.
-          }
-        }
-      }
-    }
-    document.addEventListener("timeupdate", followPlayback, true);
 )HTML"
 R"HTML(
     document.addEventListener("DOMContentLoaded", function () {
@@ -515,7 +476,6 @@ R"HTML(
     });
   })();
   </script>
-@@TRANSCRIBE_SCRIPT@@
 </head>
 <body>
 <a class="skip" href="#notes">Skip to notes</a>

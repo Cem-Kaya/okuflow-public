@@ -27,6 +27,7 @@ public:
     void SetPendingApproval(const QJsonObject& record);
     void ClearPendingApproval();
     void FocusPendingApproval();
+    void ReviewExternalLease();
     void SetExternalConnection(const QString& connectionId, const QString& safeIdentity);
     void SetExternalLease(const QJsonObject& status);
     void AppendAction(const QString& text, bool assertive = false);

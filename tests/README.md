@@ -4,6 +4,16 @@ The `tests/data` fixtures are not included in the public source. When they are
 absent, CTest disables the cases that declare them as required files; the
 provenance and regeneration commands below still describe each fixture.
 
+The headless `codex_agent_profile_contract` and `assistive_preparation.coding*`
+cases check the coding child and workspace with a fake app-server. They cover
+empty and disabled inventories, failed startup checks, partial or active
+integrations, unexpected MCP requests, a changed resumed thread and recovery
+after cancellation during a status check. Keep them
+independent of real accounts and user configuration. `uct_formula_layout_contract`
+checks bounded native layout and repeatability after invalid input.
+`file_document_contract` checks extension and decoder agreement for both opening
+and annotation export.
+
 Native visual checkpoints settle layout/composition regardless of
 `OKUFLOW_UI_TEST_SCREENSHOTS`. Keep hit-test assertions identical with image
 output on or off; enabling diagnostic captures must not change their readiness.
@@ -550,7 +560,9 @@ ambient variables, stale cache/configuration, staged-application mismatches,
 changed runtime/license bytes, missing/changed build seals, and CPU-to-CUDA
 reconfiguration retaining the prior CPU executable. Imported synthetic targets
 explicitly invoke the production post-build seal command without compiling.
-Actual metadata and SPDX generation use
+The fixture checks the exact public build-facts keys for both tiers, rejects
+local paths in the generated manifest and checks that CUDA versions and
+hashes survive publication. Actual metadata and SPDX generation use
 private synthetic payloads and signature results restricted to that fixture
 root. No certificate or credential is accessed. Optional `-WixPackage
 <reviewed-cached-wix.4.0.6.nupkg>` additionally runs the real pin's version check
@@ -559,12 +571,10 @@ without network access, signing or installation.
 Evidence stays under `%LOCALAPPDATA%/OkuFlow/release-provenance-fixtures/`.
 These are script-contract results, not shipping builds or MSI/VM acceptance.
 
-`node --test scripts/test_notes_transcribe_bridge.mjs` checks the actual embedded
-notes bridge with controlled asynchronous file-handle barriers. It requires
-Node's built-in test/VM modules only and creates no browser, model or media.
-These desktop-free publication contracts complement `notes_html_contract` and
-the separate native Chrome handoff fixture; they do not replace browser/device
-acceptance.
+The `notes_html` fixture checks independent escaped transcript appends,
+identity-bound legacy imports and absence of website launchers. The native
+offscreen routing case checks the picker, recording finalization, explicit
+Send and an audio-only wire request using generated samples.
 
 Test evidence hashes each distinct file's bytes afresh before and after every
 invocation, including resume. Length and modification time only optimize
@@ -595,8 +605,8 @@ copies, detection quality, frame synchronization or a physical camera.
 
 Settings-controller snapshot regressions distinguish unsaved live edits from
 last committed values, missing first-run files, failed writes, recovered backup
-state and partial credential-cleanup commits. Credential operations in these
-fixtures use private fake storage; no owner's credentials are read or deleted.
+state and legacy HTTP migration. Tests use fixture settings without accessing
+any Windows credentials.
 
 The remote Windows workflow retains its complete standard-scale gate, then runs
 the immediate native panel movement fixture at Qt scale 1.25, 1.5 and 2. Each
@@ -675,8 +685,7 @@ relabel or replace any existing native GUI fixture.
 
 Android `AppLanguageTest` validates canonical tags, regional matches, Chinese
 script precedence and legacy Hebrew/Indonesian tags through the JVM test gate.
-The sibling website's `test-transcribe-languages.mjs` checks all 25 Transcribe
-catalogs and locale selection through `npm run check`. Structural coverage does
+Structural coverage does
 not verify fluent wording, screen readers or visible native layouts; see
 [localization](../docs/localization.md).
 
@@ -966,8 +975,8 @@ edge focus positions. `main_window_interactions` checks the real slider's
 
 `assistive_preparation` covers retained Explain threads, independent temporary
 Read threads, Assistant identity preservation, cancelled start/resume openings,
-and loopback HTTP history isolation after URL/model/provider/key changes, reset,
-cancel, failure and bounded-history truncation. It never submits real AI calls.
+and local ACP session isolation after command, grant, reset or cancellation
+changes. It never submits real AI calls.
 
 `scripts/test_notes_site_browser.mjs` is an opt-in Chrome design fixture using
 generated notes and the sibling website's `public/` directory. Set
@@ -1454,7 +1463,7 @@ from camera/optics validation.
 - Capture regressions check requested retry identity after failed opens,
   padded NV12 allocation/chroma, RGBA normalization, and invalid layouts.
   Settings regressions cover physical identity serialization/migration and
-  injected credential deletion/settings failures with durable opaque ids.
+  removal of retired VLM settings without launching an agent.
   They also cover the 16 MiB settings limit. That includes exact-limit and
   one-byte-over files with CRLF counted, `Serialize` matching the bytes on
   disk, a save at the limit round-tripping through the backup, and a refused
@@ -1478,8 +1487,8 @@ from camera/optics validation.
   GUI tests remain serial in an interactive Windows desktop session.
 
 `ai_settings_dialog_interactions` exercises the production AI Settings dialog:
-clearing a placeholder API key retains the opaque credential id in its result,
-the Codex Explain prompt remains editable, switching to a server preserves
+literal ACP arguments and the separate External MCP control switch,
+editable Codex Explain prompts, and provider switching that preserves
 hidden Codex preferences without validating its workspace, and active Codex
 coding rejects relative or missing folders before accepting an existing
 temporary folder. It also checks Tab/Shift+Tab through the shared text editors
@@ -1766,9 +1775,8 @@ scenario: two Explains reuse one stored thread while each Read opens a new
 ephemeral one, never the Explain thread; a remembered thread the server does
 not know is replaced transparently and remembered; deleting or resetting the
 Explain conversation makes the next Explain start fresh; Explain answers still
-reach the lecture notes. A loopback OpenAI-compatible fixture verifies that
-only Explain resends earlier answers, bounded to four, and that a model change
-or reset clears them. `settings_store_round_trip` covers `explainThreadId` and
+reach the lecture notes. A local ACP fixture verifies session reuse, isolated
+Read and reset behavior. `settings_store_round_trip` covers `explainThreadId` and
 the conversation `explain` flag.
 
 Audit-50 settings publication regressions cover read-only oversized/normal
@@ -1858,16 +1866,63 @@ a replacement, with a null button and no window, microphone, camera or codec.
 These desktop-free checks do not replace native accessible controls, observation
 rendering, real capture/provider acceptance, MCP interoperability or full gates.
 
-`http_agent_client_contract` runs the real Qt Network adapter against private
-127.0.0.1 ephemeral-port HTTP fixtures and a fake app target. It covers explicit
-capability/profile isolation, header-only fixture credentials, whole-round rejection
-before any mutation, modern/legacy transcript preservation, sequential results,
-observation placement and image removal, cancellation/late callbacks, endpoint
-reconfiguration, refused redirects, fixed HTTP errors, repeated call IDs, round
-limits, oversized bodies and incomplete tool responses. Its test process disables
-network proxies so the private HTTP traffic cannot be diverted. It is desktop-free and
-uses no real credentials, provider, camera, phone, adb server or browser. Passing
-fixtures do not establish compatibility with a live endpoint or rendered UI.
+`agent_control_panel_headless` exercises the shared chat picker, including
+keyboard and mouse activation, filtering, an empty result, replacing a
+catalog with the menu open, narrow and RTL layouts and an attached voice
+draft. `chatPickersUseExplicitChoices` can save widget captures with
+`OKUFLOW_UI_TEST_SCREENSHOTS`. In the expanded v1 CPU build,
+`native_app_assistant_routing_offscreen` also checks profile and draft
+isolation, canceled opt-in, model and effort delivery, targeted zoom on
+synthetic pixels and grayscale. The fake agent deliberately requests
+the actions. This verifies tool delivery and native effects. Live model
+interpretation and physical-camera operation need separate checks.
+
+`assistive_preparation.acp*` uses `fake_acp_agent.exe` to check ACP v1,
+tool-free model discovery, legacy and grouped options, refused selections,
+image capability negotiation, literal arguments, cancellation, invalid replies,
+per-session MCP offers, one-time agent permission decisions and rejection of
+filesystem and terminal requests. The bridge discovery case starts the built
+`okuflow_mcp.exe` with a random absent instance and lists actual tools without
+calling them. These fixtures use no credentials, external inference, camera
+or visible desktop. In the expanded CPU fixture,
+`native_app_assistant_routing_offscreen` checks the real bridge, pre-lease
+refusal, typed and synthetic voice turns, zoom after the native lease and ACP
+permission decisions, and refusal of another change after the reply.
+The custom-colors ACP row uses the actual MCP bridge without a frame grant.
+A separate native test checks that Undo restores the complete previous recipe.
+It also checks the Claude setup dialog against an inert executable in
+English, German and Turkish. Cancellation and a rejected executable must
+preserve the previous harness and draft. The version-resource fixture in
+`assistive_preparation.acpClaudeSetupRejectsUntrustedSourcesAndKeepsExistingFiles`
+tests local validation without a download. A scripted Luna scenario
+observes a synthetic START image on demand, locates the text, zooms in
+and applies pink text on black. These are integration tests of tool calls.
+They do not measure a hosted model's recognition or tool selection.
+
+`assistive_preparation.sharedChatResetRejectsHeldAcpAnswer` waits for both the
+fixture's prompt log and the local pipe write completion before requiring a
+cancel notification. The queued-media case cancels immediately to ensure the
+app can stop without flushing the rest of an attachment.
+
+`assistive_preparation.voiceTranscriptionIsAudioOnly` decodes a synthetic
+WAV longer than one request, reassembles the emitted PCM byte for byte, checks
+timestamps, forbids attachments other than audio, and verifies cancellation,
+resuming without resending accepted sections, rejection of a changed audio
+prefix and bad-container handling. The native offscreen routing fixture
+checks confirmation, stop, retry, continuation, text export, adding a partial
+transcript to notes and then appending only the remaining sections,
+unsaved-close protection and draft insertion without sending. Never use a real
+recording or account in these unattended fixtures.
+
+`assistive_preparation.voice*` verifies bounded WAVs, multi-input prompts,
+single-use tickets, cancellation during queued media writes, unsupported
+modalities, an explicit text model with an audio default, and Codex history.
+The modern fake checks experimental negotiation for deferred images.
+`staleHistory` and `historyFailure` exercise paged replies and failure signals.
+`codex_agent_client_contract` exercises a maximum-size user echo followed by
+a dynamic tool and checks legacy and unsupported models. These fixtures use
+synthetic audio and simulated replies. They establish no microphone, speech
+recognition or signed-in provider acceptance.
 
 ### Chat/control offscreen fixture and opt-in captures
 
@@ -1883,6 +1938,14 @@ views, aspect ratio and cleanup on New. The compact footer fixture checks
 non-overlapping 360px layouts in both directions/themes, native checkable
 accessibility/Space/full-target activation and composer-to-footer Tab order.
 The shared-chat test also checks the floating window's outer Tab bridge inventory.
+The picker cases verify distinct rendered program and model icons, a
+neutral custom program icon, theme changes, saved choices and separate
+voice cues. The permission switch has a native checkable role. Its Space,
+Enter and pointer events request a change, while Escape dismisses the
+picker. The state follows confirmed settings. Run `chatPickersUseExplicitChoices` and
+`providerIconsFollowProgramModelAndTheme` offscreen with separate screenshot
+folders for `QT_SCALE_FACTOR` values 1, 1.5 and 2. The last size on Qt's
+default 800-pixel offscreen display also exercises the tabbed picker.
 `main_window_interactions.floatingAssistantTabTraversal` separately exercises
 real foreground Tab/Shift+Tab through the floating routing choices and drawer
 actions, with the production MainWindow application-wide filter installed.
@@ -1943,15 +2006,14 @@ worker pool, checks dimensions/aspect and pixel-free context, then retires a
 ticket before queued completion to reject both late preview and continuation.
 An invalid optional JPEG must not prevent continuation of an admitted turn.
 `assistive_preparation` verifies real thumbnail publication in fake Codex and
-loopback HTTP image turns, Read isolation and text-only follow-ups, and adds private loopback
-HTTP Explain/followup/Read/notes ownership, held-answer reset, retained tool-free
+ACP image turns, Read isolation, text-only follow-ups, Explain/Read/notes
+ownership, held-answer reset, retained tool-free
 Codex followup, saved Assistant read-only permissions, frozen opening masks,
 distinct Coding/Assistant conversation kinds, explicit Explain after Coding New,
 restricted control New and prepared-capture retirement. `notes_html` retains
 the Read/Explain language, model, permission, busy and exact notes checks while
 asserting full Explain output in shared chat and unchanged chat for Read.
-`http_agent_client_contract` validates role-pair context bounds and rejection
-of historical pixel/foreign fields before any request. These fixtures use no
+These fixtures use no
 provider credentials, camera or native windows. Native layout and keyboard
 acceptance remain separate GUI gates.
 
@@ -2158,23 +2220,10 @@ limit and exactly one real VS initialization are unchanged.
 
 ## Exact recording identity fixtures (audit PW-004)
 
-The notes bridge Node contracts cover unrelated same-named folder trees, matching
-name/size/mtime with different bytes, different UUIDs for identical bytes, wrong
-returned identity, stale/legacy sidecar refusal, identity-bearing File handoff,
-revalidation before sidecar save and bounded 1 MiB reads. A `createWritable`
-barrier replaces the media bytes, marker UUID and saved successor transcript
-after old validation; the old completion writes only its own UUID target and
-cannot overwrite that successor. The tests also refuse legacy basename-only
-sidecars without modifying/migrating them. Existing PW-003 barriers
-still prove immutable snapshots and ordered writers. `notes_html` additionally
-checks native UUID stability, no-clobber refusal after same-length replacement,
-escaped generated metadata and the fixed cross-language fingerprint vector.
-Native cases were added but must be compiled/run through the tracked gate.
-The sibling website's cancellation contracts verify byte validation before cached
-result reuse and Stop during a held fingerprint read. No browser/model/device is
-started by either Node command. For the opt-in actual Chrome notes fixture, the
-recording must be exactly the file identified by the generated notes and its
-sibling `.okuflow-media.json`; metadata-only lookalikes are deliberately refused.
+`notes_html` checks UUID stability, refusal after same-length replacement,
+escaped recording metadata and the fixed fingerprint vector. Its legacy
+sidecar fixture verifies that selecting a recording can restore version-2
+text locally and that only an explicit add appends escaped text to notes.
 
 ## Opt-in performance measurements (NP-010 / PF-001)
 
@@ -2386,7 +2435,9 @@ identity, global timeline isolation and resize-style retry. Hardware absence is
 a prerequisite skip, never acceptance. `media_gpu_scene_cuda` uses the real
 CUDA media scene and exact-adapter private D3D11/D3D12 resources; rotation,
 appearance, UCT device identity, repeated reads and init/lease retirement are
-checked without a camera or desktop window. Its fake Maxine helpers remain
+checked without a camera or desktop window. Readback checks exact pink
+and black endpoints with both adaptive text colors and the display lookup
+table present, catching accidental second color grading. Its fake Maxine helpers remain
 private test inputs. Added effect/history cases verify shared effect pixels,
 paused replay, seek reset, spatial ROI and asynchronous fake neural publication;
 they do not establish real Maxine model quality or latency.

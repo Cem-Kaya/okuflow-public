@@ -62,7 +62,17 @@ preparation reads the exact current validation surface, not its temporal blend;
 only bounds/colors and final tokens return to the CPU. Stacked fractions and
 exponents retain a 2D input layout instead of ordinary line rectification.
 
-The bounded MicroTeX adapter produces a native vector path on that same worker.
+On that same worker, `FormulaReader` builds typed MicroTeX layout atoms directly.
+Recognized text never enters the library's TeX parser or macro expansion.
+The grammar supports fractions, scripts, roots, paired delimiters, selected
+symbols, functions and short text. It accepts up to 2,048 printable ASCII
+characters, 12 levels of groups or paired delimiters and 512 units of parsing
+work. Each base and script consumes a unit. Text arguments also charge each
+character. Matrices, arrays, cases, row separators, unsupported commands and
+malformed groups leave the original pixels visible. Some display styles and
+operator spacing differ from full TeX. There is no second parser on failure.
+The renderer caps each dimension at 16,384 and the path at 200,000 elements.
+It rejects unusable or nonfinite geometry before normalizing the path.
 No inference or typesetting runs in UI paint. Original pixels supply the ink and
 background descriptor. UCT's readable-color/palette mapping, scene/view mapping,
 chrome clipping and capture snapshot painter render the formula. Rotation,

@@ -22,6 +22,8 @@
 #include <QTextFragment>
 #include <QTextImageFormat>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QListWidget>
 #include <QGroupBox>
 #include <QJsonDocument>
 #include <QKeyEvent>
@@ -30,6 +32,7 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QAction>
 #include <QSignalSpy>
 #include <QScopeGuard>
 #include <QTextDocument>
@@ -60,6 +63,8 @@ private slots:
     void chatAccessibleCharacterGeometry();
     void chatFramePreviewsRenderInBothViews();
     void compactComposerActions();
+    void chatPickersUseExplicitChoices();
+    void providerIconsFollowProgramModelAndTheme();
     void assistantButtonsHaveAccessibleNames();
     void dynamicControlTextKeepsAccessibleNames();
     void assistantNamesFollowLanguageChanges();
@@ -340,6 +345,69 @@ void AgentControlPanelTests::sharedChatDraftAndKeyboard()
     QCOMPARE(*(question+1),overlay.chatView()->readAloudButton());
     QCOMPARE(*(question+2),overlay.chatView()->attachmentCheckbox());
     QCOMPARE(*(question+3),overlay.chatView()->sendButton());
+    overlay.chatView()->SetVoiceState(false,true,false,1);
+    overlay.chatView()->SetLeaseReviewVisible(true);
+    const auto audioTargets=overlay.FocusTargets();
+    const auto editor=std::find(audioTargets.begin(),audioTargets.end(),overlay.chatView()->composer());
+    QVERIFY(editor!=audioTargets.begin() && std::distance(editor,audioTargets.end())>=4);
+    QCOMPARE((*(editor-1))->objectName(),"chatReviewLease");
+    QCOMPARE((*(editor+1))->objectName(),"chatVoice");
+    QCOMPARE((*(editor+2))->objectName(),"chatRemoveVoice");
+    overlay.chatView()->SetProviderChoices({},0,{},"base",QJsonArray{QJsonObject{{"id","medium"}}},"medium",false,false);
+    const auto withSelectors=overlay.FocusTargets();
+    const auto composer=std::find(withSelectors.begin(),withSelectors.end(),overlay.chatView()->composer());
+    QVERIFY(composer!=withSelectors.end() && std::distance(withSelectors.begin(),composer)>=4);
+    QCOMPARE((*(composer-4))->objectName(),"chatReviewLease");
+    QCOMPARE((*(composer-3))->objectName(),"chatHarness");
+    QCOMPARE((*(composer-2))->objectName(),"chatModel");
+    QCOMPARE((*(composer-1))->objectName(),"chatEffort");
+    QVERIFY(overlay.chatView()->sendButton()->isEnabled());
+    auto* fileAction=overlay.chatView()->findChild<QPushButton*>("chatTranscribeFile");
+    auto* voiceAction=overlay.chatView()->findChild<QPushButton*>("chatTranscribeVoice");
+    QVERIFY(fileAction && voiceAction && !voiceAction->isHidden());
+    QSignalSpy transcription(overlay.chatView(),&okuflow::AssistantChatView::TranscriptionRequested);
+    fileAction->click();
+    voiceAction->click();
+    QCOMPARE(transcription.size(),2);
+    QVERIFY(!transcription.first().first().toBool());
+    QVERIFY(transcription.last().first().toBool());
+    QSignalSpy spoken(&overlay,&okuflow::AssistiveOverlay::QuestionSubmitted);
+    QTest::keyClick(overlay.chatView()->composer(),Qt::Key_Return);
+    QCOMPARE(spoken.size(),1);
+    QVERIFY(spoken.first().first().toString().isEmpty());
+    overlay.chatView()->SetForegroundBusy(true);
+    QVERIFY(!voiceAction->isEnabled() && !fileAction->isEnabled());
+    QTest::keyClick(overlay.chatView()->composer(),Qt::Key_Return);
+    QCOMPARE(spoken.size(),1);
+    QVERIFY(!overlay.chatView()->sendButton()->isEnabled());
+    overlay.chatView()->SetVoiceState(true,false,false,2);
+    QVERIFY(overlay.chatView()->voiceButton()->isEnabled());
+    overlay.chatView()->SetForegroundBusy(false);
+    QVERIFY(!overlay.chatView()->sendButton()->isEnabled());
+    QCOMPARE(overlay.chatView()->voiceButton()->text(),"Stop");
+    QSignalSpy review(overlay.chatView(),&okuflow::AssistantChatView::VoiceRequested);
+    QTest::keyClick(overlay.chatView()->composer(),Qt::Key_Return);
+    QCOMPARE(review.size(),1);
+    QCOMPARE(spoken.size(),1);
+    overlay.chatView()->SetVoiceState(false,true,true,2);
+    QVERIFY(!overlay.chatView()->sendButton()->isEnabled());
+    QTest::keyClick(overlay.chatView()->composer(),Qt::Key_Return);
+    QCOMPARE(review.size(),2);
+    QCOMPARE(spoken.size(),1);
+    overlay.chatView()->SetVoiceState(false,true,false,2);
+    QCOMPARE(overlay.chatView()->voiceButton()->text(),"Play");
+    QVERIFY(overlay.chatView()->sendButton()->isEnabled());
+    overlay.chatView()->SetVoiceState(false,false,false,0);
+    auto* record=overlay.findChild<QPushButton*>("chatStartVoice");
+    auto* localFile=overlay.findChild<QPushButton*>("chatStartFile");
+    QVERIFY(record && localFile && record->isVisibleTo(overlay.chatView()));
+    record->click();
+    QCOMPARE(review.size(),3);
+    localFile->click();
+    QCOMPARE(transcription.size(),3);
+    QVERIFY(!transcription.last().first().toBool());
+    overlay.chatView()->SetForegroundBusy(true);
+    QVERIFY(!localFile->isVisibleTo(overlay.chatView()));
     QSignalSpy speech(&main,&okuflow::AssistantChatView::ChatReadAloudRequested);
     QCOMPARE(speech.size(),0);
     main.readAloudButton()->click();
@@ -580,6 +648,371 @@ void AgentControlPanelTests::chatFramePreviewsRenderInBothViews()
     QVERIFY(!main.transcript()->toHtml().contains("okuflow-chat-preview-"));
     QVERIFY(!floating.transcript()->toHtml().contains("okuflow-chat-preview-"));
 }
+void AgentControlPanelTests::chatPickersUseExplicitChoices()
+{
+    using namespace okuflow;
+    QVERIFY(QFontDatabase::addApplicationFont(QDir(qEnvironmentVariable("WINDIR")).filePath("Fonts/segoeui.ttf"))>=0);
+    const auto original=QApplication::palette();
+    const auto originalFont=QApplication::font();
+    const auto cleanup=qScopeGuard([&]{QApplication::setPalette(original);QApplication::setFont(originalFont);});
+    QApplication::setPalette(theme_contrast::PinnedDarkPalette(original));
+    QFont font("Segoe UI");font.setPointSize(12);QApplication::setFont(font);
+    AssistantChatView view;
+    view.resize(520,760);
+    view.SetChatSnapshot({{"conversationId","pickers"},{"draft","Zoom in on the orange part"},
+        {"messages",QJsonArray{QJsonObject{{"id","answer"},{"role","assistant"},
+            {"status","completed"},{"complete",true},{"text","The orange part is on the blue base."}}}}});
+    view.SetVoiceState(false,false,false,0);
+    view.SetConnectionState(true);
+    view.connectionLabel()->setText("Codex ready");
+    const QJsonArray models{
+        QJsonObject{{"id","gpt-6.3-astra"},{"displayName","GPT-6.3-Astra"},{"inputModalities",QJsonArray{"audio","image"}}},
+        QJsonObject{{"id","gpt-6.2-sol"},{"displayName","GPT-6.2-Sol"}},
+        QJsonObject{{"id","gpt-5.6-luna"},{"displayName","GPT-5.6-Luna"}}};
+    QJsonArray levels;
+    for (auto value : {"low","medium","high","xhigh","max","ultra","persistent"})
+        levels.append(QJsonObject{{"id",value}});
+    const QJsonArray agents{QJsonObject{{"name","Grok"},{"executable","grok.exe"}},
+        QJsonObject{{"name","Antigravity"},{"executable","agy.exe"}},
+        QJsonObject{{"name","+ Claude"},{"executable","claude.exe"},{"preset",0}}};
+    view.SetProviderChoices(agents,0,models,"gpt-6.3-astra",levels,"high",false,false);
+    view.show();view.activateWindow();view.composer()->setFocus();
+    QApplication::processEvents();
+    auto* harness=view.findChild<QComboBox*>("chatHarness");
+    auto* model=view.findChild<QComboBox*>("chatModel");
+    auto* effort=view.findChild<QComboBox*>("chatEffort");
+    auto* control=view.findChild<QAction*>("chatControlAction");
+    QVERIFY(!view.findChild<QCheckBox*>("chatControl"));
+    QSignalSpy controls(&view,&AssistantChatView::ControlRequested);
+    QVERIFY(harness && model && effort && control);
+    QCOMPARE(harness->currentText(),"Codex");QCOMPARE(model->currentText(),"GPT-6.3-Astra");
+    QCOMPARE(effort->currentText(),"High");QVERIFY(control->text().contains("Off"));
+    const auto capture=[&](QWidget* widget,const QString& name){
+        const auto folder=qEnvironmentVariable("OKUFLOW_UI_TEST_SCREENSHOTS");
+        if (folder.isEmpty()) return;
+        QVERIFY(QDir().mkpath(folder));
+        QVERIFY(widget->grab().save(QDir(folder).filePath(name+".png")));
+    };
+    capture(&view,"assistant-choices");
+    auto* attachmentState=view.findChild<QLabel*>("chatAttachmentState");
+    QVERIFY(attachmentState && attachmentState->text().contains("Off"));
+    view.SetAttachCurrentView(true);
+    QCOMPARE(attachmentState->text(),"On");
+    view.SetAttachCurrentView(false);
+    QSignalSpy sends(&view,&AssistantChatView::ChatSubmitted);
+    QSignalSpy changes(&view,&AssistantChatView::ModelRequested);
+    QSignalSpy switches(&view,&AssistantChatView::HarnessRequested);
+    QSignalSpy efforts(&view,&AssistantChatView::EffortRequested);
+    QTest::keyClick(view.composer(),Qt::Key_M,Qt::ControlModifier|Qt::ShiftModifier);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    auto* popup=QApplication::activePopupWidget();
+    auto* permission=popup->findChild<QCheckBox*>("chatControl");
+    QVERIFY(permission && permission->isVisible() && !permission->isChecked());
+    auto* accessible=QAccessible::queryAccessibleInterface(permission);
+    QVERIFY(accessible && accessible->state().checkable && !accessible->state().checked);
+    QVERIFY(permission->accessibleName().contains("Assistant control") && permission->text().contains("Off"));
+    QVERIFY(popup->rect().contains(permission->geometry()));
+    auto* search=popup->findChild<QLineEdit*>("chatModelSearch");
+    QVERIFY(search);
+    auto* agentChoices=popup->findChild<QListWidget*>("chatHarnessList");
+    QVERIFY(agentChoices && agentChoices->count()==5);
+    QCOMPARE(harness->itemData(3).toInt(),-2);
+    QCOMPARE(agentChoices->item(3)->text(),"+ Claude");
+    QVERIFY(!agentChoices->item(3)->icon().pixmap(24).isNull());
+    auto* modelChoices=popup->findChild<QListWidget*>("chatModelList");
+    QVERIFY(modelChoices && modelChoices->count()==3);
+    QVERIFY(!agentChoices->item(0)->icon().pixmap(24).isNull());
+    QCOMPARE(modelChoices->item(0)->icon().pixmap(24).toImage(),agentChoices->item(0)->icon().pixmap(24).toImage());
+    QCOMPARE(modelChoices->item(0)->data(Qt::AccessibleDescriptionRole).toString(),"Voice message");
+    QCOMPARE(model->accessibleDescription(),"Voice message");
+    QVERIFY(modelChoices->item(1)->data(Qt::AccessibleDescriptionRole).toString().isEmpty());
+    QCOMPARE(modelChoices->item(0)->icon().pixmap(24).toImage(),modelChoices->item(1)->icon().pixmap(24).toImage());
+    auto* add=agentChoices->item(4);
+    QCOMPARE(add->data(Qt::AccessibleTextRole).toString(),"+ Local agent (ACP)");
+    QVERIFY(add->text()=="+ ACP" || add->text()=="+ Local agent (ACP)");
+    capture(popup,"assistant-menu");
+    QTest::keyClicks(search,"luna");
+    QTest::keyClick(search,Qt::Key_Return);
+    QCOMPARE(changes.count(),1);QCOMPARE(changes.first().first().toString(),"gpt-5.6-luna");
+    QCOMPARE(switches.count(),0);QCOMPARE(sends.count(),0);
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    view.activateWindow();view.composer()->setFocus();QApplication::processEvents();
+    QTest::keyClick(view.composer(),Qt::Key_E,Qt::ControlModifier|Qt::ShiftModifier);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    auto* effortList=QApplication::activePopupWidget()->findChild<QListWidget*>("chatEffortList");
+    QVERIFY(effortList);QCOMPARE(effortList->count(),7);
+    QTest::keyClick(effortList,Qt::Key_End);QTest::keyClick(effortList,Qt::Key_Return);
+    QCOMPARE(efforts.count(),1);QCOMPARE(efforts.first().first().toString(),"persistent");
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    QTest::mouseClick(harness,Qt::LeftButton);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    auto* harnessList=QApplication::activePopupWidget()->findChild<QListWidget*>("chatHarnessList");
+    QVERIFY(harnessList);
+    QTest::keyClick(harnessList,Qt::Key_Down);QTest::keyClick(harnessList,Qt::Key_Escape);
+    QCOMPARE(switches.size(),0);QCOMPARE(sends.count(),0);
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    view.activateWindow();view.composer()->setFocus();QApplication::processEvents();
+    QTest::keyClick(view.composer(),Qt::Key_Period,Qt::ControlModifier|Qt::ShiftModifier);
+    QTest::keyClick(view.composer(),Qt::Key_Comma,Qt::ControlModifier|Qt::ShiftModifier);
+    QCOMPARE(efforts.size(),3);
+    QCOMPARE(controls.size(),0);
+    QTest::mouseClick(model,Qt::LeftButton);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    permission=QApplication::activePopupWidget()->findChild<QCheckBox*>("chatControl");
+    QVERIFY(permission && permission->isEnabled());
+    QSignalSpy grants(permission,&QCheckBox::toggled);
+    permission->setFocus();
+    QTest::keyClick(permission,Qt::Key_Return);
+    QCOMPARE(controls.size(),1);
+    QCOMPARE(grants.size(),0);
+    QVERIFY(!QApplication::activePopupWidget());
+    // The request alone cannot turn on permissions or submit the draft.
+    QVERIFY(!control->data().toBool());
+    QCOMPARE(sends.size(),0);
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    QCOMPARE(efforts.at(1).first().toString(),"xhigh");
+    QCOMPARE(efforts.at(2).first().toString(),"medium");
+    QTest::mouseClick(model,Qt::LeftButton);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    search=QApplication::activePopupWidget()->findChild<QLineEdit*>("chatModelSearch");
+    QVERIFY(search);
+    QTest::keyClicks(search,"missing");
+    QTest::keyClick(search,Qt::Key_Return);
+    QCOMPARE(changes.count(),1);
+    QVERIFY(QApplication::activePopupWidget());
+    // A catalog refresh invalidates old rows, even with a pending search.
+    view.SetProviderChoices(agents,0,models,"gpt-6.3-astra",levels,"high",false,false);
+    QTRY_VERIFY(!QApplication::activePopupWidget());
+    QTest::mouseClick(harness,Qt::LeftButton);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    harnessList=QApplication::activePopupWidget()->findChild<QListWidget*>("chatHarnessList");
+    QVERIFY(harnessList && harnessList->count()>1);
+    QTest::mouseClick(harnessList->viewport(),Qt::LeftButton,Qt::NoModifier,
+        harnessList->visualItemRect(harnessList->item(1)).center());
+    QCOMPARE(switches.size(),1);
+    QCOMPARE(switches.first().first().toInt(),1);
+    QCOMPARE(sends.count(),0);
+    QCOMPARE(view.composer()->toPlainText(),"Zoom in on the orange part");
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    QTest::mouseClick(harness,Qt::LeftButton);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    harnessList=QApplication::activePopupWidget()->findChild<QListWidget*>("chatHarnessList");
+    QVERIFY(harnessList && harnessList->count()==5);
+    harnessList->setCurrentRow(3);
+    QTest::keyClick(harnessList,Qt::Key_Return);
+    QCOMPARE(switches.count(),2);
+    QCOMPARE(switches.last().first().toInt(),-2);
+    QCOMPARE(sends.count(),0);
+    view.SetForegroundBusy(true);
+    QVERIFY(!harness->isEnabled() && !effort->isEnabled() && !model->isEnabled() && !control->isEnabled());
+    view.SetForegroundBusy(false);
+    view.resize(360,640);
+    QApplication::processEvents();
+    QTRY_COMPARE(view.width(),360);
+    capture(&view,"assistant-narrow");
+    for (auto* combo : {harness,model,effort}) {
+        QVERIFY(combo->isVisible());QVERIFY(combo->width()>55);
+        QVERIFY(!combo->accessibleName().isEmpty());
+        QVERIFY(view.rect().contains(QRect(combo->mapTo(&view,QPoint()),combo->size())));
+    }
+    view.resize(480,380);
+    view.SetVoiceState(false,true,false,15);
+    QTRY_VERIFY(view.sendButton()->isEnabled());
+    QTRY_VERIFY(view.rect().contains(QRect(view.sendButton()->mapTo(&view,QPoint()),view.sendButton()->size())));
+    QVERIFY(!harness->isEnabled() && !control->isEnabled() && model->isEnabled());
+    QTest::mouseClick(model,Qt::LeftButton);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    permission=QApplication::activePopupWidget()->findChild<QCheckBox*>("chatControl");
+    QVERIFY(permission && !permission->isEnabled());
+    QApplication::activePopupWidget()->close();
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    QApplication::processEvents();
+    capture(&view,"assistant-short");
+    view.SetVoiceState(false,false,false,0);
+    view.setLayoutDirection(Qt::RightToLeft);
+    view.resize(360,640);
+    QApplication::processEvents();
+    capture(&view,"assistant-rtl");
+    view.SetProviderChoices(agents,1,{}, {}, {}, {},false,false);
+    QVERIFY(!effort->isVisible());
+    QCOMPARE(harness->currentText(),"Grok");
+    QCOMPARE(model->currentText(),"Default");
+    QSignalSpy load(&view,&AssistantChatView::LoadModelsRequested);
+    emit model->activated(model->count()-1);
+    QCOMPARE(load.count(),1); QCOMPARE(sends.count(),0);
+    const QJsonArray acpLevels{QJsonObject{{"id","high"},{"displayName","High"}},
+        QJsonObject{{"id","default"},{"displayName","Default"}}};
+    view.SetProviderChoices(agents,1,models,"gpt-6.3-astra",acpLevels,"high",true,false,"gpt-6.3-astra","high");
+    QTest::mouseClick(model,Qt::LeftButton);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    permission=QApplication::activePopupWidget()->findChild<QCheckBox*>("chatControl");
+    QVERIFY(permission && permission->isChecked() && permission->text().contains("On"));
+    accessible=QAccessible::queryAccessibleInterface(permission);
+    QVERIFY(accessible && accessible->state().checkable && accessible->state().checked);
+    QVERIFY(permission->accessibleDescription().contains("ACP"));
+    capture(QApplication::activePopupWidget(),"assistant-control-on");
+    QTest::keyClick(permission,Qt::Key_Escape);
+    QCOMPARE(controls.size(),1);
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    for (bool keyboard:{true,false}) {
+        QTest::mouseClick(model,Qt::LeftButton);
+        QTRY_VERIFY(QApplication::activePopupWidget());
+        permission=QApplication::activePopupWidget()->findChild<QCheckBox*>("chatControl");
+        QVERIFY(permission && permission->isChecked());
+        if (keyboard) QTest::keyClick(permission,Qt::Key_Space);
+        else QTest::mouseClick(permission,Qt::LeftButton,Qt::NoModifier,QPoint(26,permission->height()/2));
+        QCOMPARE(controls.size(),keyboard?2:3);
+        QVERIFY(!QApplication::activePopupWidget());
+        QVERIFY(control->data().toBool());
+        QCOMPARE(sends.size(),0);
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    }
+    QCOMPARE(model->itemText(0),"Default");
+    QCOMPARE(effort->itemText(0),"ACP · Default");
+    QCOMPARE(effort->itemText(2),"Default");
+    QCOMPARE(effort->currentText(),"High");
+    view.SetProviderChoices(agents,1,{}, {},acpLevels,{},false,false,{},"default");
+    QCOMPARE(effort->currentText(),"ACP · Default");
+    const QJsonArray claudeLevels{QJsonObject{{"id","xhigh"},{"displayName","Xhigh"}},
+        QJsonObject{{"id","high"},{"displayName","Provider high"}}};
+    view.SetProviderChoices(agents,1,{}, {},claudeLevels,{},false,false,{},"xhigh");
+    QCOMPARE(effort->currentText(),"Extra high · Default");
+    QCOMPARE(effort->itemText(1),"Extra high");
+    QCOMPARE(effort->itemData(1).toString(),"xhigh");
+    QCOMPARE(effort->itemText(2),"Provider high");
+}
+
+void AgentControlPanelTests::providerIconsFollowProgramModelAndTheme()
+{
+    using namespace okuflow;
+    QVERIFY(QFontDatabase::addApplicationFont(QDir(qEnvironmentVariable("WINDIR")).filePath("Fonts/segoeui.ttf"))>=0);
+    const auto original=QApplication::palette();
+    const auto originalFont=QApplication::font();
+    const auto cleanup=qScopeGuard([&]{QApplication::setPalette(original);QApplication::setFont(originalFont);});
+    QApplication::setPalette(theme_contrast::PinnedDarkPalette(original));
+    QFont font("Segoe UI");font.setPointSize(12);QApplication::setFont(font);
+    AssistantChatView view;
+    view.resize(520,760);
+    view.SetChatSnapshot({{"conversationId","icons"},{"draft","Keep this draft"}});
+    const QJsonArray agents{
+        QJsonObject{{"name","OpenCode"},{"executable","C:\\Program Files\\custom\\OpenCode.EXE"}},
+        QJsonObject{{"name","Claude"},{"executable","claude-agent-acp.exe"}},
+        QJsonObject{{"name","Grok"},{"executable","grok.exe"}},
+        QJsonObject{{"name","Antigravity"},{"executable","agy.exe"}},
+        QJsonObject{{"name","Local profile"},{"executable","custom.exe"}},
+        QJsonObject{{"name","+ Gemini"},{"executable","gemini.exe"},{"preset",0}}};
+    const QJsonArray models{
+        QJsonObject{{"id","anthropic/claude-opus"},{"displayName","Claude Opus"}},
+        QJsonObject{{"id","openai/gpt-6.3-astra"},{"displayName","GPT-6.3-Astra"}},
+        QJsonObject{{"id","google/gemini-pro"},{"displayName","Gemini Pro"}},
+        QJsonObject{{"id","mistralai/mistral-large"},{"displayName","Mistral Large"}},
+        QJsonObject{{"id","meta-llama/llama-4"},{"displayName","Llama 4"}},
+        QJsonObject{{"id","deepseek-v3"},{"displayName","DeepSeek V3"}},
+        QJsonObject{{"id","qwen3"},{"displayName","Qwen3"}}};
+    const QJsonArray levels{QJsonObject{{"id","medium"},{"displayName","Medium"}},
+        QJsonObject{{"id","high"},{"displayName","High"}}};
+    QSignalSpy sends(&view,&AssistantChatView::ChatSubmitted);
+    QSignalSpy switches(&view,&AssistantChatView::HarnessRequested);
+    view.SetProviderChoices(agents,1,models,"anthropic/claude-opus",levels,"high",false,false);
+    view.show();view.activateWindow();
+    auto* harness=view.findChild<QComboBox*>("chatHarness");
+    auto* model=view.findChild<QComboBox*>("chatModel");
+    QVERIFY(harness && model);
+    QCOMPARE(harness->currentText(),"OpenCode");
+    QCOMPARE(model->currentText(),"Claude Opus");
+    const auto pixels=[](QComboBox* combo,int row){return combo->itemIcon(row).pixmap(24).toImage();};
+    const auto knot=pixels(harness,0);
+    QCOMPARE(pixels(model,1),pixels(harness,2));
+    QCOMPARE(pixels(model,2),knot);
+    QCOMPARE(pixels(model,3),pixels(harness,6));
+    QVERIFY(pixels(harness,1)!=pixels(model,1));
+    QList<QImage> distinct;
+    for (auto* combo : {harness,model}) {
+        for (int i=combo==model ? 4 : 0;i<combo->count()-1;++i) {
+            const auto logo=pixels(combo,i);
+            QVERIFY(!logo.isNull());
+            int ink=0;
+            for (int y=0;y<logo.height();++y) for (int x=0;x<logo.width();++x)
+                if (logo.pixelColor(x,y).alpha()>80) ++ink;
+            QVERIFY2(ink>20,qPrintable(combo->itemText(i)));
+            QVERIFY2(!distinct.contains(logo),qPrintable(combo->itemText(i)));
+            distinct.append(logo);
+        }
+    }
+    QCOMPARE(distinct.size(),11);
+    const auto folder=qEnvironmentVariable("OKUFLOW_UI_TEST_SCREENSHOTS");
+    const auto inspect=[&](const QString& name) {
+        QTest::mouseClick(model,Qt::LeftButton);
+        QTRY_VERIFY(QApplication::activePopupWidget());
+        auto* popup=QApplication::activePopupWidget();
+        auto* list=popup->findChild<QListWidget*>("chatModelList");
+        QVERIFY(list && list->count()==models.size()+2);
+        QCOMPARE(popup->layoutDirection(),view.layoutDirection());
+        QCOMPARE(list->layoutDirection(),view.layoutDirection());
+        auto* programs=popup->findChild<QListWidget*>("chatHarnessList");
+        QVERIFY(programs);
+        const auto popupMark=programs->item(0)->icon().pixmap(24).toImage();
+        const auto ink=popup->palette().color(QPalette::Text);
+        QCOMPARE(popupMark,theme_contrast::ThemedIcon(":/okuflow/providers/openai.svg",ink,ink).pixmap(24).toImage());
+        auto* search=popup->findChild<QLineEdit*>("chatModelSearch");
+        QVERIFY(search);
+        for (auto* button:search->findChildren<QToolButton*>()) {
+            if (button->isVisible()) QVERIFY(search->rect().contains(button->geometry()));
+        }
+        auto* tabs=popup->findChild<QTabWidget*>("chatPickerTabs");
+        if (tabs) {
+            QCOMPARE(tabs->currentIndex(),1);
+            QVERIFY(list->isVisible() && !programs->isVisible());
+        } else {
+            QCOMPARE(programs->x()>list->x(),view.isRightToLeft());
+        }
+        QCOMPARE(list->item(1)->icon().pixmap(24).toImage(),pixels(harness,2));
+        if (!folder.isEmpty()) {
+            QVERIFY(QDir().mkpath(folder));
+            QVERIFY(popup->grab().save(QDir(folder).filePath("assistant-"+name+".png")));
+        }
+        if (tabs) {
+            const auto left=view.isRightToLeft()?Qt::Key_Right:Qt::Key_Left;
+            QTest::keyClick(list,left);
+            QCOMPARE(tabs->currentIndex(),0);
+            QVERIFY(programs->isVisible());
+            if (!folder.isEmpty())
+                QVERIFY(popup->grab().save(QDir(folder).filePath("assistant-"+name+"-harness.png")));
+            QTest::keyClick(programs,left==Qt::Key_Right?Qt::Key_Left:Qt::Key_Right);
+            QCOMPARE(tabs->currentIndex(),1);
+        }
+        popup->close();
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    };
+    inspect("providers");
+    auto light=original;
+    light.setColor(QPalette::Window,Qt::white);
+    light.setColor(QPalette::Base,Qt::white);
+    light.setColor(QPalette::Button,Qt::white);
+    for (auto role : {QPalette::ButtonText,QPalette::WindowText,QPalette::Text}) light.setColor(role,Qt::black);
+    QApplication::setPalette(light);
+    QApplication::processEvents();
+    QVERIFY(pixels(harness,0)!=knot);
+    inspect("providers-light");
+    // A chat that overrides the OS palette must not pass white icons into
+    // a light popup. Simulate the large buttons inherited from MainWindow.
+    view.setStyleSheet(view.styleSheet()+" QToolButton {min-height:32px;padding:4px 14px;border:2px solid gray;}");
+    view.setPalette(theme_contrast::PinnedDarkPalette(light));
+    QApplication::processEvents();
+    QCOMPARE(view.palette().color(QPalette::ButtonText),QColor("#f2f2f2"));
+    QCOMPARE(pixels(harness,0),knot);
+    inspect("providers-mixed");
+    view.setPalette(light);
+    view.setLayoutDirection(Qt::RightToLeft);
+    inspect("providers-rtl");
+    view.SetProviderChoices(agents,1,models,{},levels,{},false,false,"anthropic/claude-opus");
+    QCOMPARE(pixels(model,0),pixels(harness,2));
+    QVERIFY(model->currentData().toString().isEmpty());
+    QCOMPARE(view.composer()->toPlainText(),"Keep this draft");
+    QCOMPARE(switches.count(),0);
+    QCOMPARE(sends.count(),0);
+}
+
 void AgentControlPanelTests::compactComposerActions()
 {
     QVERIFY(QFontDatabase::addApplicationFont(QDir(qEnvironmentVariable("WINDIR")).filePath("Fonts/segoeui.ttf"))>=0);
@@ -614,8 +1047,11 @@ void AgentControlPanelTests::compactComposerActions()
         QSignalSpy changes(&view,&okuflow::AssistantChatView::ChatAttachmentChanged);
         QTest::keyClick(attach,Qt::Key_Space);
         QVERIFY(attach->isChecked());QVERIFY(accessible->state().checked);QCOMPARE(changes.size(),1);
+        auto* warning=view.findChild<QLabel*>("chatViewPermission");
+        QVERIFY(warning && warning->isVisible() && warning->text().contains("On"));
         QTest::mouseClick(attach,Qt::LeftButton,Qt::NoModifier,QPoint(2,2));
         QVERIFY(!attach->isChecked());QCOMPARE(changes.size(),2);
+        QVERIFY(!warning->isVisible());
         const auto nextTab=[](QWidget* from) {
             auto* next=from->nextInFocusChain();
             while(next!=from&&(!(next->focusPolicy()&Qt::TabFocus)||!next->isVisible()||!next->isEnabled()))next=next->nextInFocusChain();

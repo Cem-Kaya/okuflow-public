@@ -25,11 +25,18 @@
 #include "okuflow/capture/phone_camera.hpp"
 #include "okuflow/mcp/app_ipc_endpoint.hpp"
 #include <QApplication>
+#include <QtEndian>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
+#include <QFileDialog>
+#include <QLabel>
+#include <QMessageBox>
+#include <QMenu>
 #include <QDir>
 #include <QFile>
 #include <QFontDatabase>
+#include "okuflow/ui/theme_contrast.hpp"
 #include <QPdfWriter>
 #include <QSpinBox>
 #include <QScrollArea>
@@ -40,7 +47,13 @@
 #include <QGridLayout>
 #include <QMap>
 #include <QPushButton>
+#include <QAction>
 #include <QToolButton>
+#include <QBuffer>
+#include "okuflow/app/assistant_voice.hpp"
+#include "okuflow/ui/assistant_chat_view.hpp"
+#include "okuflow/ui/ai_settings_dialog.hpp"
+#include "okuflow/common/voice_message.hpp"
 #include <QListWidget>
 #include <QScopeGuard>
 #include <QSlider>
@@ -117,14 +130,10 @@ public:
     }
     static void Initialize(OkuFlowApp& app,const QString& root) {
         SettingsController::StorageOperations storage;
-        storage.readSecret=[](const QString&) {return ProtectedSecretResult{};};
-        storage.writeSecret=[](const QString&,const QString&,QString*) {return false;};
-        storage.removeSecret=[](const QString&,QString*) {return true;};
         storage.saveSettings=settings::SaveDetailed;
         app.settingsController_=std::make_unique<SettingsController>(root+"/settings.json",std::move(storage));
         auto& settings=app.settingsController_->MutableSettings();
         settings.userDataRoot=root+"/output";
-        settings.assistive.vlmApiKey.clear();
         settings.currentConfig.vlmAssistEnabled=false;
         settings.currentConfig.assistiveOverlayEnabled=false;
         app.userDataPaths_=std::make_unique<UserDataPaths>(settings.userDataRoot,root+"/install");
@@ -152,6 +161,7 @@ public:
         app.controlTarget_=std::make_unique<AppControlTarget>(app);
         app.controlService_=std::make_unique<AppControlService>(*app.controlTarget_,BuiltControlCatalogEdition());
         app.controlService_->SetEnabled(true,true);
+        app.BindChatPickers();
 #if defined(OKUFLOW_VIDEO_DOCUMENT_TESTS)
         app.InitializeVideoPlayback();
 #endif
@@ -323,19 +333,53 @@ public:
         app.StartNewAssistantConversationAs(ChatBackendKind::Explain);
         app.RefreshAgentControlSettings();
     }
+    static bool AttachVoice(OkuFlowApp& app, const QByteArray& samples) {
+        auto& voice=*app.assistantVoice_;
+        auto* chat=app.mainWindow_->assistantChatView();
+        QBuffer input;
+        input.setData(samples);
+        if (!input.open(QIODevice::ReadOnly)) return false;
+        voice.format_.setChannelCount(1);
+        voice.format_.setSampleRate(16000);
+        voice.format_.setSampleFormat(QAudioFormat::Int16);
+        voice.Listen(&input,chat);
+        voice.Drain();
+        if (voice.Recording()) chat->voiceButton()->click();
+        if (voice.Recording()) voice.Clear();
+        return voice.Attached();
+    }
     static void SubmitAssistant(OkuFlowApp& app,const QString& prompt=QStringLiteral("Set zoom to 2x")) {
         app.SubmitAssistantPromptText(prompt,false,false);
+    }
+    static AssistantChatView& FloatingChat(OkuFlowApp& app) {return *app.assistiveManager_->Overlay().chatView();}
+    static void ConfigurePickers(OkuFlowApp& app,settings::AssistiveSettings settings) {
+        app.ApplyAssistantSettings(std::move(settings));
+    }
+    static auto ReplaceCandidates(OkuFlowApp& app,std::vector<settings::AcpProfile> programs) {
+        auto old=std::exchange(app.detectedAcpPrograms_,std::move(programs));
+        app.RefreshChatPickers();
+        return old;
+    }
+    static void OfferFixtureModels(OkuFlowApp& app) {
+        emit Runtime(app).CodexModelCatalogChanged(QJsonArray{
+            QJsonObject{{"id","base"},{"supportedReasoningEfforts",QJsonArray{"low"}}},
+            QJsonObject{{"id","gpt-6.3-astra"},{"inputModalities",QJsonArray{"text","image","audio"}},
+                {"supportedReasoningEfforts",QJsonArray{QJsonObject{{"reasoningEffort","medium"}},
+                    QJsonObject{{"reasoningEffort","persistent"}}}},{"defaultReasoningEffort","medium"}}},"base");
     }
     static void ReconfigureAssistant(OkuFlowApp& app,const QString& model) {
         app.settingsController_->MutableSettings().assistive.codexModel=model;
         app.RefreshAgentControlSettings();
     }
-    static void PrepareHttpAssistant(OkuFlowApp& app,const QString& endpoint) {
+    static mcp::AppIpcEndpoint& Endpoint(OkuFlowApp& app) { return *app.agentIpc_; }
+    static void PrepareAcpAssistant(OkuFlowApp& app, const QString& log, bool tools=false,bool colors=false) {
         auto& config=app.settingsController_->MutableSettings().assistive;
-        config.aiProvider="openai";config.vlmApiUrl=endpoint;
-        config.vlmModel="private-http-fixture";config.vlmApiKey.clear();
-        config.agentControlEnabled=true;config.externalMcpEnabled=false;
+        config.aiProvider="acp";
+        config.acpExecutable=QStringLiteral(OKUFLOW_FAKE_ACP_BINARY);
+        config.acpArguments={log,colors?"linked-colors":tools?"linked":"ok","literal & spaces"};
+        config.agentControlEnabled=true;config.externalMcpEnabled=tools;config.acpTools=tools;
         if(!app.agentCodex_)app.InitializeAgentControl();
+        app.assistiveManager_->ApplySettings(config);
         app.StartNewAssistantConversationAs(ChatBackendKind::Explain);
         app.RefreshAgentControlSettings();
     }
@@ -3326,7 +3370,7 @@ private slots:
             const auto result=Call(context,tool,tool);QVERIFY2(result.content["ok"].toBool(),tool);
             QVERIFY(QJsonDocument(result.content).toJson(QJsonDocument::Compact).size()<=32768);
         }
-        QCOMPARE(ParameterRegistry().size(),size_t(100));
+        QCOMPARE(ParameterRegistry().size(),size_t(99));
         const auto state=NativeControlFixture::NativeState(app_);
         QVERIFY(!state["cameraActive"].toBool());QCOMPARE(state["cameraCount"].toInt(),0);
         QVERIFY(!state["platformInitialized"].toBool());QVERIFY(!state["recording"].toBool());
@@ -3488,6 +3532,361 @@ private slots:
         QCOMPARE(availability.size(),readinessEvents);
         QCOMPARE(runtime.ChatSession().Snapshot()["messages"].toArray().size(),4);
     }
+    void assistantSelectedModelZoomsObservedTargetThenAppliesGrayscale() {
+        qputenv("OKUFLOW_FAKE_AGENT_SCENARIO","picker-actions");
+        const auto cleanup=qScopeGuard([&] {
+            NativeControlFixture::ResetVideo(app_);
+            qunsetenv("OKUFLOW_FAKE_AGENT_SCENARIO");
+        });
+        NativeControlFixture::PrepareAssistant(app_,"base");
+        auto& runtime=NativeControlFixture::Runtime(app_);
+        auto& session=runtime.ChatSession();
+        session.SetDraft("ther eis an oragne part on the screen zoom in to it");
+        const auto draft=session.Draft();
+        NativeControlFixture::OfferFixtureModels(app_);
+        auto* main=NativeControlFixture::Window(app_).assistantChatView();
+        auto* floating=&NativeControlFixture::FloatingChat(app_);
+        auto* models=main->findChild<QComboBox*>("chatModel");
+        auto* efforts=floating->findChild<QComboBox*>("chatEffort");
+        QVERIFY(models && efforts);
+        QCOMPARE(models->currentData().toString(),"base");
+        emit models->activated(models->findData("gpt-6.3-astra"));
+        QCOMPARE(efforts->currentData().toString(),"medium");
+        emit efforts->activated(efforts->findData("persistent"));
+        for (auto* chat : {main,floating}) {
+            QCOMPARE(chat->findChild<QComboBox*>("chatModel")->currentData().toString(),"gpt-6.3-astra");
+            QCOMPARE(chat->findChild<QComboBox*>("chatEffort")->currentData().toString(),"persistent");
+            QVERIFY(chat->findChild<QAction*>("chatControlAction")->data().toBool());
+        }
+        QCOMPARE(session.Draft(),draft);
+        QVERIFY(!session.Busy());
+        // A paused source uses the real CPU color recipe even on a machine
+        // without a GPU. The separate live-camera CUDA gate remains intact.
+        NativeControlFixture::SeedVideo(app_,{},OwnedVideoPolicyFrame(),false,false);
+        auto& target=NativeControlFixture::Target(app_);
+        QImage pixels(640,320,QImage::Format_RGB32);
+        pixels.fill(Qt::darkBlue);
+        { QPainter painter(&pixels); painter.fillRect(148,114,24,12,QColor(255,120,0)); }
+        const auto transform=ComputeViewTransform(32,16,640,320,1,0.5f,0.5f,ViewportFitMode::kFill);
+        QTimer frames;
+        connect(&frames,&QTimer::timeout,this,[&] {
+            auto frame=target.PresentedFrame(transform,QSize(32,16),pixels.size());
+            target.CpuObservationPresented(pixels,frame);
+        });
+        frames.start(25);
+        session.SetAttachCurrentView(true);
+        NativeControlFixture::SubmitAssistant(app_,draft);
+        QTRY_VERIFY_WITH_TIMEOUT(!session.Busy(),10000);
+        frames.stop();
+        const auto messages=session.Snapshot()["messages"].toArray();
+        QCOMPARE(messages.size(),2);
+        QCOMPARE(messages.first().toObject().value("text").toString(),draft);
+        QVERIFY(!QJsonDocument(messages).toJson().contains("observationId"));
+        QVERIFY(messages.last().toObject()["complete"].toBool());
+        QCOMPARE(target.Fields().at(Field::ZoomAmount).toDouble(),3.);
+        QVERIFY(qAbs(target.Fields().at(Field::CenterX).toDouble()-.25)<.001);
+        QVERIFY(qAbs(target.Fields().at(Field::CenterY).toDouble()-.375)<.001);
+        session.SetAttachCurrentView(false);
+        NativeControlFixture::SubmitAssistant(app_,"make the view blakc and white");
+        QTRY_VERIFY_WITH_TIMEOUT(!session.Busy(),10000);
+        QCOMPARE(session.Snapshot()["messages"].toArray().size(),4);
+        QVERIFY(session.Snapshot()["messages"].toArray().last().toObject()["complete"].toBool());
+        QCOMPARE(target.Fields().at(Field::Scheme).toString(),"grayscale");
+        QCOMPARE(target.Fields().at(Field::ZoomAmount).toDouble(),3.);
+    }
+    void undoRestoresThePreviousReadingColors() {
+        auto& service=NativeControlFixture::Service(app_);
+        auto& target=NativeControlFixture::Target(app_);
+        NativeControlFixture::SeedVideo(app_,{},OwnedVideoPolicyFrame(),false,false);
+        const auto cleanup=qScopeGuard([&] {
+            service.StopAndUndo();
+            NativeControlFixture::ResetVideo(app_);
+        });
+        const auto before=target.Fields();
+        const auto context=service.Begin({ContextKind::EmbeddedTurn,"custom-undo",1,{}});
+        QVERIFY(!context.isEmpty());
+        const auto changed=Call(context,"colors","display_reading_colors_set",
+            {{"intent","custom"},{"textColor","#AAff23"},{"backgroundColor","#002244"}});
+        QVERIFY2(changed.content["ok"].toBool(),QJsonDocument(changed.content).toJson().constData());
+        QCOMPARE(target.Fields().at(Field::CustomColorStops).toArray(),QJsonArray({"#002244","#aaff23"}));
+        const auto undo=service.StopAndUndo();
+        QVERIFY2(undo.content["ok"].toBool(),QJsonDocument(undo.content).toJson().constData());
+        const auto restored=target.Fields();
+        for (const auto field : {Field::Scheme,Field::BlackWhite,Field::CustomColorMode,Field::CustomColorRecipe,
+                                 Field::CustomColorStops,Field::CustomColorStopCount,Field::CustomColorStepped})
+            QCOMPARE(restored.at(field),before.at(field));
+    }
+    void assistantLunaObservesWithoutAttachmentAndAppliesCustomColors() {
+        QVERIFY(QFontDatabase::addApplicationFont(QDir(qEnvironmentVariable("WINDIR")).filePath("Fonts/segoeui.ttf"))>=0);
+        qputenv("OKUFLOW_FAKE_AGENT_SCENARIO","luna-custom");
+        const auto cleanup=qScopeGuard([&] {
+            NativeControlFixture::ResetVideo(app_);
+            qunsetenv("OKUFLOW_FAKE_AGENT_SCENARIO");
+        });
+        NativeControlFixture::PrepareAssistant(app_,"gpt-6-luna");
+        auto& session=NativeControlFixture::Runtime(app_).ChatSession();
+        NativeControlFixture::SeedVideo(app_,{},OwnedVideoPolicyFrame(),false,false);
+        auto& target=NativeControlFixture::Target(app_);
+        QImage pixels(640,320,QImage::Format_RGB32);
+        pixels.fill(Qt::black);
+        {
+            QPainter painter(&pixels);
+            painter.setPen(Qt::white);
+            QFont font("Segoe UI");
+            font.setPixelSize(28);
+            painter.setFont(font);
+            QVERIFY(painter.fontMetrics().inFont('S'));
+            painter.drawText(QRect(128,96,128,64),Qt::AlignCenter,"START");
+        }
+        const auto transform=ComputeViewTransform(32,16,640,320,1,0.5f,0.5f,ViewportFitMode::kFill);
+        QTimer frames;
+        connect(&frames,&QTimer::timeout,this,[&] {
+            const auto frame=target.PresentedFrame(transform,QSize(32,16),pixels.size());
+            target.CpuObservationPresented(pixels,frame);
+        });
+        frames.start(25);
+        session.SetAttachCurrentView(false);
+        NativeControlFixture::SubmitAssistant(app_,"zoom in so i cna only see the word start and make it pink and black");
+        QTRY_VERIFY_WITH_TIMEOUT(!session.Busy(),10000);
+        frames.stop();
+        const auto messages=session.Snapshot()["messages"].toArray();
+        QCOMPARE(messages.size(),2);
+        QCOMPARE(messages.last().toObject()["text"].toString(),"Zoomed and applied custom colors.");
+        QVERIFY(!QJsonDocument(messages).toJson().contains("observationId"));
+        const auto fields=target.Fields();
+        QCOMPARE(fields.at(Field::ZoomAmount).toDouble(),5.);
+        QVERIFY(qAbs(fields.at(Field::CenterX).toDouble()-.3)<.02);
+        QVERIFY(qAbs(fields.at(Field::CenterY).toDouble()-.4)<.02);
+        QCOMPARE(fields.at(Field::Scheme).toString(),"custom");
+        QVERIFY(fields.at(Field::BlackWhite).toBool());
+        QCOMPARE(fields.at(Field::CustomColorStops).toArray(),QJsonArray({"#000000","#ff69b4"}));
+        const auto& palette=NativeControlFixture::QuickModeSettings(app_).customColorScheme;
+        QCOMPARE(color_schemes::TextForegroundBgra(palette),0xffff69b4u);
+        QCOMPARE(color_schemes::TextBackgroundBgra(palette),0xff000000u);
+    }
+    void claudeConnectionNeedsApprovalAndLeavesTheCurrentHarnessOnFailure_data() {
+        QTest::addColumn<int>("language");
+        QTest::newRow("english") << int(AppLanguage::English);
+        QTest::newRow("german") << int(AppLanguage::German);
+        QTest::newRow("turkish") << int(AppLanguage::Turkish);
+    }
+    void claudeConnectionNeedsApprovalAndLeavesTheCurrentHarnessOnFailure() {
+        QFETCH(int,language);
+        auto* application=qobject_cast<QApplication*>(QCoreApplication::instance());
+        QVERIFY(application);
+        LanguageManager translations(*application);
+        QVERIFY(translations.SetLanguage(static_cast<AppLanguage>(language),false));
+        const auto resetLanguage=qScopeGuard([&]{translations.SetLanguage(AppLanguage::English,false);});
+        QVERIFY(QFontDatabase::addApplicationFont(QDir(qEnvironmentVariable("WINDIR")).filePath("Fonts/segoeui.ttf"))>=0);
+        const auto font=QApplication::font();
+        const auto palette=QApplication::palette();
+        const auto restoreStyle=qScopeGuard([&]{QApplication::setFont(font);QApplication::setPalette(palette);});
+        QApplication::setFont(QFont("Segoe UI",12));
+        QApplication::setPalette(theme_contrast::PinnedDarkPalette(palette));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // An invalid image must fail the local version check before any download.
+        QFile invalid(dir.filePath("claude.exe"));
+        QVERIFY(invalid.open(QIODevice::WriteOnly|QIODevice::NewOnly));
+        invalid.write("inert test");
+        invalid.close();
+        const auto previous=NativeControlFixture::QuickModeSettings(app_).assistive;
+        auto config=previous;
+        config.aiProvider="codex";
+        config.codexModel="gpt-6-luna";
+        config.SetAcp({"Existing",QStringLiteral(OKUFLOW_FAKE_ACP_BINARY),{"--fixture"}});
+        config.acpAlternatives.clear();
+        NativeControlFixture::ConfigurePickers(app_,config);
+        auto old=NativeControlFixture::ReplaceCandidates(app_,{{"Claude",invalid.fileName(),{}}});
+        const auto restore=qScopeGuard([&] {
+            NativeControlFixture::ReplaceCandidates(app_,std::move(old));
+            NativeControlFixture::ConfigurePickers(app_,previous);
+        });
+        auto& session=NativeControlFixture::Runtime(app_).ChatSession();
+        session.SetDraft("unsent, private");
+        const auto original=session.ConversationId();
+        const auto previousMessages=session.Snapshot().value("messages");
+        for (auto* chat:{NativeControlFixture::Window(app_).assistantChatView(),&NativeControlFixture::FloatingChat(app_)}) {
+            // The asynchronous startup PATH scan may have completed during
+            // the first dialog. Always bind and check the inert candidate.
+            NativeControlFixture::ReplaceCandidates(app_,{{"Claude",invalid.fileName(),{}}});
+            auto* harness=chat->findChild<QComboBox*>("chatHarness");
+            QVERIFY(harness);
+            const auto index=harness->findData(-2);
+            QVERIFY(index>0);
+            QCOMPARE(harness->itemText(index),"+ Claude");
+            QCOMPARE(harness->itemData(index,Qt::ToolTipRole).toString(),invalid.fileName());
+            bool approved=false,captured=false,completed=false;
+            const bool testFailure=chat==&NativeControlFixture::FloatingChat(app_);
+            QTimer timer,deadline;
+            deadline.setSingleShot(true);
+            connect(&deadline,&QTimer::timeout,this,[] {
+                if (auto* dialog=QApplication::activeModalWidget()) dialog->close();
+            });
+            connect(&timer,&QTimer::timeout,this,[&] {
+                auto* dialog=QApplication::activeModalWidget();
+                if (!dialog || dialog->objectName()!="claudeSetup") return;
+                auto* install=dialog->findChild<QPushButton*>("claudeInstall");
+                auto* cancel=dialog->findChild<QPushButton*>("claudeCancel");
+                auto* status=dialog->findChild<QLabel*>("claudeStatus");
+                if (!install || !cancel || !status || !cancel->isDefault() || install->isDefault()) return;
+                if (approved && !(install->isVisible() && status->isVisible() && !status->text().isEmpty())) return;
+                const auto folder=qEnvironmentVariable("OKUFLOW_UI_CLEANUP_PREVIEW_DIR");
+                if (!folder.isEmpty()) {
+                    const auto file=QString::fromLatin1(QTest::currentDataTag())+(approved?"-claude-error.png":"-claude-setup.png");
+                    captured=dialog->grab().save(QDir(folder).filePath(file));
+                } else captured=true;
+                if (testFailure && !approved) {
+                    approved=true;
+                    install->click();
+                    return;
+                }
+                completed=dialog->rect().contains(install->geometry()) && dialog->rect().contains(cancel->geometry())
+                    && (!approved || status->height()>=status->heightForWidth(status->width()));
+                QTest::keyClick(dialog,Qt::Key_Escape);
+            });
+            deadline.start(5000);
+            timer.start(25);
+            emit harness->activated(index);
+            timer.stop();
+            deadline.stop();
+            QVERIFY(completed && captured);
+            QCOMPARE(approved,testFailure);
+            const auto after=NativeControlFixture::QuickModeSettings(app_).assistive;
+            QCOMPARE(after.aiProvider,"codex");
+            QCOMPARE(after.codexModel,"gpt-6-luna");
+            QCOMPARE(after.acpName,"Existing");
+            QVERIFY(after.acpAlternatives.empty());
+            QCOMPARE(session.ConversationId(),original);
+            QCOMPARE(session.Draft(),"unsent, private");
+            QCOMPARE(session.Snapshot()["messages"],previousMessages);
+        }
+    }
+    void assistantSelectorsSwitchHarnessOnlyAfterExplicitChoice() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto previous=NativeControlFixture::QuickModeSettings(app_).assistive;
+        NativeControlFixture::PrepareAssistant(app_,"base");
+        auto config=NativeControlFixture::QuickModeSettings(app_).assistive;
+        const auto restore=qScopeGuard([&] {NativeControlFixture::ConfigurePickers(app_,previous);});
+        config.agentControlEnabled=false;
+        config.codexReasoningEffort="persistent";
+        config.acpAlternatives.clear();
+        const auto agent=QStringLiteral(OKUFLOW_FAKE_ACP_BINARY);
+        const auto first=dir.filePath("A.jsonl");
+        const auto second=dir.filePath("B.jsonl");
+        config.SetAcp({"First",agent,{first,"picker","literal & spaces"},"base",false,"medium"});
+        AiSettingsDialog editor(config);
+        editor.AddAcpAgent({"Second",agent,{second,"picker","literal & spaces"}});
+        QCOMPARE(editor.result().acpName,"Second");
+        auto* external=editor.findChild<QCheckBox*>("externalMcpEnabled");
+        auto* offer=editor.findChild<QCheckBox*>("acpOfferTools");
+        QVERIFY(external && offer && !offer->isHidden() && !offer->isEnabled());
+        QCOMPARE(external->parentWidget(),offer->parentWidget());
+        external->setChecked(true);
+        QVERIFY(offer->isEnabled());
+        offer->setChecked(true);
+        QVERIFY(editor.result().acpTools);
+        external->setChecked(false);
+        QVERIFY(!editor.result().acpTools);
+        QCOMPARE(editor.result().acpArguments.first(),second);
+        QVERIFY(!editor.result().acpTools && editor.result().acpModel.isEmpty());
+        auto* profiles=editor.findChild<QComboBox*>("acpProfiles");
+        QVERIFY(profiles && profiles->count()==2);
+        QVERIFY(!profiles->itemIcon(0).pixmap(20).isNull());
+        auto* add=editor.findChild<QPushButton*>("acpNew");
+        QVERIFY(add && add->menu());
+        for (const auto* action : add->menu()->actions())
+            QVERIFY2(!action->icon().pixmap(20).isNull(),qPrintable(action->text()));
+        emit profiles->activated(0);
+        config=editor.result();
+        QCOMPARE(config.acpName,"First");
+        QCOMPARE(config.acpEffort,"medium");
+        QCOMPARE(config.codexReasoningEffort,"persistent");
+        QCOMPARE(config.acpAlternatives.size(),1u);
+        config.aiProvider="codex";
+        NativeControlFixture::ConfigurePickers(app_,config);
+        auto* main=NativeControlFixture::Window(app_).assistantChatView();
+        auto& floating=NativeControlFixture::FloatingChat(app_);
+        auto* harness=main->findChild<QComboBox*>("chatHarness");
+        auto* model=floating.findChild<QComboBox*>("chatModel");
+        auto* effort=main->findChild<QComboBox*>("chatEffort");
+        auto* control=main->findChild<QAction*>("chatControlAction");
+        QVERIFY(harness && model && effort && control && control->isEnabled());
+        QVERIFY(!harness->itemIcon(0).pixmap(20).isNull());
+        QVERIFY(!model->itemIcon(model->currentIndex()).pixmap(20).isNull());
+        bool cancelDefault=false;
+        QTimer::singleShot(0,this,[&] {
+            if (auto* message=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                cancelDefault=message->defaultButton()==message->button(QMessageBox::Cancel);
+                message->reject();
+            }
+        });
+        control->trigger();
+        QVERIFY(cancelDefault && !NativeControlFixture::QuickModeSettings(app_).assistive.agentControlEnabled);
+        NativeControlFixture::RestoreAssistantHistory(app_,ChatBackendKind::Assistant);
+        auto& session=NativeControlFixture::Runtime(app_).ChatSession();
+        session.SetDraft("Please calculate 2 + 2");
+        session.SetAttachCurrentView(true);
+        QVERIFY(harness->findData(2)>0);
+        emit harness->activated(harness->findData(2));
+        QCOMPARE(harness->currentText(),"Second");
+        QCOMPARE(floating.findChild<QComboBox*>("chatHarness")->currentText(),"Second");
+        QCOMPARE(session.Draft(),"Please calculate 2 + 2");
+        QVERIFY(session.Snapshot()["messages"].toArray().isEmpty() && !session.AttachCurrentView());
+        QVERIFY(!QFile::exists(first) && !QFile::exists(second));
+        emit floating.LoadModelsRequested();
+        QTRY_VERIFY_WITH_TIMEOUT(model->findData("full")>=0 && model->isEnabled(),5000);
+        QCOMPARE(model->findData("bypass"),-1);
+        emit model->activated(model->findData("full"));
+        QVERIFY(effort->findData("persistent")>=0);
+        emit effort->activated(effort->findData("persistent"));
+        QFile log(second);
+        QVERIFY(log.open(QIODevice::ReadOnly));
+        const auto discovery=log.readAll();
+        QVERIFY(discovery.contains("session/options") && !discovery.contains("session/prompt"));
+        log.close();
+        NativeControlFixture::SubmitAssistant(app_,session.Draft());
+        QTRY_VERIFY_WITH_TIMEOUT(!session.Busy(),5000);
+        QVERIFY(log.open(QIODevice::ReadOnly));
+        const auto calls=log.readAll();
+        QVERIFY(calls.contains("Please calculate 2 + 2") && !calls.contains("Old provider"));
+        QVERIFY(calls.contains("\"value\":\"full\"") && calls.contains("\"value\":\"persistent\""));
+        QVERIFY(!calls.contains("\"type\":\"image\"") && !QFile::exists(first));
+        emit harness->activated(harness->findData(0));
+        const auto saved=NativeControlFixture::QuickModeSettings(app_).assistive;
+        QCOMPARE(saved.aiProvider,"codex");
+        QCOMPARE(saved.codexModel,"base");
+        QCOMPARE(saved.codexReasoningEffort,"persistent");
+        QCOMPARE(saved.acpModel,"full");
+        QCOMPARE(saved.acpEffort,"persistent");
+        QCOMPARE(saved.acpAlternatives.front().name,"First");
+        // Two distinct profiles may launch the same program and arguments.
+        // The selection still marks a new conversation boundary.
+        auto duplicate=saved;
+        duplicate.aiProvider="acp";
+        duplicate.acpAlternatives.front()=saved.CurrentAcp();
+        duplicate.acpAlternatives.front().name="Separate profile";
+        NativeControlFixture::ConfigurePickers(app_,duplicate);
+        const auto lastId=session.ConversationId();
+        session.SetAttachCurrentView(true);
+        emit harness->activated(harness->findData(2));
+        QCOMPARE(harness->currentText(),"Separate profile");
+        QVERIFY(session.ConversationId()!=lastId && !session.AttachCurrentView());
+        auto enabled=NativeControlFixture::QuickModeSettings(app_).assistive;
+        enabled.externalMcpEnabled=true;
+        enabled.acpTools=true;
+        enabled.acpAlternatives.front().tools=true;
+        NativeControlFixture::ConfigurePickers(app_,enabled);
+        auto* otherControl=floating.findChild<QAction*>("chatControlAction");
+        QVERIFY(control->data().toBool() && otherControl && otherControl->data().toBool());
+        session.SetDraft("Unsent draft");
+        otherControl->trigger();
+        const auto disabled=NativeControlFixture::QuickModeSettings(app_).assistive;
+        QVERIFY(!disabled.acpTools && disabled.externalMcpEnabled && disabled.acpAlternatives.front().tools);
+        QVERIFY(!control->data().toBool() && !otherControl->data().toBool());
+        QCOMPARE(session.Draft(),"Unsent draft");
+    }
     void assistantPreparationCanBeStoppedOrReconfigured_data() {
         QTest::addColumn<bool>("reconfigure");QTest::newRow("Stop")<<false;QTest::newRow("new-settings")<<true;
     }
@@ -3537,65 +3936,264 @@ private slots:
         QCOMPARE(NativeControlFixture::Target(app_).Fields().at(Field::ZoomAmount),zoom);
         QVERIFY(!NativeControlFixture::Runtime(app_).ChatSession().Snapshot()["messages"].toArray().last().toObject()["complete"].toBool());
     }
-    void assistantHttpPreparationContinuesOrFailsWithoutDispatch_data() {
-        QTest::addColumn<QString>("scenario");
-        QTest::newRow("ready")<<QString("ready");
-        QTest::newRow("no-tool")<<QString("no-tool");
-        QTest::newRow("invalid-configuration")<<QString("invalid");
+    void assistantAcpToolUsesNativeExternalLease_data() {
+        QTest::addColumn<bool>("spoken");
+        QTest::addColumn<bool>("colors");
+        QTest::newRow("typed")<<false<<false;
+        QTest::newRow("spoken")<<true<<false;
+        QTest::newRow("custom-colors")<<false<<true;
     }
-    void assistantHttpPreparationContinuesOrFailsWithoutDispatch() {
-        QFETCH(QString,scenario);
-        QTcpServer server;QVERIFY(server.listen(QHostAddress::LocalHost,0));
-        int requests=0,probes=0,submissions=0;
-        connect(&server,&QTcpServer::newConnection,&server,[&] {
-            while(server.hasPendingConnections()) {
-                auto* socket=server.nextPendingConnection();auto bytes=std::make_shared<QByteArray>();
-                connect(socket,&QTcpSocket::disconnected,socket,&QObject::deleteLater);
-                connect(socket,&QTcpSocket::readyRead,socket,[&,socket,bytes] {
-                    bytes->append(socket->readAll());
-                    const auto boundary=bytes->indexOf("\r\n\r\n");
-                    if(boundary<0 || socket->property("received").toBool())return;
-                    int length=0;
-                    for(const auto line:bytes->left(boundary).split('\n'))
-                        if(line.toLower().startsWith("content-length:"))length=line.mid(15).trimmed().toInt();
-                    if(bytes->size()<boundary+4+length)return;
-                    socket->setProperty("received",true);++requests;
-                    const auto body=QJsonDocument::fromJson(bytes->mid(boundary+4,length)).object();
-                    const auto messages=body["messages"].toArray();
-                    bool probe=false;
-                    for(const auto tool:body["tools"].toArray())
-                        probe|=tool.toObject()["function"].toObject()["name"]=="okuflow_capability_test";
-                    QJsonObject message{{"role","assistant"},{"content","Done"}};
-                    QString reason="stop";
-                    if(probe || (!messages.isEmpty() && messages.last().toObject()["role"]=="user")) {
-                        if(probe)++probes;else ++submissions;
-                        if(!probe || scenario=="ready") {
-                            const auto name=probe?"okuflow_capability_test":"view_zoom_set";
-                            const QJsonObject args=probe?QJsonObject{{"value",1}}:QJsonObject{{"magnification",2}};
-                            const QJsonObject call{{"id",QString("call-%1").arg(requests)},{"type","function"},
-                                {"function",QJsonObject{{"name",name},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}}}};
-                            message["content"]=QJsonValue::Null;message["tool_calls"]=QJsonArray{call};reason="tool_calls";
-                        }
-                    }
-                    const auto answer=QJsonDocument(QJsonObject{{"choices",QJsonArray{QJsonObject{{"message",message},{"finish_reason",reason}}}}}).toJson(QJsonDocument::Compact);
-                    socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "+QByteArray::number(answer.size())+"\r\n\r\n"+answer);
-                    socket->disconnectFromHost();
-                });
-            }
+    void assistantAcpToolUsesNativeExternalLease() {
+        QFETCH(bool,spoken);
+        QFETCH(bool,colors);
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        NativeControlFixture::PrepareAcpAssistant(app_,directory.filePath("acp.jsonl"),true,colors);
+        if (colors) NativeControlFixture::SeedVideo(app_,{},OwnedVideoPolicyFrame(),false,false);
+        auto& runtime=NativeControlFixture::Runtime(app_);
+        auto& endpoint=NativeControlFixture::Endpoint(app_);
+        auto& service=NativeControlFixture::Service(app_);
+        const auto cleanup=qScopeGuard([&] {
+            service.StopAndUndo(); endpoint.Revoke(); runtime.RevokeAcpTools();
+            if (colors) NativeControlFixture::ResetVideo(app_);
+            NativeControlFixture::PrepareAcpAssistant(app_,directory.filePath("acp.jsonl"));
         });
-        NativeControlFixture::PrepareHttpAssistant(app_,scenario=="invalid"?QString("http://"):
-            QString("http://127.0.0.1:%1/v1/chat/completions").arg(server.serverPort()));
+        const auto before=NativeControlFixture::Target(app_).Fields().at(Field::ZoomAmount);
+        auto* chat=NativeControlFixture::Window(app_).assistantChatView();
+        const QByteArray pcm(32000,'s');
+        if (spoken) {
+            QVERIFY(NativeControlFixture::AttachVoice(app_,pcm));
+            auto* remove=chat->findChild<QToolButton*>("chatRemoveVoice");
+            QVERIFY(remove && !remove->isHidden());
+            remove->click();
+            QVERIFY(remove->isHidden());
+            QVERIFY(NativeControlFixture::AttachVoice(app_,pcm));
+        }
+        NativeControlFixture::SubmitAssistant(app_,spoken ? "" : colors ? "Set pink text on black" : "Set zoom to 3x");
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.PendingAcpPermission().isEmpty(),8000);
+        QTRY_VERIFY_WITH_TIMEOUT(!endpoint.PendingPeerId().isEmpty(),5000);
+        QCOMPARE(NativeControlFixture::Target(app_).Fields().at(Field::ZoomAmount),before);
+        QVERIFY(!service.ContextStatus()["active"].toBool());
+        auto& window=NativeControlFixture::Window(app_);
+        auto* review=window.findChild<QPushButton*>("agentReviewLease");
+        auto* issue=window.findChild<QPushButton*>("agentIssueLease");
+        auto* once=window.findChild<QPushButton*>("agentApprovalAllow");
+        QVERIFY(review && issue && once);
+        QTRY_VERIFY_WITH_TIMEOUT(review->isEnabled(),3000);
+        QVERIFY(endpoint.AcpPeer());
+        auto* shortcut=chat->findChild<QPushButton*>("chatReviewLease");
+        QVERIFY(shortcut && !shortcut->isHidden());
+        shortcut->click();
+        QVERIFY(window.findChild<QPushButton*>("agentExternalDisclosure")->isChecked());
+        QVERIFY(issue->isEnabled());
+        issue->click();
+        QCOMPARE(service.ContextStatus()["ownerKind"].toString(),"external-lease");
+        QVERIFY(!service.ContextStatus()["grants"].toObject()["frames"].toBool());
+        const auto permission=runtime.PendingAcpPermission();
+        QCOMPARE(permission["targetDisplay"].toString(),colors?"display.reading_colors.set":"view.zoom.set");
+        auto* row=window.findChild<QWidget*>("agentApprovalRow");
+        QVERIFY(row);
+        QTRY_VERIFY_WITH_TIMEOUT(!row->isHidden() && once->isEnabled(),3000);
+        once->click();
+        QVERIFY(runtime.PendingAcpPermission().isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!runtime.ChatSession().Busy(),10000);
+        QCOMPARE(runtime.ChatSession().Snapshot()["messages"].toArray().last().toObject()["text"].toString(),"Hello world");
+        QVERIFY(!service.ContextStatus()["active"].toBool());
+        const auto path=directory.filePath("acp.jsonl");
+        QFile log(path); QVERIFY(log.open(QIODevice::ReadOnly));
+        const auto payload=voice::Wave(pcm).toBase64();
+        QCOMPARE(log.readAll().contains(payload),spoken);
+        QVERIFY(!QJsonDocument(runtime.ChatSession().Snapshot()).toJson().contains(payload));
+        QFile idle(path+".idle"); QVERIFY(idle.open(QIODevice::WriteOnly)); idle.close();
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(path+".refused"),7000);
+        const auto after=NativeControlFixture::Target(app_).Fields();
+        QCOMPARE(after.at(Field::ZoomAmount).toDouble(),colors?before.toDouble():3.0);
+        if (colors) {
+            QCOMPARE(after.at(Field::Scheme).toString(),"custom");
+            QCOMPARE(after.at(Field::CustomColorStops).toArray(),QJsonArray({"#000000","#ff69b4"}));
+        }
+    }
+    void savedRecordingTranscriptionStartsOnlyAfterSend() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const auto log=dir.filePath("transcript.jsonl");
+        NativeControlFixture::PrepareAcpAssistant(app_,log);
+        auto& window=NativeControlFixture::Window(app_);
+        auto* button=window.transcribeRecordingButton();
+        QVERIFY(button && button->isEnabled());
+        const auto file=dir.filePath("private-lecture.wav");
+        QFile source(file);
+        QVERIFY(source.open(QIODevice::WriteOnly));
+        const auto wav=voice::Wave(QByteArray(voice::Seconds*32000,'s'));
+        const auto tail=voice::Wave(QByteArray(32000,'t'));
+        auto recording=wav+tail.mid(voice::Header);
+        qToLittleEndian<quint32>(recording.size()-8,recording.data()+4);
+        qToLittleEndian<quint32>(recording.size()-voice::Header,recording.data()+40);
+        QCOMPARE(source.write(recording),recording.size());
+        source.close();
+        RecordingSessionInfo session;session.id=QUuid::createUuid().toString(QUuid::WithoutBraces);
+        NativeControlFixture::PendingVideoFinalization(app_,session);
+        button->click();
+        const bool blocked=!window.findChild<QFileDialog*>("transcriptPicker");
+        NativeControlFixture::ClearVideoFinalization(app_);
+        NativeControlFixture::VideoEnded(app_,session);
+        QVERIFY(blocked);
+        QVERIFY(!QFileInfo::exists(log));
+        button->click();
+        auto* picker=window.findChild<QFileDialog*>("transcriptPicker");
+        QVERIFY(picker);
+        picker->selectFile(file);
+        QVERIFY(QMetaObject::invokeMethod(picker,"accept",Qt::DirectConnection));
+        auto* dialog=window.findChild<QDialog*>("audioTranscript");
+        QVERIFY(dialog);
+        const auto cleanup=qScopeGuard([dialog]{dialog->done(QDialog::Rejected);});
+        auto* send=dialog->findChild<QPushButton*>("transcriptSend");
+        auto* notes=dialog->findChild<QPushButton*>("transcriptNotes");
+        auto* text=dialog->findChild<QPlainTextEdit*>();
+        QVERIFY(send && notes && notes->isHidden() && text);
+        QVERIFY(!QFileInfo::exists(log));
+        auto* sourceLabel=dialog->findChild<QLabel*>("transcriptSource");
+        auto* cancel=dialog->findChild<QPushButton*>("transcriptClose");
+        QVERIFY(cancel && cancel->text()=="Cancel" && !send->isDefault());
+        auto* status=dialog->findChild<QLabel*>("transcriptStatus");
+        auto* stop=dialog->findChild<QPushButton*>("transcriptStop");
+        QVERIFY(sourceLabel && status && stop && text->isHidden());
+        QCOMPARE(sourceLabel->text(),"private-lecture.wav");
+        send->click();
+        QVERIFY(!stop->isHidden());
+        stop->click();
+        QVERIFY(!send->isHidden() && send->isEnabled());
+        QCOMPARE(send->text(),"Try again");
+        QCOMPARE(cancel->text(),"Close");
+        // Stop after a completed section, then continue in the same dialog.
+        send->click();
+        QSignalSpy sections(text,&QPlainTextEdit::textChanged);
+        connect(text,&QPlainTextEdit::textChanged,stop,[stop] {
+            QTimer::singleShot(0,stop,&QPushButton::click);
+        },Qt::SingleShotConnection);
+        QVERIFY(sections.wait(12000));
+        QTRY_COMPARE_WITH_TIMEOUT(send->text(),QString("Continue"),15000);
+        QVERIFY(status->text().contains("00:01:30"));
+        QCOMPARE(text->toPlainText(),QString("[00:00:00]\nHello world\n"));
+        // Saving a partial transcript cannot discard the checkpoint or
+        // make the next notes append repeat the first section.
+        auto& runtime=NativeControlFixture::Runtime(app_);
+        QSignalSpy added(&runtime,&AssistiveRuntime::TranscriptStored);
+        QVERIFY(notes->isEnabled());
+        notes->click();
+        QTRY_COMPARE(added.size(),1);
+        QVERIFY(added.first()[1].toBool());
+        QVERIFY(!notes->isEnabled() && send->isEnabled());
+        QCOMPARE(send->text(),"Continue");
+        send->click();
+        QVERIFY(!text->toPlainText().isEmpty());
+        QVERIFY(sections.wait(12000));
+        QTRY_COMPARE_WITH_TIMEOUT(text->toPlainText(),QString("[00:00:00]\nHello world\n\n[00:01:30]\nHello world\n"),15000);
+        QCOMPARE(sourceLabel->text(),"private-lecture.wav");
+        QTRY_COMPARE_WITH_TIMEOUT(status->text(),QString("Transcript ready"),5000);
+        QTest::keyClick(text,Qt::Key_Return);
+        QVERIFY(dialog->isVisible());
+        QFile wire(log); QVERIFY(wire.open(QIODevice::ReadOnly));
+        const auto bytes=wire.readAll();
+        QCOMPARE(bytes.count(wav.toBase64()),1);
+        QCOMPARE(bytes.count(tail.toBase64()),1);
+        QVERIFY(!bytes.contains("private-lecture") && !bytes.contains("\"type\":\"image\""));
+        QVERIFY(bytes.contains("\"mcpServers\":[]"));
+        QVERIFY(!notes->isHidden() && notes->isEnabled());
+        notes->click();
+        QVERIFY(!send->isEnabled());
+        QTest::keyClick(dialog,Qt::Key_Escape);
+        QVERIFY(dialog->isVisible() && !dialog->findChild<QMessageBox*>());
+        QTRY_COMPARE(added.size(),2);
+        QVERIFY(added.last()[1].toBool());
+        QCOMPARE(status->text(),"Added to lecture notes");
+        auto* save=dialog->findChild<QPushButton*>("transcriptSave");
+        QVERIFY(save && save->isEnabled());
+        save->click();
+        auto* exportPicker=dialog->findChild<QFileDialog*>();
+        QVERIFY(exportPicker);
+        QCOMPARE(exportPicker->acceptMode(),QFileDialog::AcceptSave);
+        const auto destination=dir.filePath("private-lecture.txt");
+        QCOMPARE(QFileInfo(exportPicker->selectedFiles().first()),QFileInfo(destination));
+        QVERIFY(QMetaObject::invokeMethod(exportPicker,"accept",Qt::DirectConnection));
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        QFile exported(destination);
+        QVERIFY(exported.open(QIODevice::ReadOnly));
+        QCOMPARE(exported.readAll(),text->toPlainText().toUtf8());
+        QVERIFY(status->text().contains("private-lecture.txt"));
+        QFile html(runtime.notesFilePath());
+        QVERIFY(html.open(QIODevice::ReadOnly));
+        const auto document=html.readAll();
+        QCOMPARE(document.count("[00:00:00]\nHello world"),1);
+        QCOMPARE(document.count("[00:01:30]\nHello world"),1);
+        QVERIFY(!document.contains("MessageChannel"));
+    }
+    void assistantTranscriptRequiresSeparateSend() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const auto log=dir.filePath("transcript.jsonl");
+        NativeControlFixture::PrepareAcpAssistant(app_,log);
+        auto* chat=NativeControlFixture::Window(app_).assistantChatView();
+        auto& session=NativeControlFixture::Runtime(app_).ChatSession();
+        session.SetDraft("Existing text");
+        const auto previous=session.Snapshot();
+        QVERIFY(NativeControlFixture::AttachVoice(app_,QByteArray(91*32000,'s')));
+        auto* status=chat->findChild<QLabel*>("chatVoiceStatus");
+        QVERIFY(status && status->text().contains("1:30"));
+        auto* action=chat->findChild<QPushButton*>("chatTranscribeVoice");
+        QVERIFY(action && !action->isHidden() && action->isEnabled());
+        action->click();
+        auto* dialog=chat->window()->findChild<QDialog*>("audioTranscript");
+        QVERIFY(dialog);
+        const auto cleanup=qScopeGuard([dialog=QPointer<QDialog>(dialog)]{
+            if (dialog && dialog->isVisible()) dialog->done(QDialog::Rejected);
+        });
+        auto* send=dialog->findChild<QPushButton*>("transcriptSend");
+        auto* save=dialog->findChild<QPushButton*>("transcriptSave");
+        auto* text=dialog->findChild<QPlainTextEdit*>();
+        QVERIFY(send && save && text && !save->isEnabled());
+        QVERIFY(!QFileInfo::exists(log));
+        auto* stop=dialog->findChild<QPushButton*>("transcriptStop");
+        QVERIFY(stop);
+        send->click();
+        stop->click();
+        QVERIFY(!send->isHidden() && send->isEnabled());
+        send->click();
+        QTRY_VERIFY_WITH_TIMEOUT(save->isEnabled(),7000);
+        QCOMPARE(text->toPlainText(),QString("Hello world"));
+        QCOMPARE(session.Snapshot(),previous);
+        QFile wire(log);
+        QVERIFY(wire.open(QIODevice::ReadOnly));
+        const auto bytes=wire.readAll();
+        QVERIFY(bytes.contains("\"mcpServers\":[]"));
+        QVERIFY(bytes.contains("\"type\":\"audio\""));
+        QVERIFY(!bytes.contains("\"type\":\"image\""));
+        QVERIFY(!action->isHidden());
+        QTest::keyClick(dialog,Qt::Key_Escape);
+        auto* discard=dialog->findChild<QMessageBox*>();
+        QVERIFY(discard && discard->isVisible());
+        QCOMPARE(discard->defaultButton(),discard->button(QMessageBox::Cancel));
+        discard->button(QMessageBox::Cancel)->click();
+        QVERIFY(dialog->isVisible());
+        auto* insert=dialog->findChild<QPushButton*>("transcriptInsert");
+        QVERIFY(insert && !insert->isHidden());
+        insert->click();
+        QVERIFY(!dialog->isVisible());
+        QVERIFY(action->isHidden());
+        QCOMPARE(session.Draft(),"Existing text\nHello world");
+        QCOMPARE(session.Snapshot()["messages"],previous["messages"]);
+    }
+    void assistantAcpSendDoesNotBorrowEmbeddedGrants() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        const auto log=directory.filePath("acp.jsonl");
+        NativeControlFixture::PrepareAcpAssistant(app_,log);
         const auto zoom=NativeControlFixture::Target(app_).Fields().at(Field::ZoomAmount);
+        QVERIFY(!QFileInfo::exists(log));
         NativeControlFixture::SubmitAssistant(app_);
         auto& session=NativeControlFixture::Runtime(app_).ChatSession();
         QTRY_VERIFY_WITH_TIMEOUT(!session.Busy(),10000);
         QVERIFY(!NativeControlFixture::AssistantPending(app_));
-        QCOMPARE(submissions,scenario=="ready"?1:0);QCOMPARE(probes,scenario=="invalid"?0:1);
-        QCOMPARE(session.Snapshot()["messages"].toArray().size(),2);
-        const auto completed=session.Snapshot()["messages"].toArray().last().toObject();
-        QVERIFY2(completed["complete"].toBool()==(scenario=="ready"),qPrintable(completed["errorCode"].toString()));
-        QCOMPARE(NativeControlFixture::Target(app_).Fields().at(Field::ZoomAmount),scenario=="ready"?QJsonValue(2.0):zoom);
+        QCOMPARE(session.Snapshot()["messages"].toArray().last().toObject()["text"].toString(),"Hello world");
+        QCOMPARE(NativeControlFixture::Target(app_).Fields().at(Field::ZoomAmount),zoom);
         QVERIFY(NativeControlFixture::Service(app_).PendingApproval().isEmpty());
+        QFile wire(log);QVERIFY(wire.open(QIODevice::ReadOnly));QVERIFY(wire.readAll().contains("\"mcpServers\":[]"));
     }
     void assistantUctRequestUsesDiscoveredSettingsAndNativeController() {
         qputenv("OKUFLOW_FAKE_AGENT_SCENARIO","scope_uct");

@@ -101,12 +101,40 @@ struct AdvancedConfig {
     bool mlSuperResUltra1440p{false};
 };
 
+// The selected ACP command keeps its original settings keys. Other saved
+// commands are inert until the user selects them. No live grant is persisted.
+struct AcpProfile {
+    QString name;
+    QString executable;
+    QStringList arguments;
+    QString model;
+    bool tools{};
+    QString effort;
+    static constexpr int Limit = 16;
+};
+
 // AI / assistive configuration. Values here take precedence; the matching
 // OKUFLOW_* environment variables act as fallbacks when a field is empty.
 struct AssistiveSettings {
     bool agentControlEnabled{true};
     bool externalMcpEnabled{false};
     QString aiProvider{QStringLiteral("codex")};
+    QString acpExecutable;
+    QStringList acpArguments;
+    bool acpTools{};
+    QString acpName;
+    QString acpModel;
+    QString acpEffort;
+    std::vector<AcpProfile> acpAlternatives;
+    AcpProfile CurrentAcp() const { return {acpName,acpExecutable,acpArguments,acpModel,acpTools,acpEffort}; }
+    void SetAcp(const AcpProfile& profile) {
+        acpName=profile.name;
+        acpExecutable=profile.executable;
+        acpArguments=profile.arguments;
+        acpModel=profile.model;
+        acpEffort=profile.effort;
+        acpTools=profile.tools && externalMcpEnabled;
+    }
     QString codexExecutablePath;
     QString codexModel{QStringLiteral("gpt-6-luna")};
     QString codexReasoningEffort{QStringLiteral("low")};
@@ -116,13 +144,6 @@ struct AssistiveSettings {
     QString assistantInstructions{
         QStringLiteral("Reply in the same language as the user's request unless they ask for "
                        "another language. Keep answers concise and easy to understand.")};
-    QString vlmApiUrl;
-    // Runtime-only secret. SettingsStore deliberately never serializes this
-    // value; SettingsController loads it from Windows Credential Manager.
-    QString vlmApiKey;
-    QString vlmCredentialId;
-    QStringList pendingCredentialRemovals;
-    QString vlmModel;
     QString vlmPrompt;
     QString ttsEngine;
     QString ttsVoiceName;

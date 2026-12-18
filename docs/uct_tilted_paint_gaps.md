@@ -42,7 +42,7 @@ changes none of those paths.
 ## Retained source and paint evidence
 
 The original 1920×1080 menu19/menu25 sources and r5 proof reports remain under
-`Z:/Projects/OkuFlow/local-work-data/uct-geometry-r3-20261021/evidence/`.
+`<private-work-root>/uct-geometry-r3-20261021/evidence/`.
 These are earlier source frames, not the owner's newly reported 6/38-second
 AV1 pauses. The source hashes are respectively
 `b113b6e1e78b9137c41651c529d614fdf5251af27bf35e29196b26fec5eafe97`
@@ -91,7 +91,7 @@ One authorized CPU decode with `-hwaccel none -threads 2` retained two actual
 6033.333333 milliseconds. Neither frame is a copy counted as new evidence.
 
 The private extraction manifest, original log and PNGs are under
-`Z:/Projects/OkuFlow/local-work-data/uct-tilted-repaint-r24-20261022/`.
+`<private-work-root>/uct-tilted-repaint-r24-20261022/`.
 The selected/next PNG hashes are
 `5fed5b0bdccbf02d7132e00fcaadbba868f768faff0f0297464f11819d6ec4d5`
 and `61aa7f5bffa236e1974c2834923dded7d789271362d72e3eb8b17a164e98baa8`
@@ -223,7 +223,7 @@ retained; the target was explicitly built before the completed matrix.
 
 Logs, immutable per-attempt Qt/JUnit archives, ledgers, source tree and binary
 hash receipt are under
-`Z:/Projects/OkuFlow/local-work-data/uct-combined-94a8354-20261022/`.
+`<private-work-root>/uct-combined-94a8354-20261022/`.
 No native GUI, NVDA, physical-camera/presenter-clone, audible-device or
 five-minute soak acceptance follows from these background checks.
 
@@ -272,7 +272,7 @@ retained, not described as recovered text or retried until it passes.
 
 The private CPU extraction, source hashes, original one-word result, two
 incremental geometry results, bridge/detail and other-position reports are under
-`Z:/Projects/OkuFlow/local-work-data/uct-tilted-five-second-20261022/`.
+`<private-work-root>/uct-tilted-five-second-20261022/`.
 Original source SHA-256 remains
 `9b09203c3638bcbb3cf023568128ebfb538a9d8e273617e28e047a17b0486671`.
 The 5200/5233 source PNG hashes are

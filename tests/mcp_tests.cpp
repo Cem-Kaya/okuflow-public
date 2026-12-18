@@ -94,11 +94,11 @@ class McpTests final : public QObject {
         QCOMPARE(static_cast<int>(CatalogEdition::DevFull), 4);
         QVERIFY(!FindControlTool("image.settings.set", CatalogEdition::DevCamera));
         QVERIFY(FindControlTool("image_settings_set", CatalogEdition::DevFull));
-        QCOMPARE(ParameterRegistry().size(), std::size_t(100));
+        QCOMPARE(ParameterRegistry().size(), std::size_t(99));
         QFile inventory(QFINDTESTDATA("data/app_control_inventory.json"));
         QVERIFY(inventory.open(QIODevice::ReadOnly));
         auto source = QJsonDocument::fromJson(inventory.readAll()).object().value("controls").toArray();
-        QCOMPARE(source.size(), qsizetype(100));
+        QCOMPARE(source.size(), qsizetype(99));
         std::set<std::string_view> ids;
         for (const auto &field : ParameterRegistry()) {
             QVERIFY(ids.insert(field.id).second);
@@ -160,7 +160,7 @@ class McpTests final : public QObject {
                               notes));
         QVERIFY(!MatchesSchema(Json::Object{{"notes_output.root", "C:/private"}}, notes));
         auto assistant = Json::Parse(ParameterSetSchema(ParameterGroup::Assistant));
-        for (auto denied : {"assistant.apiKey", "assistant.credentialId", "assistant.controlEnabled",
+        for (auto denied : {"assistant.acpArguments", "assistant.acpExecutable", "assistant.acpTools", "assistant.controlEnabled",
                             "assistant.codingEnabled", "assistant.externalLease.frames"})
             QVERIFY(!MatchesSchema(Json::Object{{denied, true}}, assistant));
         QVERIFY(!MatchesSchema(Json::Object{{"assistant_preferences.instructions", std::string(4097, 'x')}},
@@ -219,7 +219,7 @@ class McpTests final : public QObject {
             QVERIFY(next->String() != after);
             after = next->String();
         }
-        QCOMPARE(parameters, 100);
+        QCOMPARE(parameters, 99);
         QCOMPARE(protectedEntries, 17);
         QCOMPARE(actions, 46);
         QVERIFY(!Json::Parse(ParameterMetadataPage("image", "not-a-field", 16)).Find("ok")->Boolean());
@@ -386,6 +386,19 @@ class McpTests final : public QObject {
                  std::string("unavailable"));
         Write(app, "fixture-status");
         QCOMPARE(WaitType(app, "fixture-status").Find("writes")->Number(), 0.0);
+        Write(bridge, "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{"
+                      "\"name\":\"display.reading_colors.set\",\"arguments\":{\"intent\":\"custom\","
+                      "\"textColor\":\"#ff69B4\",\"backgroundColor\":\"#000000\"}}}");
+        const auto pair = Read(bridge);
+        const auto* result = pair.Find("result");
+        QVERIFY(result && result->Find("structuredContent"));
+        const auto* effective = result->Find("structuredContent")->Find("effective");
+        QVERIFY(effective && effective->Find("scheme") && effective->Find("image.colors.custom.stops"));
+        QCOMPARE(effective->Find("scheme")->String(), std::string("custom"));
+        const auto& stops = effective->Find("image.colors.custom.stops")->Elements();
+        QCOMPARE(stops.size(), std::size_t(2));
+        QCOMPARE(stops[0].String(), std::string("#000000"));
+        QCOMPARE(stops[1].String(), std::string("#ff69b4"));
         bridge.closeWriteChannel();
         QVERIFY(bridge.waitForFinished(8000));
         QCOMPARE(bridge.exitCode(), 0);

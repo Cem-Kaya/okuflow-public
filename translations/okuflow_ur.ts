@@ -656,10 +656,6 @@
             <translation>AI ترتیبات کے حصے</translation>
         </message>
         <message>
-            <source>OpenAI-compatible server</source>
-            <translation>اوپن اے آئی سے ہم آہنگ سرور</translation>
-        </message>
-        <message>
             <source>AI provider:</source>
             <translation>AI فراہم کنندہ:</translation>
         </message>
@@ -706,22 +702,6 @@
         <message>
             <source>Your instructions:</source>
             <translation>آپ کی ہدایات:</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible vision server</source>
-            <translation>OpenAI کے موافق بصری ماڈل کا سرور</translation>
-        </message>
-        <message>
-            <source>Server URL:</source>
-            <translation>سرور URL:</translation>
-        </message>
-        <message>
-            <source>API key:</source>
-            <translation>API کلید:</translation>
-        </message>
-        <message>
-            <source>Vision model:</source>
-            <translation>وژن ماڈل:</translation>
         </message>
         <message>
             <source>Read aloud</source>
@@ -1318,22 +1298,6 @@
             <translation>VLM تیار ہے۔</translation>
         </message>
         <message>
-            <source>VLM request failed: %1</source>
-            <translation>VLM درخواست ناکام ہوگئی: %1</translation>
-        </message>
-        <message>
-            <source>VLM response did not contain readable text.</source>
-            <translation>VLM جواب میں پڑھنے کے قابل متن نہیں تھا۔</translation>
-        </message>
-        <message>
-            <source>VLM response exceeded OkuFlow's safe size limit.</source>
-            <translation>VLM جواب OkuFlow کی محفوظ سائز کی حد سے تجاوز کر گیا۔</translation>
-        </message>
-        <message>
-            <source>VLM returned an empty description.</source>
-            <translation>VLM نے ایک خالی تفصیل واپس کی۔</translation>
-        </message>
-        <message>
             <source>Video recorded</source>
             <translation>ویڈیو ریکارڈ کی گئی۔</translation>
         </message>
@@ -1360,14 +1324,6 @@
         <message>
             <source>Built-in Codex Prompt</source>
             <translation>Codex کی پہلے سے شامل ہدایت</translation>
-        </message>
-        <message>
-            <source>VLM Server URL</source>
-            <translation>VLM سرور URL</translation>
-        </message>
-        <message>
-            <source>API Key</source>
-            <translation>API کلید</translation>
         </message>
         <message>
             <source>Model</source>
@@ -1400,10 +1356,6 @@
         <message>
             <source>Text-to-speech is unavailable in this build</source>
             <translation>اس ورژن میں متن کو آواز میں بدلنے کی سہولت دستیاب نہیں ہے۔</translation>
-        </message>
-        <message>
-            <source>Optional for local servers</source>
-            <translation>مقامی سرورز کے لیے اختیاری۔</translation>
         </message>
         <message>
             <source>Choose an existing workspace folder before enabling coding.</source>
@@ -2846,10 +2798,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
             <translation>Read، Explain اور Assistant، Codex CLI کے ذریعے آپ کی ChatGPT سبسکرپشن استعمال کرتے ہیں۔ سائن اِن کرنے کے لیے Advanced موڈ کے Assistant ٹیب میں Connect ChatGPT منتخب کریں۔</translation>
         </message>
         <message>
-            <source>Read and Explain send the camera view to the server URL below. Images stay on this computer only if that server runs on it, such as LM Studio or Ollama at localhost. Saved Assistant conversations need the ChatGPT subscription.</source>
-            <translation>Read اور Explain نیچے دیے گئے سرور URL پر کیمرے کا منظر بھیجتے ہیں۔ تصاویر اسی کمپیوٹر پر رہتی ہیں جب سرور بھی اسی پر چل رہا ہو، مثلاً localhost پر LM Studio یا Ollama۔ محفوظ Assistant گفتگو کے لیے ChatGPT سبسکرپشن درکار ہے۔</translation>
-        </message>
-        <message>
             <source>OkuFlow always sends this instruction to Codex, followed by your instructions and the permission rules.</source>
             <translation>OkuFlow ہمیشہ یہ ہدایت Codex کو بھیجتا ہے، پھر آپ کی ہدایات اور اجازت کے قواعد بھی بھیجتا ہے۔</translation>
         </message>
@@ -2868,10 +2816,6 @@ Shared settings on the Settings tab will stay unchanged.</source>
         <message>
             <source>These apply only to saved Assistant conversations, including questions asked from the floating Assistant. Read and Explain always stay restricted.</source>
             <translation>یہ صرف محفوظ Assistant گفتگو پر لاگو ہوتے ہیں، جن میں تیرتے ہوئے Assistant سے پوچھے گئے سوالات بھی شامل ہیں۔ Read اور Explain ہمیشہ محدود رہتے ہیں۔</translation>
-        </message>
-        <message>
-            <source>Choose ChatGPT through Codex or an OpenAI-compatible server</source>
-            <translation>Codex کے ذریعے ChatGPT یا OpenAI سے مطابقت رکھنے والا سرور منتخب کریں</translation>
         </message>
         <message>
             <source>Choose how much reasoning Codex uses. Higher levels can take longer to answer.</source>
@@ -3046,8 +2990,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
             <translation>سہولتیں “پڑھیں” اور “وضاحت کریں۔” جوں کی توں رہتی ہیں۔</translation>
         </message>
         <message>
-            <source>When enabled, the Assistant can adjust the view. Camera images and captures need separate permission. Stop and undo with Ctrl+Shift+U.</source>
-            <translation>فعال ہونے پر اسسٹنٹ منظر ایڈجسٹ کر سکتا ہے۔ کیمرے کی تصاویر اور ویڈیو ریکارڈنگز کے لیے الگ اجازت درکار ہے۔ روکنے اور تبدیلی واپس لینے کے لیے Ctrl+Shift+U دبائیں۔</translation>
+            <source>With control on, Send lets the Assistant see and adjust the view even without an attachment. Photos and recordings need separate permission. Stop and undo with Ctrl+Shift+U.</source>
+            <translation>کنٹرول فعال ہونے پر پیغام بھیجتے ہی اسسٹنٹ منسلکہ کے بغیر بھی منظر دیکھ اور تبدیل کر سکتا ہے۔ تصاویر لینے اور ریکارڈنگ کے لیے الگ اجازت درکار ہے۔ روکنے اور تبدیلی واپس لینے کے لیے Ctrl+Shift+U دبائیں۔</translation>
         </message>
         <message>
             <source>Controlling OkuFlow needs its own conversation.</source>
@@ -3828,6 +3772,186 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Another program is using the phone's USB connection. Close it or restart the computer.</source>
         <translation>کوئی دوسرا پروگرام فون کا USB کنکشن استعمال کر رہا ہے۔ اسے بند کریں یا کمپیوٹر دوبارہ شروع کریں۔</translation>
+    </message>
+    <message>
+        <source>Local agent (ACP)</source>
+        <translation>مقامی ایجنٹ (ACP)</translation>
+    </message>
+    <message>
+        <source>ACP executable</source>
+        <translation>ACP کی قابلِ اجرا فائل</translation>
+    </message>
+    <message>
+        <source>Arguments (one per line)</source>
+        <translation>آرگیومنٹس (ہر سطر میں ایک)</translation>
+    </message>
+    <message>
+        <source>Offer OkuFlow tools to ACP</source>
+        <translation>ACP ایجنٹ کو OkuFlow ٹولز کی پیشکش کریں</translation>
+    </message>
+    <message>
+        <source>Allow this ACP agent action once?</source>
+        <translation>کیا ACP ایجنٹ کو صرف ایک بار اس کارروائی کی اجازت دیں؟</translation>
+    </message>
+    <message>
+        <source>Use a trusted agent. It runs with your permissions and may send text and images online. Sign in separately. Arguments are saved in plain text. Enable External MCP control to share tools.</source>
+        <translation>قابلِ اعتماد ایجنٹ استعمال کریں۔ یہ آپ کو حاصل اجازتوں کے ساتھ چلتا ہے اور انٹرنیٹ پر متن اور تصاویر بھیج سکتا ہے۔ الگ سے سائن ان کریں۔ آرگیومنٹس سادہ متن میں محفوظ ہوتے ہیں۔ ٹولز شیئر کرنے کے لیے بیرونی MCP کنٹرول فعال کریں۔</translation>
+    </message>
+    <message>
+        <source>Cannot play voice message.</source>
+        <translation>صوتی پیغام نہیں چلایا جا سکتا۔</translation>
+    </message>
+    <message>
+        <source>Voice message</source>
+        <translation>صوتی پیغام</translation>
+    </message>
+    <message>
+        <source>Record voice message</source>
+        <translation>صوتی پیغام ریکارڈ کریں</translation>
+    </message>
+    <message>
+        <source>Play voice message</source>
+        <translation>صوتی پیغام چلائیں</translation>
+    </message>
+    <message>
+        <source>Audio input is unavailable.</source>
+        <translation>آڈیو ان پٹ دستیاب نہیں ہے۔</translation>
+    </message>
+    <message>
+        <source>Send shares your recording with the selected AI provider.</source>
+        <translation>بھیجنے پر آپ کی ریکارڈنگ منتخب کردہ اے آئی سروس فراہم کنندہ کے ساتھ شیئر کی جائے گی۔</translation>
+    </message>
+    <message>
+        <source>Microphone unavailable.</source>
+        <translation>مائیکروفون دستیاب نہیں ہے۔</translation>
+    </message>
+    <message>
+        <source>Transcribe video audio</source>
+        <translation>ویڈیو کی آواز کو متن میں بدلیں</translation>
+    </message>
+    <message>
+        <source>Transcribe voice message</source>
+        <translation>صوتی پیغام کو متن میں بدلیں</translation>
+    </message>
+    <message>
+        <source>Send the audio to %1 for transcription? No video frames will be sent.</source>
+        <translation>متن میں تبدیل کرنے کے لیے آڈیو %1 کو بھیجیں؟ ویڈیو کا کوئی فریم نہیں بھیجا جائے گا۔</translation>
+    </message>
+    <message>
+        <source>Could not read the audio track.</source>
+        <translation>آڈیو ٹریک نہیں پڑھا جا سکا۔</translation>
+    </message>
+    <message>
+        <source>Transcribing…</source>
+        <translation>آڈیو کو متن میں بدلا جا رہا ہے…</translation>
+    </message>
+    <message>
+        <source>Add to lecture notes</source>
+        <translation>لیکچر کے نوٹس میں شامل کریں</translation>
+    </message>
+    <message>
+        <source>Stop recording before transcribing.</source>
+        <translation>آواز کو متن میں تبدیل کرنے سے پہلے ریکارڈنگ روکیں۔</translation>
+    </message>
+    <message>
+        <source>Send audio</source>
+        <translation>آڈیو بھیجیں</translation>
+    </message>
+    <message>
+        <source>Transcript ready</source>
+        <translation>ٹرانسکرپٹ تیار ہے</translation>
+    </message>
+    <message>
+        <source>Added to lecture notes</source>
+        <translation>لیکچر کے نوٹس میں شامل کر دیا گیا</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>%1 میں محفوظ کر دیا گیا</translation>
+    </message>
+    <message>
+        <source>Discard the unsaved transcript?</source>
+        <translation>ٹرانسکرپٹ کو محفوظ کیے بغیر ضائع کر دیں؟</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>دوبارہ کوشش کریں</translation>
+    </message>
+    <message>
+        <source>Saved transcript</source>
+        <translation>محفوظ شدہ ٹرانسکرپٹ</translation>
+    </message>
+    <message>
+        <source>Use in message</source>
+        <translation>پیغام میں شامل کریں</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>چلائیں</translation>
+    </message>
+    <message>
+        <source>Send this voice message to %1 for transcription?</source>
+        <translation>کیا یہ صوتی پیغام ٹرانسکرپٹ بنانے کے لیے %1 کو بھیجنا ہے؟</translation>
+    </message>
+    <message>
+        <source>Harness</source>
+        <translation>ایجنٹ پروگرام</translation>
+    </message>
+    <message>
+        <source>Effort</source>
+        <translation>غور و فکر کی سطح</translation>
+    </message>
+    <message>
+        <source>Load models</source>
+        <translation>ماڈل لوڈ کریں</translation>
+    </message>
+    <message>
+        <source>Loading models...</source>
+        <translation>ماڈل لوڈ ہو رہے ہیں...</translation>
+    </message>
+    <message>
+        <source>Search models</source>
+        <translation>ماڈل تلاش کریں</translation>
+    </message>
+    <message>
+        <source>No matching models</source>
+        <translation>کوئی مماثل ماڈل نہیں ملا</translation>
+    </message>
+    <message>
+        <source>The agent chooses the model.</source>
+        <translation>ایجنٹ ماڈل منتخب کرتا ہے۔</translation>
+    </message>
+    <message>
+        <source>This model or effort is unavailable. Choose another option.</source>
+        <translation>یہ ماڈل یا غور و فکر کی سطح دستیاب نہیں ہے۔ دوسرا آپشن منتخب کریں۔</translation>
+    </message>
+    <message>
+        <source>Choose a local ACP executable in AI Settings.</source>
+        <translation>اے آئی کی ترتیبات میں مقامی ACP پروگرام منتخب کریں۔</translation>
+    </message>
+    <message>
+        <source>Allow the Assistant to see and adjust the current view when you send a message? Photos and recordings still need permission.</source>
+        <translation>کیا پیغام بھیجنے پر اسسٹنٹ کو موجودہ منظر دیکھنے اور تبدیل کرنے کی اجازت دیں؟ تصاویر لینے اور ریکارڈنگ کے لیے اب بھی اجازت درکار ہے۔</translation>
+    </message>
+    <message>
+        <source>Max</source>
+        <translation>زیادہ سے زیادہ</translation>
+    </message>
+    <message>
+        <source>Ultra</source>
+        <translation>انتہائی</translation>
+    </message>
+    <message>
+        <source>Persistent</source>
+        <translation>مسلسل</translation>
+    </message>
+    <message>
+        <source>OkuFlow will download the adapter if needed (%1), verify it and get the model list through Claude Code. No messages or camera images will be sent.</source>
+        <translation>ضرورت پڑنے پر OkuFlow اڈاپٹر ڈاؤن لوڈ کرے گا (%1)، اس کی تصدیق کرے گا اور Claude Code کے ذریعے دستیاب ماڈلز کی فہرست حاصل کرے گا۔ کوئی پیغام یا کیمرے کی تصویر نہیں بھیجی جائے گی۔</translation>
+    </message>
+    <message>
+        <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
+        <translation>Claude کا سیٹ اپ نہیں ہو سکا۔ Claude Code کا ورژن، سائن اِن کی حیثیت اور انٹرنیٹ کنکشن چیک کریں۔</translation>
     </message>
 </context>
 </TS>

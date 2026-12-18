@@ -182,7 +182,7 @@ Settings contains shared controls, never saved into quick modes:
 1. **Camera** â€” source, session-only phone-light button, orientation, capture resolution and frame rate.
 2. **View and navigation** â€” framing, motion rate, joystick, wheel acceleration.
 3. **Recording** â€” processed resolution and microphone.
-4. **Notes and files** â€” lecture notes, save drawing on exit, and output folder.
+4. **Notes and files** â€” lecture notes, Transcribe video audio, save drawing on exit, and output folder.
 5. **Language** â€” application language.
 6. **AI and downloads** â€” AI Settings and dependency setup.
 7. **Troubleshooting** â€” camera acceleration and camera test.

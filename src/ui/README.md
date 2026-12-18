@@ -113,7 +113,20 @@ Current contents:
   app locale also controls layout direction, while manual Simple chrome and
   annotation rails use logical leading/trailing anchors so an English RTL
   diagnostic run exercises the same path as a future RTL catalog
-- `AiSettingsDialog` for Codex subscription or OpenAI-compatible provider,
+- `AssistantChatView` offers microphone, stop, preview, remove and Send in both
+  chat surfaces. Ctrl+Shift+D toggles the microphone or preview. The in-chat
+  lease review opens the existing external control permissions.
+  The settings drawer offers file transcription. A microphone draft has its
+  own transcription button. An empty chat exposes both audio actions.
+  Enter stops recording or playback for review. The composer footer stays
+  visible in short windows. Stop and permission review stay within reach
+  when the transcript scrolls. Drawer content replaces the composer.
+  **Use in message** transfers the text to the unsent draft. The Notes and files
+  section also offers **Transcribe video audio** beside **Open Notes**.
+- `ChatPickerPopup` for the harness, model and effort, with a labeled
+  Assistant control switch that reflects the active profile's permissions.
+- `AiSettingsDialog` for Codex subscription or a [local ACP agent](../../docs/acp.md),
+  executable selection, one literal argument per line, opt-in tool sharing,
   dynamically discovered model/reasoning choices, a visible read-only built-in
   Codex prompt, shared language/behavior instructions, Advanced Assistant
   permissions, separately grouped VLM/speech/notes settings, installed
