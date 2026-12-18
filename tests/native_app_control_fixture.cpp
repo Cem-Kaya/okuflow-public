@@ -326,7 +326,7 @@ public:
     static QString AgentContext(OkuFlowApp& app) {return app.agentContext_;}
     static void PrepareAssistant(OkuFlowApp& app,const QString& model) {
         auto& config=app.settingsController_->MutableSettings().assistive;
-        config.aiProvider="codex";config.codexExecutablePath=QStringLiteral(OKUFLOW_FAKE_AGENT_BINARY);
+        config.aiProvider=okuflow::AssistantProvider::Codex;config.codexExecutablePath=QStringLiteral(OKUFLOW_FAKE_AGENT_BINARY);
         config.codexModel=model;config.codexReasoningEffort="low";
         config.agentControlEnabled=true;config.externalMcpEnabled=false;
         if(!app.agentCodex_)app.InitializeAgentControl();
@@ -374,7 +374,7 @@ public:
     static mcp::AppIpcEndpoint& Endpoint(OkuFlowApp& app) { return *app.agentIpc_; }
     static void PrepareAcpAssistant(OkuFlowApp& app, const QString& log, bool tools=false,bool colors=false) {
         auto& config=app.settingsController_->MutableSettings().assistive;
-        config.aiProvider="acp";
+        config.aiProvider=okuflow::AssistantProvider::Acp;
         config.acpExecutable=QStringLiteral(OKUFLOW_FAKE_ACP_BINARY);
         config.acpArguments={log,colors?"linked-colors":tools?"linked":"ok","literal & spaces"};
         config.agentControlEnabled=true;config.externalMcpEnabled=tools;config.acpTools=tools;
@@ -3692,7 +3692,7 @@ private slots:
         invalid.close();
         const auto previous=NativeControlFixture::QuickModeSettings(app_).assistive;
         auto config=previous;
-        config.aiProvider="codex";
+        config.aiProvider=okuflow::AssistantProvider::Codex;
         config.codexModel="gpt-6-luna";
         config.SetAcp({"Existing",QStringLiteral(OKUFLOW_FAKE_ACP_BINARY),{"--fixture"}});
         config.acpAlternatives.clear();
@@ -3753,7 +3753,7 @@ private slots:
             QVERIFY(completed && captured);
             QCOMPARE(approved,testFailure);
             const auto after=NativeControlFixture::QuickModeSettings(app_).assistive;
-            QCOMPARE(after.aiProvider,"codex");
+            QCOMPARE(after.aiProvider,okuflow::AssistantProvider::Codex);
             QCOMPARE(after.codexModel,"gpt-6-luna");
             QCOMPARE(after.acpName,"Existing");
             QVERIFY(after.acpAlternatives.empty());
@@ -3804,7 +3804,7 @@ private slots:
         QCOMPARE(config.acpEffort,"medium");
         QCOMPARE(config.codexReasoningEffort,"persistent");
         QCOMPARE(config.acpAlternatives.size(),1u);
-        config.aiProvider="codex";
+        config.aiProvider=okuflow::AssistantProvider::Codex;
         NativeControlFixture::ConfigurePickers(app_,config);
         auto* main=NativeControlFixture::Window(app_).assistantChatView();
         auto& floating=NativeControlFixture::FloatingChat(app_);
@@ -3855,7 +3855,7 @@ private slots:
         QVERIFY(!calls.contains("\"type\":\"image\"") && !QFile::exists(first));
         emit harness->activated(harness->findData(0));
         const auto saved=NativeControlFixture::QuickModeSettings(app_).assistive;
-        QCOMPARE(saved.aiProvider,"codex");
+        QCOMPARE(saved.aiProvider,okuflow::AssistantProvider::Codex);
         QCOMPARE(saved.codexModel,"base");
         QCOMPARE(saved.codexReasoningEffort,"persistent");
         QCOMPARE(saved.acpModel,"full");
@@ -3864,7 +3864,7 @@ private slots:
         // Two distinct profiles may launch the same program and arguments.
         // The selection still marks a new conversation boundary.
         auto duplicate=saved;
-        duplicate.aiProvider="acp";
+        duplicate.aiProvider=okuflow::AssistantProvider::Acp;
         duplicate.acpAlternatives.front()=saved.CurrentAcp();
         duplicate.acpAlternatives.front().name="Separate profile";
         NativeControlFixture::ConfigurePickers(app_,duplicate);
@@ -3886,6 +3886,74 @@ private slots:
         QVERIFY(!disabled.acpTools && disabled.externalMcpEnabled && disabled.acpAlternatives.front().tools);
         QVERIFY(!control->data().toBool() && !otherControl->data().toBool());
         QCOMPARE(session.Draft(),"Unsent draft");
+
+        // An already approved control write is applied synchronously, but
+        // session retirement must wait until the receipt has been produced.
+        auto& target=NativeControlFixture::Target(app_);
+        const auto oldSession=session.ConversationId();
+        session.SetAttachCurrentView(true);
+        QVERIFY(target.Apply({Field::AssistantProvider,"codex"}));
+        target.FinalizeMutationReceipt();
+        QCOMPARE(session.ConversationId(),oldSession);
+        QTRY_VERIFY(session.ConversationId()!=oldSession);
+        QVERIFY(!session.AttachCurrentView() && session.Snapshot()["messages"].toArray().isEmpty());
+        QCOMPARE(session.Draft(),"Unsent draft");
+        QCOMPARE(harness->currentData().toInt(),0);
+        QCOMPARE(floating.findChild<QComboBox*>("chatHarness")->currentData().toInt(),0);
+        NativeControlFixture::OfferFixtureModels(app_);
+        QVERIFY(target.Apply({Field::AssistantCodexModel,"gpt-6.3-astra"}));
+        target.FinalizeMutationReceipt();
+        const auto effectiveModel=[&] {
+            return target.Query(ToolId::AssistantPreferencesGet,{{"fields",QJsonArray{"assistant_preferences.codexModel"}}})
+                ["parameters"].toObject()["assistant_preferences.codexModel"].toObject()["effective"].toString();
+        };
+        QTRY_COMPARE(effectiveModel(),QString("gpt-6.3-astra"));
+        QCOMPARE(model->currentData().toString(),"gpt-6.3-astra");
+
+        // An undo before delivery leaves the original conversation intact.
+        const auto codexSession=session.ConversationId();
+        session.SetAttachCurrentView(true);
+        QVERIFY(target.Apply({Field::AssistantProvider,"acp"}));
+        QVERIFY(target.Apply({Field::AssistantProvider,"codex"}));
+        target.FinalizeMutationReceipt();
+        QCoreApplication::sendPostedEvents(&app_,QEvent::MetaCall);
+        QCOMPARE(session.ConversationId(),codexSession);
+        QVERIFY(session.AttachCurrentView());
+
+        // A native choice of the already applied harness cancels a pending
+        // switch. It must not discard the current conversation or model.
+        QVERIFY(target.Apply({Field::AssistantProvider,"acp"}));
+        target.FinalizeMutationReceipt();
+        emit harness->activated(harness->findData(0));
+        QCOMPARE(effectiveModel(),QString("gpt-6.3-astra"));
+        QCoreApplication::sendPostedEvents(&app_,QEvent::MetaCall);
+        QCOMPARE(session.ConversationId(),codexSession);
+        QVERIFY(session.AttachCurrentView());
+
+        // A runtime-only write also stops being pending once a native edit
+        // consumes it, even when no provider or model changed.
+        QVERIFY(target.Apply({Field::AssistantInstructions,"Read in order"}));
+        target.FinalizeMutationReceipt();
+        NativeControlFixture::ConfigurePickers(app_,NativeControlFixture::QuickModeSettings(app_).assistive);
+        QCOMPARE(effectiveModel(),QString("gpt-6.3-astra"));
+        QCoreApplication::sendPostedEvents(&app_,QEvent::MetaCall);
+        QCOMPARE(session.ConversationId(),codexSession);
+
+        // A native settings edit can consume the pending switch first.
+        // The queued receipt must leave the new conversation alone.
+        QVERIFY(target.Apply({Field::AssistantProvider,"acp"}));
+        target.FinalizeMutationReceipt();
+        auto edit=NativeControlFixture::QuickModeSettings(app_).assistive;
+        edit.assistantInstructions="Use short sentences";
+        NativeControlFixture::ConfigurePickers(app_,edit);
+        const auto acpSession=session.ConversationId();
+        QVERIFY(acpSession!=codexSession && !session.AttachCurrentView());
+        session.SetDraft("New conversation");
+        session.SetAttachCurrentView(true);
+        QCoreApplication::sendPostedEvents(&app_,QEvent::MetaCall);
+        QCOMPARE(session.ConversationId(),acpSession);
+        QCOMPARE(session.Draft(),"New conversation");
+        QVERIFY(session.AttachCurrentView());
     }
     void assistantPreparationCanBeStoppedOrReconfigured_data() {
         QTest::addColumn<bool>("reconfigure");QTest::newRow("Stop")<<false;QTest::newRow("new-settings")<<true;

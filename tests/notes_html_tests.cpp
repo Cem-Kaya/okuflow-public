@@ -33,7 +33,7 @@ class NotesHtmlTests : public QObject {
     AssistiveRuntimeConfig NotesConfig() const
     {
         AssistiveRuntimeConfig config;
-        config.aiProvider = QStringLiteral("openai");
+        config.aiProvider = okuflow::ParseAssistantProvider(QStringLiteral("openai"));
         config.lectureNotesEnabled = true;
         config.notesDirectory = notesDirectory_;
         return config;

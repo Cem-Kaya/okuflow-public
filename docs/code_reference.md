@@ -1544,6 +1544,20 @@ lock and selects the local CLI and ACP v1 in the child environment.
   An attached voice draft permits model or effort changes in chat and
   prevents a harness switch. `AiSettingsDialog::FocusControl` opens the
   relevant permissions when a single control toggle is insufficient.
+- `AssistantProvider` and `kAssistantProviders` in `common/assistant_provider.hpp`
+  define the supported settings IDs. `ParseAssistantProvider` compares exact
+  tokens and `AssistantProviderId` serializes them. Missing settings default to
+  Codex. A present, unsupported value loads as unconfigured ACP with agent
+  control disabled. `AssistiveFromJson` applies version defaults before
+  checking the provider. The control policy rejects an unsupported write.
+- `SyncAssistantSettings` reconciles conversation state, model catalogs,
+  runtime settings and both chat pickers for native edits and approved
+  provider or Codex model changes. `AppControlTarget::FinalizeAssistantParameters`
+  queues this work after the receipt. Other preference writes update only
+  the runtime or overlay. `TakePendingAssistantSelection` lets a native edit
+  consume the original selection and pending runtime edits first. Undo or
+  reselecting the original provider before delivery preserves the conversation.
+  Explicitly choosing another ACP profile still starts a new one.
 - `SetProviderChoices` feeds `ChatChoice` controls and their shared
   searchable popup in `src/ui/assistant_picker.hpp`. `RefreshProviderLabels`
   translates interface text separately from agent values. A plain ACP
@@ -1570,8 +1584,13 @@ lock and selects the local CLI and ACP v1 in the child environment.
   experimental-feature notices stay in the drawer.
 - `codex::RequestModels` bounds `model/list` to eight pages and 512 rows,
   rejects repeated cursors and preserves provider metadata.
-  `codex::EffortId` validates the protocol identifier independently of
-  `ReasoningLabel`. The model's offered efforts drive the menu.
+  `common/codex_reasoning.hpp` owns `ConfiguredModel` and the Codex defaults.
+  `EffortId` normalizes and validates wire IDs (1–32 lowercase ASCII letters,
+  digits, underscores or hyphens). `EffectiveEffort` falls back to `low` for
+  invalid saved IDs. `SupportedEfforts` accepts string and object options,
+  keeping the first valid occurrence in server order. `ReasoningOptions::select`
+  prefers the current choice, then the advertised default, then the first
+  valid option. ACP uses its own provider-supplied IDs.
 - `AssistiveRuntime::DiscoverAcpModels` uses a separate `AcpClient` and
   emits `AcpModelsChanged` and `AcpDiscoveryFinished`. `DiscoverModels`
   negotiates `session/options` where available or opens a temporary session
@@ -2285,9 +2304,10 @@ so metadata generation cannot silently accept an incomplete copy.
   libraries, adds `REQUIRED_FILES` and rooted-argument consumers, and applies
   `tests/test_impact.json` for full/none/extra-check rules. `Full` records the
   reason for a fail-safe full selection, including missing, stale or incomplete
-  dependency data. `scripts/agent_check.ps1` initializes VS 2022, configures
-  `msvc-cpu` when needed, builds the selected targets and calls the runner with
-  `-Test`; GUI cases stay pending unless `-IncludeGui`. `scripts/test_select_tests.ps1`
+  dependency data. `scripts/agent_check.ps1` initializes Visual Studio 17 or
+  later, resolves the selected preset (default `msvc-cpu`) to a build directory
+  and passes `-BuildDirectory` to both selector and runner. It builds selected
+  targets and runs them with `-Test`. GUI cases stay pending unless `-IncludeGui`. `scripts/test_select_tests.ps1`
   uses `Assert-Selection` against a private synthetic CMake/Ninja project.
 - `tests/shared_sources.cmake`: `okuflow_share_test_sources` builds OBJECT
   libraries for consumers with identical compile contracts
@@ -5962,11 +5982,25 @@ domain independently of the display slider's aspect-dependent range.
 FrameProcessed only refreshes the observation input-age timestamp on a new captured sequence or source epoch, so changing effects on a cached input cannot make an old camera frame fresh. The bounded 120-entry/two-second timestamp window reports processed unique-frame rate (fpsBasis processed_unique_frames), rather than negotiated camera FPS; stalled output reports zero. Image State adds requested/effective/inactiveReason for reading-color stages, and raw-passthrough preparation rejects actual image-effect changes.
 ## Expanded parameter catalog (0.3.1 development)
 
-`ParameterRegistry`/`FindParameter` provide 94 immutable adjustable descriptors;
+`ParameterRegistry` and `FindParameter` provide 99 immutable descriptors.
+Policy permits writes to 98. The legacy recording canvas is read-only.
 `ProtectedControlRegistry` reports 17 protected metadata entries without values,
-and `ControlActionRegistry` distinguishes 34 workflows from settings. The new
+and `ControlActionRegistry` distinguishes 46 workflows from settings. The new
 `DevFull` edition adds 17 typed discovery/get/set tools, while the earlier
 14/17/19-tool development editions remain unchanged. V1 remains unpublished.
+
+`ControlFieldDescriptor` owns each `Field`, canonical ID, legacy name and
+receipt caption. `FindControlField` covers all 104 fields, including the
+five outside the parameter catalog. `FindParameter` accepts a field or
+canonical ID. `ReceiptLabelSource` also accepts legacy names. The registry
+checks field coverage at compile time. `ParameterApproval` distinguishes
+ordinary explicit approval from sensitive Assistant configuration changes.
+`AppControlService::Context::SetFrameGrant` advances the consent generation on a permission
+change so a later grant cannot revive a previously authorized observation.
+
+`HasReadOnlyRecordingPreference` uses registry access metadata to reject a
+recording patch containing a read-only value before either schema validation
+or a microphone change can stop a live recording.
 
 `ParameterGroupForTool` maps finite ToolIds to the eight groups.
 `ParameterGetSchema`/`ParameterSetSchema` produce closed, bounded input schemas;
@@ -6056,7 +6090,7 @@ this object and never return the full persistent settings object.
 ### Scoped scene analysis and finite assistant preferences (Plan 52)
 
 `PrepareAssistantPreferencePatch` (`app/agent/assistant_parameter_policy.hpp`) is
-pure whole-patch admission for the ten assistant preference descriptors and
+pure whole-patch admission for the nine assistant preference descriptors and
 `notes_output.lectureNotes`. It rejects unknown/protected/cross-group fields,
 secret echoes, invalid bounds, unavailable model/effort combinations and voice
 handles outside the supplied installed inventory. A model change may add its

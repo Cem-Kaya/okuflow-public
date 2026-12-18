@@ -1,14 +1,16 @@
 # Expanded native control inventory
 
-The implementation inventory records **99 adjustable values**, **17 protected entries** (including
+The implementation inventory records **99 parameters**, **17 protected entries** (including
 the external lease bundle and local ACP launch settings), and **46
 action/workflow identities** found in the current Windows production source.
-The original 19 MCP tools and their private SDK proof cover a subset. This
+Of those parameters, 98 are writable under policy. The legacy recording
+canvas is read-only. The original 19 MCP tools and their private SDK proof
+cover a subset. This
 inventory alone does not establish native target or hardware acceptance. The
 Qt-free registry layer now defines the expanded catalog and schemas; native
 target integration remains separately gated.
 
-| Group | Adjustable values | Native owner |
+| Group | Parameters | Native owner |
 | --- | ---: | --- |
 | Image | 55 | `app_controls.cpp`, `app_ultra_clear_text.cpp`, `ColorSchemePicker`, `UIStateManager` |
 | View/navigation/presentation | 9 | `app_controls.cpp`, bootstrap, `PipelineOrchestrator` |
@@ -46,6 +48,15 @@ return explicit availability, requested/effective state and a fixed reason;
 listing a preference is not proof that its effect is active.
 
 ## Catalog and shared native implementation contract
+
+Add a parameter to `Field` and give it one `ParameterDescriptor` in
+`parameter_registry.cpp`. The descriptor supplies its public ID, legacy
+name, receipt caption, group, policy and schema. Reserve `kOtherFields` for
+fields outside the parameter catalog. Grouped inputs accept only canonical
+IDs. Keep validation and effects in the native planner for the field.
+The notes group routes `lectureNotes` through Assistant preferences and
+`root` through capture preferences. The annotation planner applies the
+enabled state before the tool, independently of catalog order.
 
 Retain `dev-core` index 0 (14 tools), `dev-capture` index 1 (17), `dev-camera`
 index 2 (19), and unaccepted `v1` index 3. Implement expanded groups under a new

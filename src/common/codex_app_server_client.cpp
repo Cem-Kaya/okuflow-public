@@ -183,8 +183,7 @@ void CodexAppServerClient::Configure(const QString& executablePath,
     const QString oldWorkspace=workspaceDirectory_;
     configuredExecutable_ = newExecutable;
     preferredModel_ = preferredModel.trimmed();
-    reasoningEffort_ = codex::EffortId(reasoningEffort);
-    if (reasoningEffort_.isEmpty()) reasoningEffort_=QStringLiteral("low");
+    reasoningEffort_ = codex::EffectiveEffort(reasoningEffort);
     assistantInstructions_ = assistantInstructions.trimmed();
     internetEnabled_ = internetEnabled;
     codingEnabled_ = codingEnabled;
@@ -931,8 +930,8 @@ void CodexAppServerClient::FinishInitialization(const QJsonObject& result,
                     }
                     if (!preferredModel_.isEmpty()) {
                         selectedModel_ = preferredModel_;
-                    } else if (modelIds.contains(QStringLiteral("gpt-6-luna"))) {
-                        selectedModel_ = QStringLiteral("gpt-6-luna");
+                    } else if (modelIds.contains(codex::kDefaultModel)) {
+                        selectedModel_ = codex::kDefaultModel;
                     } else if (!defaultImageModel.isEmpty()) {
                         selectedModel_ = defaultImageModel;
                     } else if (!modelIds.isEmpty()) {

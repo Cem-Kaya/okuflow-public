@@ -47,7 +47,7 @@ AudioTranscription::AudioTranscription(Provider provider, QObject* parent)
     }, Qt::QueuedConnection);
     connect(&decoder_, qOverload<QAudioDecoder::Error>(&QAudioDecoder::error),
             this, [this](QAudioDecoder::Error) { Finish(kDecodeError); }, Qt::QueuedConnection);
-    if (provider_.id == "codex") {
+    if (provider_.id == AssistantProvider::Codex) {
         codex_.SetRestrictedLaunchMode(true);
         codex_.Configure(provider_.executable, provider_.model, provider_.effort, {}, false, false, {});
         connect(&codex_, &CodexAppServerClient::TurnFinished, this,
@@ -155,9 +155,9 @@ void AudioTranscription::Send(QByteArray wav)
 {
     decodeDeadline_.stop();
     waiting_ = true;
-    if (provider_.id == "codex") {
+    if (provider_.id == AssistantProvider::Codex) {
         codex_.RequestVisionTurn(kPrompt, {}, {}, false, false, false, {}, std::move(wav));
-    } else if (provider_.id == "acp") {
+    } else if (provider_.id == AssistantProvider::Acp) {
         const AcpConnection connection{provider_.executable,provider_.arguments,{},{},provider_.model,provider_.effort};
         if (!acp_.Submit(connection,kPrompt,{}, {},[this](QString text,QString error,bool canceled) {
                 QTimer::singleShot(0,this,[this,text,error,canceled] { Accept(text,error,canceled); });
@@ -179,7 +179,7 @@ void AudioTranscription::Accept(QString text, QString error, bool canceled)
     emit Segment(start * 1000 / kRate,samples_ * 1000 / kRate,text.trimmed());
     if (done_) return;
     if (voiceOnly_) { Finish({}); return; }
-    if (provider_.id == "acp") acp_.Reset();
+    if (provider_.id == AssistantProvider::Acp) acp_.Reset();
     decodeDeadline_.start();
     QTimer::singleShot(0,this,&AudioTranscription::Pump);
 }

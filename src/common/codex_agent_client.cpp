@@ -75,8 +75,7 @@ qint64 CodexAgentClient::Now() const { return clock_.elapsed(); }
 void CodexAgentClient::Configure(QString executable,QString model,QString effort,QString instructions)
 {
     model = model.trimmed();
-    effort=codex::EffortId(effort);
-    if (effort.isEmpty()) effort=QStringLiteral("low");
+    effort=codex::EffectiveEffort(effort);
     const auto configuration=++configurationEpoch_;
     if(executable_==executable && model_==model && effort_==effort && instructions_==instructions)return;
     // A tested capability belongs to the previous configuration only.

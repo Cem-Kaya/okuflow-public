@@ -242,6 +242,7 @@ private slots:
     void committedSnapshotSeparatesLiveAndFailedSave();
     void committedSnapshotTracksRecoveredBackup();
     void capHoldsDocumentedCapacity();
+    void providerMigrationDistinguishesMissingAndInvalidIds();
     void ignoresPlaintextApiKeyField();
     void clampsOutOfRangeValues();
     void sixteenXZoomPreservesSettingsAndBoundsProfiles();
@@ -329,7 +330,7 @@ void SettingsStoreTests::uctModelSelectionCommitPreservesPreviousOnSaveFailure()
 void SettingsStoreTests::uctModelSelectionPreservesAgentConfiguration()
 {
     QTemporaryDir dir;QVERIFY(dir.isValid());const auto path=dir.filePath("models.json");
-    PersistentSettings initial;initial.assistive.aiProvider="acp";
+    PersistentSettings initial;initial.assistive.aiProvider=okuflow::AssistantProvider::Acp;
     initial.assistive.acpExecutable="fixture-agent.exe";
     initial.assistive.acpArguments={"--mode","ACP fixture"};
     QVERIFY(Save(path,initial));
@@ -337,7 +338,7 @@ void SettingsStoreTests::uctModelSelectionPreservesAgentConfiguration()
     auto desired=controller.Settings().ultraClearTextModels;desired.cpuDetector=uct::ModelTier::Small;
     QVERIFY(controller.SaveModelSelection(controller.Settings().currentConfig,desired));
     const auto persisted=Load(path);QVERIFY(persisted);QVERIFY(persisted->ultraClearTextModels==desired);
-    QCOMPARE(persisted->assistive.aiProvider,"acp");
+    QCOMPARE(persisted->assistive.aiProvider,okuflow::AssistantProvider::Acp);
     QCOMPARE(persisted->assistive.acpExecutable,initial.assistive.acpExecutable);
     QCOMPARE(persisted->assistive.acpArguments,initial.assistive.acpArguments);
 }
@@ -663,7 +664,7 @@ void SettingsStoreTests::roundTripPreservesAdvancedConfig()
     expected.selectedPresetId = QStringLiteral("custom-preset");
     expected.currentConfig = MakePopulatedConfig();
     expected.customColorScheme = expected.currentConfig.colorScheme;
-    expected.assistive.aiProvider = QStringLiteral("codex");
+    expected.assistive.aiProvider = okuflow::AssistantProvider::Codex;
     expected.assistive.codexExecutablePath = QStringLiteral("C:/tools/codex.exe");
     expected.assistive.codexModel = QStringLiteral("test-model");
     expected.assistive.codexReasoningEffort = QStringLiteral("high");
@@ -1598,6 +1599,30 @@ void SettingsStoreTests::capHoldsDocumentedCapacity()
     QCOMPARE(loaded->customPresets.size(), settings.customPresets.size());
 }
 
+void SettingsStoreTests::providerMigrationDistinguishesMissingAndInvalidIds()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = dir.filePath("settings.json");
+    QVERIFY(WriteJson(path,{{"version",17},{"assistive",QJsonObject{}}}));
+    QCOMPARE(SettingsController(path).Settings().assistive.aiProvider,AssistantProvider::Codex);
+    for (const auto effort : QJsonArray{" MAX ","","bad value",QString(33,'a'),false,QJsonValue::Null}) {
+        const QJsonObject settings{{"codexReasoningEffort",effort}};
+        QVERIFY(WriteJson(path,{{"version",17},{"assistive",settings}}));
+        const auto loaded=SettingsController(path).Settings().assistive;
+        QCOMPARE(loaded.codexReasoningEffort,effort==" MAX " ? QString("max") : QString("low"));
+    }
+    for (const auto id : QJsonArray{"Codex"," codex ","",false,42,QJsonValue::Null}) {
+        const QJsonObject settings{{"aiProvider",id},{"agentControlEnabled",true},
+                                   {"acpExecutable","must-not-run.exe"},{"acpTools",true}};
+        QVERIFY(WriteJson(path,{{"version",17},{"assistive",settings}}));
+        SettingsController controller(path);
+        const auto& loaded=controller.Settings().assistive;
+        QCOMPARE(loaded.aiProvider,AssistantProvider::Acp);
+        QVERIFY(!loaded.agentControlEnabled && !loaded.acpTools && loaded.acpExecutable.isEmpty());
+    }
+}
+
 void SettingsStoreTests::ignoresPlaintextApiKeyField()
 {
     QTemporaryDir dir;
@@ -1616,9 +1641,11 @@ void SettingsStoreTests::ignoresPlaintextApiKeyField()
                  {QStringLiteral("vlmApiKey"), secret}}}}));
 
     SettingsController controller(path);
-    QCOMPARE(controller.Settings().assistive.aiProvider,QString("acp"));
+    QCOMPARE(controller.Settings().assistive.aiProvider,okuflow::AssistantProvider::Acp);
     QVERIFY(controller.Settings().assistive.acpExecutable.isEmpty());
     QVERIFY(!controller.Settings().assistive.acpTools);
+    QVERIFY(!controller.Settings().assistive.agentControlEnabled);
+    QVERIFY(!controller.Settings().assistive.externalMcpEnabled);
     QVERIFY(controller.Save(controller.Settings().currentConfig));
     QFile saved(path);QVERIFY(saved.open(QIODevice::ReadOnly));
     const auto bytes = saved.readAll();

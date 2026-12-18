@@ -1,5 +1,6 @@
 #ifdef _WIN32
 
+#include "okuflow/app/agent/app_control_target.hpp"
 #include "app_internal.hpp"
 #include "okuflow/app/assistant_voice.hpp"
 #include "okuflow/app/acp_profiles.hpp"
@@ -39,16 +40,8 @@ namespace {
 QJsonArray EffortsFor(const QJsonArray& models,const QString& model)
 {
     QJsonArray options;
-    for (const auto& value : models) {
-        const auto row=value.toObject();
-        if (row.value("id")!=model) continue;
-        for (const auto& option : row.value("supportedReasoningEfforts").toArray()) {
-            const auto effort=option.isString()?option.toString():option.toObject().value("reasoningEffort").toString();
-            const auto id=codex::EffortId(effort);
-            if (!id.isEmpty()) options.append(QJsonObject{{"id",id}});
-        }
-        break;
-    }
+    for (const auto& id : codex::SupportedEfforts(models,model).ids)
+        options.append(QJsonObject{{"id",id}});
     return options;
 }
 
@@ -80,19 +73,19 @@ void OkuFlowApp::BindChatPickers()
     const auto floatingChat=assistiveManager_->Overlay().chatView();
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexModelCatalogChanged,
             this, [this](const QJsonArray& models, const QString& selectedModel) {
-                if (settingsController_->MutableSettings().assistive.aiProvider!="codex") return;
+                if (settingsController_->MutableSettings().assistive.aiProvider!=AssistantProvider::Codex) return;
                 codexModelCatalog_ = models;
                 selectedCodexModel_ = selectedModel;
                 RefreshChatPickers();
             });
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexProviderAdvisory,
             this,[this,mainChat,floatingChat](const QString& message) {
-                if (settingsController_->MutableSettings().assistive.aiProvider!="codex") return;
+                if (settingsController_->MutableSettings().assistive.aiProvider!=AssistantProvider::Codex) return;
                 for (auto* chat : {mainChat,floatingChat}) chat->SetProviderAdvisory(message);
             });
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::AcpModelsChanged,
             this,[this](const QJsonArray& models,const QString& model,const QJsonArray& efforts,const QString& effort) {
-                if (settingsController_->MutableSettings().assistive.aiProvider!="acp") return;
+                if (settingsController_->MutableSettings().assistive.aiProvider!=AssistantProvider::Acp) return;
                 acpModelCatalog_=models;
                 acpEffortCatalog_=efforts;
                 acpCurrentModel_=model;
@@ -112,7 +105,7 @@ void OkuFlowApp::BindChatPickers()
         connect(chat,&AssistantChatView::EffortRequested,this,[this](const QString& id){SelectChatModel(id,true);});
         connect(chat,&AssistantChatView::ControlRequested,this,&OkuFlowApp::ToggleChatControl);
         connect(chat,&AssistantChatView::LoadModelsRequested,this,[this] {
-            if (settingsController_->MutableSettings().assistive.aiProvider!="acp" || !ChatPickersAvailable(true)) {
+            if (settingsController_->MutableSettings().assistive.aiProvider!=AssistantProvider::Acp || !ChatPickersAvailable(true)) {
                 RefreshChatPickers();
                 return;
             }
@@ -148,10 +141,23 @@ void OkuFlowApp::EditAssistantSettings(bool addAgent,bool control,const settings
 void OkuFlowApp::ApplyAssistantSettings(settings::AssistiveSettings next,AssistantChange change)
 {
     auto& current=settingsController_->MutableSettings().assistive;
-    const bool commandChanged=current.acpExecutable!=next.acpExecutable || current.acpArguments!=next.acpArguments;
-    const bool codexChanged=current.codexExecutablePath!=next.codexExecutablePath;
-    const bool switchAgent=change==AssistantChange::Harness || current.aiProvider!=next.aiProvider ||
-        (next.aiProvider=="acp" ? commandChanged : codexChanged);
+    auto previous=std::exchange(current,std::move(next));
+    if (controlTarget_) {
+        if (auto pending=controlTarget_->TakePendingAssistantSelection()) previous=std::move(*pending);
+    }
+    SyncAssistantSettings(previous,change);
+    SavePersistentSettings();
+}
+
+// Control transactions already persisted their writes. Synchronize only after
+// the receipt, using the final selection (including any undo in the same turn).
+void OkuFlowApp::SyncAssistantSettings(const settings::AssistiveSettings& previous,AssistantChange change)
+{
+    const auto& next=settingsController_->MutableSettings().assistive;
+    const bool commandChanged=previous.acpExecutable!=next.acpExecutable || previous.acpArguments!=next.acpArguments;
+    const bool codexChanged=previous.codexExecutablePath!=next.codexExecutablePath;
+    const bool switchAgent=change==AssistantChange::Harness || previous.aiProvider!=next.aiProvider ||
+        (next.aiProvider==AssistantProvider::Acp ? commandChanged : codexChanged);
     const auto voice=change==AssistantChange::Model && !switchAgent && assistantVoice_ && assistantVoice_->Attached()
         ? assistantVoice_->Prepare() : QByteArray{};
     auto& runtime=assistiveManager_->Runtime();
@@ -173,19 +179,17 @@ void OkuFlowApp::ApplyAssistantSettings(settings::AssistiveSettings next,Assista
         selectedCodexModel_.clear();
         for (auto* chat : {mainWindow_->assistantChatView(),assistiveManager_->Overlay().chatView()})
             chat->SetProviderAdvisory({});
-    } else if (current.codexModel!=next.codexModel) {
+    } else if (previous.codexModel!=next.codexModel) {
         selectedCodexModel_=next.codexModel;
     }
-    current=std::move(next);
     if (visibleChatStore_) {
         visibleChatStore_->SetSecretFilters({qEnvironmentVariable("OKUFLOW_VLM_API_KEY").trimmed()});
         PopulateAssistantHistory();
     }
     RefreshAgentControlSettings();
-    assistiveManager_->ApplySettings(current);
+    assistiveManager_->ApplySettings(next);
     RefreshChatPickers();
     if (!voice.isEmpty()) assistantVoice_->RestoreDraft(voice);
-    SavePersistentSettings();
 }
 
 bool OkuFlowApp::ChatPickersAvailable(bool allowVoice) const
@@ -199,7 +203,7 @@ bool OkuFlowApp::ChatPickersAvailable(bool allowVoice) const
 void OkuFlowApp::RefreshChatPickers()
 {
     const auto& config=settingsController_->MutableSettings().assistive;
-    const bool acp=config.aiProvider=="acp";
+    const bool acp=config.aiProvider==AssistantProvider::Acp;
     QJsonArray agents;
     const auto addAgent=[&](const settings::AcpProfile& profile) {
         auto label=profile.name.isEmpty()?QFileInfo(profile.executable).completeBaseName():profile.name;
@@ -247,8 +251,8 @@ void OkuFlowApp::SelectChatHarness(int index)
     }
     auto config=settingsController_->MutableSettings().assistive;
     if (index==0) {
-        if (config.aiProvider=="codex") return;
-        config.aiProvider="codex";
+        if (config.aiProvider==AssistantProvider::Codex) return;
+        config.aiProvider=AssistantProvider::Codex;
     } else {
         if (index>int(config.acpAlternatives.size())+1) return;
         if (index>1) {
@@ -258,10 +262,12 @@ void OkuFlowApp::SelectChatHarness(int index)
             selected=old;
         }
         if (config.acpExecutable.isEmpty()) { EditAssistantSettings(true,false); return; }
-        if (index==1 && config.aiProvider=="acp") return;
-        config.aiProvider="acp";
+        if (index==1 && config.aiProvider==AssistantProvider::Acp) return;
+        config.aiProvider=AssistantProvider::Acp;
     }
-    ApplyAssistantSettings(std::move(config),AssistantChange::Harness);
+    // An alternative profile can share a command with the active one. Only
+    // that explicit profile swap needs to force a conversation boundary.
+    ApplyAssistantSettings(std::move(config),index>1 ? AssistantChange::Harness : AssistantChange::Settings);
 }
 
 void OkuFlowApp::SelectChatModel(const QString& id,bool effort)
@@ -269,7 +275,7 @@ void OkuFlowApp::SelectChatModel(const QString& id,bool effort)
     RefreshChatPickers();
     if (!ChatPickersAvailable(true) || acpModelsLoading_) return;
     auto config=settingsController_->MutableSettings().assistive;
-    if (config.aiProvider=="acp") {
+    if (config.aiProvider==AssistantProvider::Acp) {
         auto& field=effort ? config.acpEffort : config.acpModel;
         if (field==id || (!id.isEmpty() && !Offers(effort?acpEffortCatalog_:acpModelCatalog_,id))) return;
         field=id;
@@ -281,15 +287,8 @@ void OkuFlowApp::SelectChatModel(const QString& id,bool effort)
     } else {
         if (!Offers(codexModelCatalog_,id) || id==config.codexModel) return;
         config.codexModel=id;
-        const auto levels=EffortsFor(codexModelCatalog_,id);
-        if (!levels.isEmpty() && !Offers(levels,config.codexReasoningEffort)) {
-            for (const auto& value : codexModelCatalog_) {
-                const auto row=value.toObject();
-                if (row.value("id")!=id) continue;
-                const auto normal=row.value("defaultReasoningEffort").toString();
-                config.codexReasoningEffort=Offers(levels,normal)?normal:levels.first().toObject().value("id").toString();
-            }
-        }
+        const auto levels=codex::SupportedEfforts(codexModelCatalog_,id);
+        if (!levels.ids.isEmpty()) config.codexReasoningEffort=levels.select(config.codexReasoningEffort);
     }
     ApplyAssistantSettings(std::move(config),AssistantChange::Model);
 }
@@ -298,14 +297,14 @@ void OkuFlowApp::ToggleChatControl()
 {
     if (!ChatPickersAvailable()) return;
     auto config=settingsController_->MutableSettings().assistive;
-    if (config.aiProvider=="acp" && config.externalMcpEnabled && config.acpTools) {
+    if (config.aiProvider==AssistantProvider::Acp && config.externalMcpEnabled && config.acpTools) {
         // The switch belongs to this harness. Leave independent MCP clients
         // and the other saved profiles' opt-ins alone.
         config.acpTools=false;
         ApplyAssistantSettings(std::move(config));
         return;
     }
-    if (config.aiProvider=="acp" || config.codexCodingEnabled || config.codexInternetEnabled) {
+    if (config.aiProvider==AssistantProvider::Acp || config.codexCodingEnabled || config.codexInternetEnabled) {
         EditAssistantSettings(false,true);
         return;
     }
@@ -448,7 +447,7 @@ public:
         : QDialog(parent), draft_(std::move(draft)), path_(std::move(path)),
           recordingStatus_(std::move(recordingStatus)), notesEnabled_(config.lectureNotesEnabled)
     {
-        const bool acp = config.aiProvider == "acp";
+        const bool acp = config.aiProvider == AssistantProvider::Acp;
         provider_ = {config.aiProvider, acp ? config.acpExecutable : config.codexExecutablePath,
                      acp ? config.acpArguments : QStringList{}, acp ? config.acpModel : config.codexModel,
                      acp ? config.acpEffort : config.codexReasoningEffort};
@@ -858,8 +857,8 @@ void OkuFlowApp::InitializeAssistantVoice()
             if(runtime.ChatSession().Busy() || runtime.IsForegroundBusy()) return;
             if(!assistantVoice_->Recording() && !assistantVoice_->Attached()) {
                 const auto& config=settingsController_->MutableSettings().assistive;
-                if ((config.aiProvider=="acp" && config.acpExecutable.trimmed().isEmpty()) ||
-                    (config.aiProvider=="codex" && !codexModelCatalog_.isEmpty() &&
+                if ((config.aiProvider==AssistantProvider::Acp && config.acpExecutable.trimmed().isEmpty()) ||
+                    (config.aiProvider==AssistantProvider::Codex && !codexModelCatalog_.isEmpty() &&
                      voice::AudioModel(codexModelCatalog_,config.codexModel,runtime.ChatSession().AttachCurrentView()).isEmpty())) {
                     chat->SetVoiceState(false,false,false,0,QStringLiteral("Audio input is unavailable."));
                     return;
@@ -901,7 +900,7 @@ void OkuFlowApp::SubmitFloatingAssistantPrompt(const QString& prompt)
 void OkuFlowApp::StartNewAssistantConversation()
 {
     const auto& settings = settingsController_->MutableSettings().assistive;
-    const bool subscriptionProvider = settings.aiProvider.trimmed().compare(QStringLiteral("codex"),Qt::CaseInsensitive) == 0;
+    const bool subscriptionProvider = settings.aiProvider == AssistantProvider::Codex;
     StartNewAssistantConversationAs(VisibleChatSession::NewConversationKind(subscriptionProvider,
         settings.agentControlEnabled,settings.codexCodingEnabled));
 }
@@ -954,7 +953,7 @@ void OkuFlowApp::SubmitAssistantPromptText(const QString& text,
     auto kind = runtime.ChatSession().Snapshot().value("kind").toString();
     const bool attachFrame = runtime.ChatSession().AttachCurrentView();
     const auto& prefs = settingsController_->MutableSettings().assistive;
-    const bool direct = prefs.aiProvider == "codex";
+    const bool direct = prefs.aiProvider == AssistantProvider::Codex;
     const bool embedded = direct && prefs.agentControlEnabled && !withoutControl;
     // Restored provider threads cannot contain turns from a different backend.
     // Continue Send in a fresh logical chat instead of requiring a routing click.
@@ -1105,7 +1104,7 @@ void OkuFlowApp::PopulateAssistantHistory()
     struct Row { QString id,title,preview; qint64 updatedAt{}; };
     std::vector<Row> conversations;
     const auto& saved = settingsController_->MutableSettings();
-    if (saved.assistive.aiProvider == "codex") for (const settings::CodexConversation& conversation : saved.codexConversations) {
+    if (saved.assistive.aiProvider == AssistantProvider::Codex) for (const settings::CodexConversation& conversation : saved.codexConversations) {
         conversations.push_back({conversation.threadId,
             !conversation.title.trimmed().isEmpty() ? conversation.title.trimmed() : conversation.explain
                 ? QCoreApplication::translate("OkuFlow","Explain conversation") : QStringLiteral("OkuFlow Assistant"),

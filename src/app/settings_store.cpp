@@ -451,7 +451,7 @@ QJsonObject AssistiveToJson(const AssistiveSettings& assistive)
     QJsonObject object;
     object.insert(QStringLiteral("agentControlEnabled"), assistive.agentControlEnabled);
     object.insert(QStringLiteral("externalMcpEnabled"), assistive.externalMcpEnabled);
-    object.insert(QStringLiteral("aiProvider"), assistive.aiProvider);
+    object.insert(QStringLiteral("aiProvider"), AssistantProviderId(assistive.aiProvider));
     object.insert(QStringLiteral("codexExecutablePath"), assistive.codexExecutablePath);
     object.insert(QStringLiteral("codexModel"), assistive.codexModel);
     object.insert(QStringLiteral("codexReasoningEffort"), assistive.codexReasoningEffort);
@@ -482,22 +482,26 @@ QJsonObject AssistiveToJson(const AssistiveSettings& assistive)
     return object;
 }
 
-AssistiveSettings AssistiveFromJson(const QJsonObject& object)
+AssistiveSettings AssistiveFromJson(const QJsonObject& object, int version)
 {
     AssistiveSettings assistive;
-    assistive.agentControlEnabled = object.value(QStringLiteral("agentControlEnabled"))
-                                       .toBool(assistive.agentControlEnabled);
-    assistive.externalMcpEnabled = object.value(QStringLiteral("externalMcpEnabled")).toBool(false);
-    assistive.aiProvider = object.value(QStringLiteral("aiProvider")).toString(assistive.aiProvider);
+    // Older files predate both grants. Establish their defaults before
+    // provider migration so a retired endpoint can still disable control.
+    if (version >= 17) {
+        assistive.agentControlEnabled = object.value(QStringLiteral("agentControlEnabled"))
+                                           .toBool(assistive.agentControlEnabled);
+        assistive.externalMcpEnabled = object.value(QStringLiteral("externalMcpEnabled")).toBool(false);
+    }
+    const auto provider = object.value(QStringLiteral("aiProvider"));
+    if (!provider.isUndefined()) assistive.aiProvider = ParseAssistantProvider(provider.toString());
     assistive.codexExecutablePath = object.value(QStringLiteral("codexExecutablePath")).toString();
-    const auto configuredModel=object.value(QStringLiteral("codexModel")).toString().trimmed();
-    if (!configuredModel.isEmpty()) assistive.codexModel=configuredModel;
+    assistive.codexModel = codex::ConfiguredModel(object.value(QStringLiteral("codexModel")).toString());
     if (assistive.codexModel.compare(
             QStringLiteral("gpt-5.6-tera"), Qt::CaseInsensitive) == 0) {
         assistive.codexModel = QStringLiteral("gpt-5.6-terra");
     }
-    assistive.codexReasoningEffort = object.value(QStringLiteral("codexReasoningEffort"))
-                                          .toString(assistive.codexReasoningEffort);
+    assistive.codexReasoningEffort = codex::EffectiveEffort(
+        object.value(QStringLiteral("codexReasoningEffort")).toString());
     assistive.codexInternetEnabled = object.value(QStringLiteral("codexInternetEnabled"))
                                           .toBool(assistive.codexInternetEnabled);
     assistive.codexCodingEnabled = object.value(QStringLiteral("codexCodingEnabled"))
@@ -507,8 +511,8 @@ AssistiveSettings AssistiveFromJson(const QJsonObject& object)
     assistive.assistantInstructions = object.value(QStringLiteral("assistantInstructions"))
                                           .toString(assistive.assistantInstructions);
     // Retired endpoint configurations must not silently route prompts to another provider.
-    if (assistive.aiProvider != "codex" && assistive.aiProvider != "acp") {
-        assistive.aiProvider = "acp";
+    if (assistive.aiProvider == AssistantProvider::Unsupported) {
+        assistive.aiProvider = AssistantProvider::Acp;
         assistive.agentControlEnabled = false;
     } else {
         assistive.acpExecutable = object.value("acpExecutable").toString();
@@ -839,11 +843,7 @@ std::optional<PersistentSettings> ParseSettingsRoot(const QJsonObject& root)
         12,
         72);
 
-    settings.assistive = AssistiveFromJson(root.value(QStringLiteral("assistive")).toObject());
-    if (version < 17) {
-        settings.assistive.agentControlEnabled = AssistiveSettings{}.agentControlEnabled;
-        settings.assistive.externalMcpEnabled = false;
-    }
+    settings.assistive = AssistiveFromJson(root.value(QStringLiteral("assistive")).toObject(), version);
 
     const QJsonArray conversationArray = root.value(QStringLiteral("codexConversations")).toArray();
     settings.codexConversations.reserve(static_cast<std::size_t>(conversationArray.size()));

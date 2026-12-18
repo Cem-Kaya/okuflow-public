@@ -132,7 +132,13 @@ ControlPlan AppControlTarget::Prepare(ToolId tool, const QJsonObject& args, cons
     if (tool==ToolId::NotesPreferencesGet || tool==ToolId::NotesPreferencesSet) {
         auto assistantArgs=args, captureArgs=args;
         if(tool==ToolId::NotesPreferencesSet) {
-            assistantArgs.remove("notes_output.root"); captureArgs.remove("notes_output.lectureNotes");
+            for(auto it=args.begin();it!=args.end();++it) {
+                const auto* entry=FindParameter(it.key().toStdString());
+                if(!entry || entry->group!=ParameterGroup::Notes) {plan.error="invalid_argument";return plan;}
+                if(entry->isAssistantPreference())captureArgs.remove(it.key());
+                else if(entry->isCapturePreference())assistantArgs.remove(it.key());
+                else {plan.error="invalid_argument";return plan;}
+            }
         }
         auto assistant=tool==ToolId::NotesPreferencesSet && assistantArgs.isEmpty()?ControlPlan{}:PrepareAssistantParameters(tool,assistantArgs);
         auto capture=tool==ToolId::NotesPreferencesSet && captureArgs.isEmpty()?ControlPlan{}:PrepareCaptureParameters(tool,captureArgs,owner);
@@ -145,8 +151,7 @@ ControlPlan AppControlTarget::Prepare(ToolId tool, const QJsonObject& args, cons
         if(!capture.targetIdentity.isEmpty())assistant.targetIdentity=capture.targetIdentity;
         return assistant;
     }
-    if(tool==ToolId::AssistantPreferencesGet || tool==ToolId::AssistantPreferencesSet
-        || tool==ToolId::NotesPreferencesGet || tool==ToolId::NotesPreferencesSet)
+    if(tool==ToolId::AssistantPreferencesGet || tool==ToolId::AssistantPreferencesSet)
         return PrepareAssistantParameters(tool,args);
     if (tool != ToolId::ControlsList && static_cast<int>(tool) >= static_cast<int>(ToolId::ControlsList)) {
         plan.error = "unavailable"; return plan; // New finite groups require their native integration before admission.
@@ -156,12 +161,12 @@ ControlPlan AppControlTarget::Prepare(ToolId tool, const QJsonObject& args, cons
         auto requested=ImageProfileFields(config,config.colorScheme.id=="custom"?config.colorScheme:app_.settingsController_->Settings().customColorScheme);
         QJsonObject imageArgs,viewArgs;
         for(const auto& descriptor:ParameterRegistry()) {
-            const auto field=ImageParameterField(descriptor.id);
-            if(!field || !requested.contains(*field))continue;
-            if(config.colorScheme.id!="custom" && (*field==Field::CustomColorMode || *field==Field::CustomColorStopCount || *field==Field::CustomColorStops || *field==Field::CustomColorStepped))continue;
-            auto value=requested.at(*field);
-            if(*field==Field::Upscaler)value=value.toInt()==0?"fsr1":"nis";
-            if(*field==Field::Polarity)value=QStringList{"auto","dark-on-light","light-on-dark"}.value(value.toInt());
+            const auto field=descriptor.field;
+            if(!descriptor.isImageOrView() || !requested.contains(field))continue;
+            if(config.colorScheme.id!="custom" && (field==Field::CustomColorMode || field==Field::CustomColorStopCount || field==Field::CustomColorStops || field==Field::CustomColorStepped))continue;
+            auto value=requested.at(field);
+            if(field==Field::Upscaler)value=value.toInt()==0?"fsr1":"nis";
+            if(field==Field::Polarity)value=QStringList{"auto","dark-on-light","light-on-dark"}.value(value.toInt());
             const auto id=QString::fromUtf8(descriptor.id.data(),descriptor.id.size());
             (descriptor.group==ParameterGroup::Image?imageArgs:viewArgs)[id]=value;
         }
@@ -501,8 +506,9 @@ QJsonObject AppControlTarget::EffectiveValues(const ControlPlan& plan) const {
         ToolId::RecordingSettingsGet,ToolId::AssistantPreferencesGet,ToolId::NotesPreferencesGet,
         ToolId::UiPreferencesGet,ToolId::AnnotationPreferencesGet};
     for(const auto& write:plan.writes) {
-        const auto id=ParameterId(write.field);const auto key=id.toStdString();const auto* descriptor=FindParameter(key);
+        const auto* descriptor=FindParameter(write.field);
         if(!descriptor)continue;
+        const auto id=ParameterId(write.field);
         const auto row=Query(getters[static_cast<size_t>(descriptor->group)],{{"fields",QJsonArray{id}}})["parameters"].toObject()[id].toObject();
         if(!row.isEmpty())values[id]=row.contains("effective")?row["effective"]:QJsonValue();
         if(write.field==Field::CameraAcceleration && !write.targetIdentity.isEmpty() && write.targetIdentity!=Fields().at(Field::Camera).toString())values[id]=QJsonValue();
@@ -526,8 +532,7 @@ QJsonObject AppControlTarget::Query(ToolId tool, const QJsonObject& args) const 
         for(auto it=capture.begin();it!=capture.end();++it)parameters[it.key()]=it.value();
         result["parameters"]=parameters;return result;
     }
-    if(tool==ToolId::AssistantPreferencesGet || tool==ToolId::AssistantPreferencesSet
-        || tool==ToolId::NotesPreferencesGet || tool==ToolId::NotesPreferencesSet)
+    if(tool==ToolId::AssistantPreferencesGet || tool==ToolId::AssistantPreferencesSet)
         return QueryAssistantParameters(tool,args);
     if (tool == ToolId::ControlsList) {
         const auto metadata = ParameterMetadataPage(args["group"].toString().toStdString(),

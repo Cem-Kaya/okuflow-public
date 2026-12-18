@@ -21,7 +21,7 @@ struct AcpFixture {
     QString program() const { return QCoreApplication::applicationDirPath()+"/fake_acp_agent.exe"; }
     QStringList args(QString mode="ok") const { return {log,mode,"literal & spaces"}; }
     void configure(okuflow::AssistiveRuntimeConfig& config,QString mode="ok") const {
-        config.aiProvider="acp"; config.acpExecutable=program(); config.acpArguments=args(mode);
+        config.aiProvider=okuflow::AssistantProvider::Acp; config.acpExecutable=program(); config.acpArguments=args(mode);
         config.notesDirectory=QFileInfo(log).path();
     }
     QList<QJsonObject> requests(const QString& method) const {
@@ -125,7 +125,7 @@ private slots:
         using namespace okuflow;
         QTemporaryDir dir;
         AcpFixture fixture(dir);
-        const AudioTranscription::Provider cfg{"acp",fixture.program(),fixture.args(),{}};
+        const AudioTranscription::Provider cfg{okuflow::AssistantProvider::Acp,fixture.program(),fixture.args(),{}};
         const auto clip=voice::Wave(QByteArray(32000,'s'));
         {
             AudioTranscription job(cfg);
@@ -553,7 +553,7 @@ private slots:
     void acpRejectsLegacyEndpointAndDoesNotRunOnStartup() {
         QTemporaryDir dir; AcpFixture fixture(dir);
         okuflow::AssistiveRuntime runtime; okuflow::AssistiveRuntimeConfig config;
-        fixture.configure(config); config.aiProvider="openai-compatible";runtime.SetConfig(config);
+        fixture.configure(config); config.aiProvider=okuflow::ParseAssistantProvider(u"openai-compatible");runtime.SetConfig(config);
         QVERIFY(!runtime.VlmConfigured());
         QVERIFY(!runtime.SubmitScopedScene("image",[]{return true;},[](bool){}));
         QVERIFY(!QFileInfo::exists(fixture.log));
@@ -712,7 +712,7 @@ private slots:
     {
         QTemporaryDir directory; QVERIFY(directory.isValid());
         okuflow::AssistiveRuntime runtime; auto config=okuflow::AssistiveRuntimeConfig{};
-        config.aiProvider="openai"; config.notesDirectory=directory.path(); runtime.SetConfig(config);
+        config.aiProvider=okuflow::ParseAssistantProvider(u"openai"); config.notesDirectory=directory.path(); runtime.SetConfig(config);
         QVERIFY(runtime.PrepareChatTurn("Increase contrast",okuflow::ChatBackendKind::Agent));
         QVERIFY(runtime.BeginControlAnswer("Increase contrast",{}));
         runtime.ControlAnswerStarted("private-agent-id","turn-1"); runtime.ControlAnswerDelta("private-agent-id","turn-1","partial");

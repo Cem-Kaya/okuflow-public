@@ -23,6 +23,49 @@ private slots:
         }
         QVERIFY(!PrepareAssistantPreferencePatch({}, {}, {},{{"assistant_preferences.provider","openai-compatible"}},false).error.isEmpty());
     }
+    void providerTokensAreExactAndNeverCoerced() {
+        for (const auto value : QJsonArray{"Codex"," codex ","ACP","",true,QJsonValue::Null}) {
+            QVERIFY(!AssistantPreferenceValueInContract(Field::AssistantProvider,value));
+            const auto plan=PrepareAssistantPreferencePatch({}, {}, {},{{"assistant_preferences.provider",value}},false);
+            QCOMPARE(plan.error,QStringLiteral("invalid_argument"));
+            QVERIFY(plan.writes.empty());
+        }
+    }
+    void effortOptionsUseTheSameWireTokensAsTheClient() {
+        using namespace okuflow::codex;
+        const auto tooLong=QString(33,'x');
+        const QJsonArray options{"low"," LOW ","bad value",tooLong,"bad/option",
+            QJsonObject{{"reasoningEffort"," MAX "},{"description","Full reasoning"}},"custom_1-a"};
+        const QJsonArray models{QJsonObject{{"id","new"},{"supportedReasoningEfforts",options},
+            {"defaultReasoningEffort"," Max "}}};
+        const auto levels=SupportedEfforts(models,"new");
+        QCOMPARE(levels.ids,QStringList({"low","max","custom_1-a"}));
+        QCOMPARE(levels.descriptions.value("max"),QString("Full reasoning"));
+        QCOMPARE(levels.select("custom_1-a"),QString("custom_1-a"));
+        QCOMPARE(levels.select("missing"),QString("max"));
+        for(const auto& id : levels.ids) QCOMPARE(EffectiveEffort(id),id);
+        const auto patch=PrepareAssistantPreferencePatch({},models,{},{{"assistant_preferences.codexModel","new"}},false);
+        QVERIFY(patch.error.isEmpty());
+        QCOMPARE(patch.writes.size(),size_t(1)); // Existing low is still offered.
+        okuflow::settings::AssistiveSettings cfg;
+        cfg.codexReasoningEffort="high";
+        const auto update=PrepareAssistantPreferencePatch(cfg,models,{},{{"assistant_preferences.codexModel","new"}},false);
+        QVERIFY(update.error.isEmpty());
+        QCOMPARE(update.writes.size(),size_t(2));
+        QCOMPARE(update.writes.back().value.toString(),QString("max"));
+        for(const auto& invalid : {tooLong,QString("bad value"),QString("bad/option")}) {
+            const auto plan=PrepareAssistantPreferencePatch(cfg,models,{},
+                {{"assistant_preferences.codexModel","new"},{"assistant_preferences.codexReasoning",invalid}},false);
+            QCOMPARE(plan.error,QString("unavailable"));
+            QVERIFY(plan.writes.empty());
+            auto legacy=cfg;
+            legacy.codexReasoningEffort=invalid;
+            const auto echoed=PrepareAssistantPreferencePatch(legacy,{},{},
+                {{"assistant_preferences.codexReasoning",invalid}},false);
+            QCOMPARE(echoed.error,QString("unavailable"));
+            QVERIFY(echoed.writes.empty());
+        }
+    }
     void sensitiveConfigurationRequiresDistinctExactApproval() {
         okuflow::settings::AssistiveSettings cfg;
         for(const auto& patch:{QJsonObject{{"assistant_preferences.provider","acp"}},
@@ -34,7 +77,7 @@ private slots:
         const auto scene=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.sceneExplain",true}},false);
         QVERIFY(scene.error.isEmpty());QVERIFY(!scene.requiresApproval);QCOMPARE(scene.approvalDomain,ApprovalDomain::None);
         QVERIFY(scene.requiresFrames);
-        cfg.aiProvider="acp";
+        cfg.aiProvider=okuflow::AssistantProvider::Acp;
         const auto denied=PrepareAssistantPreferencePatch(cfg,{}, {},{{"assistant_preferences.sceneExplain",true}},false);
         QCOMPARE(denied.error,QString("denied_by_policy"));
     }

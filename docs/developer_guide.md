@@ -340,6 +340,11 @@ reports a SCOPED result with any selected GUI cases still pending. Build-system,
 runner and unknown changes require the full helper above. See
 [fast scoped checks](../tests/README.md#fast-scoped-checks-while-editing).
 
+Use `scripts/agent_check.ps1 -Files <paths>` to scope a check to explicit
+inputs. The helper resolves the selected preset to one build directory and
+passes that directory to both the selector and the test gate. Include all
+affected files when using this override.
+
 Production sources shared between the CPU application and test fixtures compile
 once per explicit OBJECT group. Share a source only after its consumers'
 preprocessed output and code-generation flags match; the headless

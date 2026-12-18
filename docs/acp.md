@@ -88,6 +88,12 @@ program path and arguments before trusting a profile.
   levels depend on the provider. Selecting a different ACP model clears
   the previous effort override. If the agent refuses an explicit selection,
   the request stops before the prompt goes out.
+  When you switch Codex models, OkuFlow keeps your current effort if the
+  new model offers it. Otherwise it uses the model's advertised default or
+  the first valid option if that default is unavailable. If the new model
+  lists no usable efforts, chat keeps your choice and AI Settings offers
+  its built-in levels. Assistant controls decline the model change until
+  they can verify an effort.
 
 Switching programs starts a fresh conversation and keeps unsent text for
 review. The previous chat and camera attachment stay behind. Finish a
@@ -239,6 +245,10 @@ The menu does not change the agent's permission mode. Keyboard commands
 follow the [T3 Code shortcuts](https://t3.codes/docs/keybindings).
 
 ## Migrating from an API endpoint
+
+A missing provider setting uses Codex. If the saved provider is malformed
+or no longer supported, OkuFlow opens with an unconfigured ACP connection
+and turns off Assistant control. Choose the program you trust before sending.
 
 The old VLM server URL, model, HTTP transport and key editor have been
 removed. A saved endpoint opens with no ACP command selected. Choose a trusted

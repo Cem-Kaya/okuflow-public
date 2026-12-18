@@ -25,12 +25,6 @@ if ($WorkDir) {
 $vs = Initialize-OkuFlowVsDevShell -Range '[17.0,)'
 $layout = Get-OkuFlowWorkLayout -RepoPath $repo
 $buildDir = Join-Path $layout.BuildRoot $Preset
-$testPreset = switch ($Preset) {
-    'msvc-cpu'        { 'msvc-cpu-tests' }
-    'msvc-cuda-dev'   { 'msvc-cuda-dev-tests' }
-    'msvc-cuda-tests' { 'msvc-cuda-tests' }
-}
-
 # Worktree read-only inheritance for models/engines without mutating the primary checkout.
 if ($layout.IsWorktree -and (Test-Path -LiteralPath $layout.SharedEnginesDir -PathType Container)) {
     if (-not $env:OKUFLOW_UCT_ENGINE_CACHE_READONLY) {
@@ -40,7 +34,7 @@ if ($layout.IsWorktree -and (Test-Path -LiteralPath $layout.SharedEnginesDir -Pa
 
 Push-Location -LiteralPath $repo
 try {
-    $selectionArgs = @{ Preset = $testPreset; BuildDirectory = $buildDir }
+    $selectionArgs = @{ BuildDirectory = $buildDir }
     if ($Base) { $selectionArgs.Base = $Base }
     if ($PSBoundParameters.ContainsKey('Files')) { $selectionArgs.Files = $Files }
 

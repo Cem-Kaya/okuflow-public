@@ -159,11 +159,11 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
     auto* providerGroup = new QGroupBox(QStringLiteral("AI service"));
     auto* providerForm = addForm(providerGroup);
     providerCombo_ = new WheelSafeComboBox();
-    providerCombo_->addItem("ChatGPT subscription (Codex)", QStringLiteral("codex"));
-    providerCombo_->addItem("Local agent (ACP)", QStringLiteral("acp"));
+    providerCombo_->addItem("ChatGPT subscription (Codex)", AssistantProviderId(AssistantProvider::Codex));
+    providerCombo_->addItem("Local agent (ACP)", AssistantProviderId(AssistantProvider::Acp));
     providerCombo_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    const int providerIndex = providerCombo_->findData(initial.aiProvider);
-    providerCombo_->setCurrentIndex(providerIndex >= 0 ? providerIndex : 1);
+    const int providerIndex = providerCombo_->findData(AssistantProviderId(initial.aiProvider));
+    providerCombo_->setCurrentIndex(providerIndex >= 0 ? providerIndex : providerCombo_->findData(AssistantProviderId(AssistantProvider::Acp)));
     providerForm->addRow("AI provider:", providerCombo_);
     providerHintLabel_ = new QLabel();
     providerHintLabel_->setObjectName(QStringLiteral("aiProviderHint"));
@@ -181,9 +181,7 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
     codexModelCombo_->setMinimumContentsLength(24);
     codexModelCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     codexModelCombo_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    const QString configuredModel = initial.codexModel.trimmed().isEmpty()
-                                        ? QStringLiteral("gpt-6-luna")
-                                        : initial.codexModel.trimmed();
+    const QString configuredModel = codex::ConfiguredModel(initial.codexModel);
     codexModelCombo_->addItem(configuredModel, configuredModel);
     codexForm->addRow("Codex model:", codexModelCombo_);
 
@@ -192,17 +190,8 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
     // pass would otherwise capture an already translated label as source.
     SetComboItemsAreData(codexReasoningCombo_);
     codexReasoningCombo_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    preferredReasoningEffort_ = initial.codexReasoningEffort.trimmed().toLower();
-    for (const QString& effort : {QStringLiteral("low"), QStringLiteral("medium"),
-                                  QStringLiteral("high"), QStringLiteral("xhigh")}) {
-        codexReasoningCombo_->addItem(TranslateUi(ReasoningLabel(effort)),
-                                      effort);
-    }
-    if (!preferredReasoningEffort_.isEmpty() && codexReasoningCombo_->findData(preferredReasoningEffort_)<0)
-        codexReasoningCombo_->addItem(TranslateUi(ReasoningLabel(preferredReasoningEffort_)),preferredReasoningEffort_);
-    const int reasoningIndex =
-        codexReasoningCombo_->findData(preferredReasoningEffort_);
-    codexReasoningCombo_->setCurrentIndex(reasoningIndex >= 0 ? reasoningIndex : 0);
+    preferredReasoningEffort_ = codex::EffectiveEffort(initial.codexReasoningEffort);
+    UpdateCodexReasoningOptions();
     codexForm->addRow("Reasoning:", codexReasoningCombo_);
 
     codexPathEdit_ = new QLineEdit(initial.codexExecutablePath);
@@ -525,7 +514,7 @@ AiSettingsDialog::AiSettingsDialog(const settings::AssistiveSettings& initial, Q
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, [this]() {
         // Hidden Codex preferences do not block an ACP configuration.
-        if (providerCombo_->currentData().toString() == QStringLiteral("codex") &&
+        if (providerCombo_->currentData().toString() == AssistantProviderId(AssistantProvider::Codex) &&
             codexCodingCheckbox_->isChecked()) {
             // A relative path would resolve against the app's working folder.
             const QFileInfo workspace(codexWorkspaceEdit_->text().trimmed());
@@ -606,8 +595,8 @@ void AiSettingsDialog::RefreshProviderIcons()
 {
     using namespace assistant_icons;
     Icons icons(palette());
-    providerCombo_->setItemIcon(providerCombo_->findData("codex"),icons(Mark::OpenAI));
-    providerCombo_->setItemIcon(providerCombo_->findData("acp"),icons(Mark::Local));
+    providerCombo_->setItemIcon(providerCombo_->findData(AssistantProviderId(AssistantProvider::Codex)),icons(Mark::OpenAI));
+    providerCombo_->setItemIcon(providerCombo_->findData(AssistantProviderId(AssistantProvider::Acp)),icons(Mark::Local));
     for (int i=0;i<codexModelCombo_->count();++i)
         codexModelCombo_->setItemIcon(i,icons(Model(codexModelCombo_->itemData(i).toString(),
             codexModelCombo_->itemText(i),Mark::OpenAI)));
@@ -689,7 +678,7 @@ settings::AssistiveSettings AiSettingsDialog::result() const
 {
     // Preserve the other provider's settings when its fields are hidden.
     settings::AssistiveSettings out = initial_;
-    out.aiProvider = providerCombo_->currentData().toString();
+    out.aiProvider = ParseAssistantProvider(providerCombo_->currentData().toString());
     out.codexExecutablePath = codexPathEdit_->text().trimmed();
     out.codexModel = codexModelCombo_->currentData().toString().trimmed();
     out.codexReasoningEffort = codexReasoningCombo_->currentData().toString();
@@ -712,7 +701,7 @@ settings::AssistiveSettings AiSettingsDialog::result() const
         profile.tools=profile.tools && out.externalMcpEnabled;
         // Canceling an incomplete new profile by returning to Codex should
         // leave the first saved agent available for one-click selection.
-        if (out.aiProvider=="codex" && out.acpExecutable.isEmpty()) out.SetAcp(profile);
+        if (out.aiProvider==AssistantProvider::Codex && out.acpExecutable.isEmpty()) out.SetAcp(profile);
         else out.acpAlternatives.push_back(profile);
     }
     out.vlmPrompt = promptEdit_->toPlainText();
@@ -763,7 +752,7 @@ void AiSettingsDialog::EditAcpProfile(int index)
 
 void AiSettingsDialog::AddAcpAgent(const settings::AcpProfile& preset)
 {
-    providerCombo_->setCurrentIndex(providerCombo_->findData("acp"));
+    providerCombo_->setCurrentIndex(providerCombo_->findData(AssistantProviderId(AssistantProvider::Acp)));
     profiles_[editingProfile_]=EditedAcpProfile();
     if (!profiles_[editingProfile_].executable.isEmpty()) {
         if (profiles_.size()>=settings::AcpProfile::Limit) return;
@@ -780,7 +769,7 @@ void AiSettingsDialog::AddAcpAgent(const settings::AcpProfile& preset)
 
 void AiSettingsDialog::FocusControl()
 {
-    QWidget* target=providerCombo_->currentData()=="codex" ? agentControlCheckbox_ :
+    QWidget* target=providerCombo_->currentData()==AssistantProviderId(AssistantProvider::Codex) ? agentControlCheckbox_ :
         (externalMcpCheckbox_->isChecked()?acpTools_:externalMcpCheckbox_);
     target->setFocus();
     QTimer::singleShot(0,this,[this,target]{scrollArea_->ensureWidgetVisible(target);});
@@ -932,7 +921,7 @@ void AiSettingsDialog::PreviewSpeech()
 
 void AiSettingsDialog::UpdateProviderFields()
 {
-    const bool codex = providerCombo_->currentData().toString() == QStringLiteral("codex");
+    const bool codex = providerCombo_->currentData().toString() == AssistantProviderId(AssistantProvider::Codex);
     // Show only the selected provider's connection and permission settings.
     // Instructions and the Explain prompt stay visible because both providers
     // use them. Hidden values are kept and saved unchanged.
@@ -1011,7 +1000,7 @@ void AiSettingsDialog::SetCodexModelCatalog(const QJsonArray& models,
     }
     if (codexModelCombo_->count() == 0) {
         const QString fallback = wantedModel.isEmpty()
-                                     ? QStringLiteral("gpt-6-luna")
+                                     ? codex::kDefaultModel
                                      : wantedModel;
         codexModelCombo_->addItem(fallback, fallback);
         selectedIndex = 0;
@@ -1025,74 +1014,25 @@ void AiSettingsDialog::SetCodexModelCatalog(const QJsonArray& models,
 void AiSettingsDialog::UpdateCodexReasoningOptions()
 {
     const QString modelId = codexModelCombo_->currentData().toString();
-    QJsonObject selectedModel;
-    for (const QJsonValue& value : codexModelCatalog_) {
-        const QJsonObject candidate = value.toObject();
-        if (candidate.value(QStringLiteral("id")).toString() == modelId) {
-            selectedModel = candidate;
-            break;
-        }
+    auto options = codex::SupportedEfforts(codexModelCatalog_, modelId);
+    if (options.ids.isEmpty()) {
+        options.ids = {codex::kDefaultEffort, QStringLiteral("medium"),
+                       QStringLiteral("high"), QStringLiteral("xhigh")};
+        // Discovery may still be pending. Preserve a saved effort for this model.
+        if (!preferredReasoningEffort_.isEmpty() && codex::ConfiguredModel(initial_.codexModel) == modelId &&
+            !options.ids.contains(preferredReasoningEffort_))
+            options.ids.append(preferredReasoningEffort_);
     }
 
-    struct EffortOption {
-        QString effort;
-        QString description;
-    };
-    QList<EffortOption> options;
-    const QJsonArray supported =
-        selectedModel.value(QStringLiteral("supportedReasoningEfforts")).toArray();
-    for (const QJsonValue& value : supported) {
-        QString effort;
-        QString description;
-        if (value.isString()) {
-            effort = value.toString();
-        } else {
-            const QJsonObject object = value.toObject();
-            effort = object.value(QStringLiteral("reasoningEffort")).toString();
-            description = object.value(QStringLiteral("description")).toString();
-        }
-        effort = effort.trimmed().toLower();
-        if (!effort.isEmpty()) {
-            options.push_back({effort, description});
-        }
-    }
-    if (options.isEmpty()) {
-        for (const QString& effort : {QStringLiteral("low"),
-                                      QStringLiteral("medium"),
-                                      QStringLiteral("high"),
-                                      QStringLiteral("xhigh")}) {
-            options.push_back({effort, {}});
-        }
-        // Preserve the saved value even if model discovery is still pending.
-        if (!preferredReasoningEffort_.isEmpty() && initial_.codexModel==modelId &&
-            std::none_of(options.cbegin(),options.cend(),[&](const EffortOption& option) {
-                return option.effort==preferredReasoningEffort_;
-            })) options.push_back({preferredReasoningEffort_,{}});
-    }
-
-    QString wantedEffort = preferredReasoningEffort_;
-    const QString defaultEffort =
-        selectedModel.value(QStringLiteral("defaultReasoningEffort"))
-            .toString()
-            .trimmed()
-            .toLower();
     QSignalBlocker blocker(codexReasoningCombo_);
     codexReasoningCombo_->clear();
-    for (const EffortOption& option : options) {
-        const int index = codexReasoningCombo_->count();
-        codexReasoningCombo_->addItem(TranslateUi(ReasoningLabel(option.effort)),
-                                      option.effort);
-        if (!option.description.isEmpty()) {
-            codexReasoningCombo_->setItemData(index,
-                                              option.description,
-                                              Qt::ToolTipRole);
-        }
+    for (const auto& id : options.ids) {
+        codexReasoningCombo_->addItem(TranslateUi(ReasoningLabel(id)), id);
+        if (options.descriptions.contains(id))
+            codexReasoningCombo_->setItemData(codexReasoningCombo_->count() - 1,
+                                              options.descriptions.value(id), Qt::ToolTipRole);
     }
-    int index = codexReasoningCombo_->findData(wantedEffort);
-    if (index < 0) {
-        index = codexReasoningCombo_->findData(defaultEffort);
-    }
-    codexReasoningCombo_->setCurrentIndex(index >= 0 ? index : 0);
+    codexReasoningCombo_->setCurrentIndex(options.ids.indexOf(options.select(preferredReasoningEffort_)));
     preferredReasoningEffort_ =
         codexReasoningCombo_->currentData().toString();
 }

@@ -1,4 +1,6 @@
 #pragma once
+
+#include "okuflow/common/assistant_provider.hpp"
 #include <QAudioDecoder>
 #include <QCryptographicHash>
 #include <QFile>
@@ -14,7 +16,7 @@ class AudioTranscription final : public QObject {
     Q_OBJECT
 public:
     struct Provider {
-        QString id;
+        AssistantProvider id{AssistantProvider::Unsupported};
         QString executable;
         QStringList arguments;
         QString model;

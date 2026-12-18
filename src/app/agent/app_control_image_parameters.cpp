@@ -33,73 +33,10 @@ bool AppControlTarget::SelectedMediaImageFieldAvailable(Field field, bool gpuAva
     }
 }
 namespace {
-struct ParameterField { std::string_view id; Field field; };
-constexpr ParameterField kImageViewFields[] = {
-    {"image.uct.enabled",Field::UctEnabled},
-    {"image.uct.showOriginal",Field::UctShowOriginal},
-    {"image.uct.gpu.detector",Field::UctGpuDetector},
-    {"image.uct.gpu.recognizer",Field::UctGpuRecognizer},
-    {"image.uct.cpu.detector",Field::UctCpuDetector},
-    {"image.uct.cpu.recognizer",Field::UctCpuRecognizer},
-    {"view.zoom.enabled", Field::ZoomEnabled},
-    {"view.zoom.amount", Field::ZoomAmount},
-    {"view.center.x", Field::CenterX},
-    {"view.center.y", Field::CenterY},
-    {"view.focusMarker", Field::FocusMarker},
-    {"view.fit", Field::Framing},
-    {"view.presentationRate", Field::PresentationRate},
-    {"view.virtualJoystick", Field::VirtualJoystick},
-    {"view.zoomWheelAcceleration", Field::ZoomWheelAcceleration},
-    {"image.blackWhite.enabled", Field::BlackWhite},
-    {"image.blackWhite.threshold", Field::Threshold},
-    {"image.contrast", Field::Contrast},
-    {"image.brightness", Field::Brightness},
-    {"image.autoContrast.enabled", Field::AutoContrast},
-    {"image.autoContrast.strength", Field::AutoContrastStrength},
-    {"image.blur.enabled", Field::Blur},
-    {"image.blur.sigma", Field::BlurSigma},
-    {"image.blur.radius", Field::BlurRadius},
-    {"image.temporal.enabled", Field::Temporal},
-    {"image.temporal.alpha", Field::TemporalAlpha},
-    {"image.spatial.enabled", Field::Spatial},
-    {"image.spatial.backend", Field::Upscaler},
-    {"image.spatial.sharpness", Field::Sharpness},
-    {"image.stabilization.enabled", Field::Stabilization},
-    {"image.keystone.enabled", Field::Keystone},
-    {"image.debugView", Field::DebugView},
-    {"image.textClarity.enabled", Field::TextClarity},
-    {"image.textClarity.flatten.enabled", Field::Flatten},
-    {"image.textClarity.flatten.strength", Field::FlattenStrength},
-    {"image.textClarity.adaptive.enabled", Field::Adaptive},
-    {"image.textClarity.adaptive.sauvolaStrength", Field::Sauvola},
-    {"image.textClarity.adaptive.softness", Field::Softness},
-    {"image.textClarity.polarity", Field::Polarity},
-    {"image.textClarity.strokeWeight", Field::Stroke},
-    {"image.textClarity.smartSharpen.enabled", Field::SmartSharpen},
-    {"image.textClarity.smartSharpen.strength", Field::SmartStrength},
-    {"image.textClarity.clahe.enabled", Field::Clahe},
-    {"image.textClarity.clahe.clipLimit", Field::ClaheLimit},
-    {"image.textClarity.twoColor", Field::TwoColor},
-    {"image.textClarity.hysteresis.enabled", Field::Hysteresis},
-    {"image.textClarity.hysteresis.strength", Field::HysteresisStrength},
-    {"image.textClarity.selectiveSharpen", Field::SelectiveSharpen},
-    {"image.textClarity.focusDetection.enabled", Field::FocusDetection},
-    {"image.textClarity.focusDetection.threshold", Field::FocusThreshold},
-    {"image.textClarity.glare.enabled", Field::Glare},
-    {"image.textClarity.glare.strength", Field::GlareStrength},
-    {"image.superResolution.enabled", Field::SuperResEnabled},
-    {"image.superResolution.strength", Field::SuperResStrength},
-    {"image.superResolution.prefer2x", Field::SuperResPrefer2x},
-    {"image.superResolution.ultra1440p", Field::SuperResUltra1440p},
-    {"image.superResolution.performanceOverride", Field::SuperResPerformanceOverride},
-    {"image.stabilization.bumpHold", Field::BumpHold},
-    {"image.keystone.paused", Field::KeystonePaused},
-    {"image.colors.schemeId", Field::Scheme},
-    {"image.colors.custom.mode", Field::CustomColorMode},
-    {"image.colors.custom.stopCount", Field::CustomColorStopCount},
-    {"image.colors.custom.stops", Field::CustomColorStops},
-    {"image.colors.custom.stepped", Field::CustomColorStepped},
-};
+bool ImageOwned(Field field) {
+    const auto* descriptor = FindParameter(field);
+    return field == Field::CustomColorRecipe || (descriptor && descriptor->isImageOrView());
+}
 QString Token(std::string_view value) { return QString::fromUtf8(value.data(),qsizetype(value.size())); }
 bool IsCustomComponent(Field f) {
     return f==Field::CustomColorMode || f==Field::CustomColorStopCount || f==Field::CustomColorStops || f==Field::CustomColorStepped;
@@ -155,7 +92,8 @@ QJsonObject Recipe(const std::map<Field,QJsonValue>& fields,const QString& selec
 }
 
 std::optional<Field> AppControlTarget::ImageParameterField(std::string_view id) {
-    for(const auto& entry:kImageViewFields)if(entry.id==id)return entry.field;
+    if (const auto* parameter = FindParameter(id); parameter && parameter->isImageOrView())
+        return parameter->field;
     return {};
 }
 
@@ -215,8 +153,8 @@ ControlPlan AppControlTarget::PlanImageParameterDependencies(const std::map<Fiel
         const auto requested=args["fields"].toArray();
         if(args.contains("fields") && (!args["fields"].isArray() || requested.isEmpty() || requested.size()>16))return reject("invalid_argument");
         std::set<Field> seen;
-        for(const auto& entry:kImageViewFields) {
-            const auto* descriptor=FindParameter(entry.id);if(!descriptor || descriptor->group!=group)continue;
+        for(const auto& entry:ParameterRegistry()) {
+            if(entry.group!=group)continue;
             if(requested.isEmpty() || requested.contains(Token(entry.id))) {plan.observedFields.push_back(entry.field);seen.insert(entry.field);}
         }
         if(!requested.isEmpty() && qsizetype(seen.size())!=requested.size())return reject("invalid_argument");
@@ -225,7 +163,7 @@ ControlPlan AppControlTarget::PlanImageParameterDependencies(const std::map<Fiel
     if(args.isEmpty())return reject("invalid_argument");
     auto desired=current;std::set<Field> touched;bool custom=false,missingDependency=false;
     for(auto it=args.begin();it!=args.end();++it) {
-        const auto id=it.key().toStdString();const auto* descriptor=FindParameter(id);const auto field=ImageParameterField(id);
+        const auto id=it.key().toStdString();const auto* descriptor=FindParameter(id);const auto field=descriptor ? std::optional{descriptor->field} : std::nullopt;
         if(!descriptor || descriptor->group!=group || !field || !current.contains(*field) ||
             !MatchesControlSchema(it.value(),QJsonDocument::fromJson(QByteArray::fromStdString(std::string(descriptor->schema))).object()))return reject("invalid_argument");
         QJsonValue value=it.value();
@@ -549,8 +487,8 @@ QJsonObject AppControlTarget::QueryImageParameters(ToolId tool,const QJsonObject
     if(media && !displayedGpu)effectiveFields[Field::TextClarity]=false;
     const auto enabled=[&](Field f){return Value(fields,f).toBool();};
     QJsonObject parameters;
-    for(const auto& entry:kImageViewFields) {
-        const auto* descriptor=FindParameter(entry.id);if(!descriptor || descriptor->group!=group)continue;
+    for(const auto& entry:ParameterRegistry()) {
+        if(entry.group!=group)continue;
         const auto name=Token(entry.id);if(!filter.isEmpty() && !filter.contains(name))continue;
         const auto field=entry.field;const auto requested=WireValue(field,Value(fields,field));
         bool available=app_.uiState_ && app_.mainWindow_ &&
@@ -626,10 +564,10 @@ QJsonObject AppControlTarget::QueryImageParameters(ToolId tool,const QJsonObject
             if(SelectedMediaImageFieldAvailable(field,mediaGpu))inactive="no_processed_frame";
         }
         if(!intent && inactive.isEmpty())inactive="disabled";
-        const bool sessionOnly=descriptor->persistence=="session_only";
+        const bool sessionOnly=entry.persistence=="session_only";
         QJsonObject item{{"requested",requested},{"effective",effective},{"saved",sessionOnly?QJsonValue(QJsonValue::Null):WireValue(field,Value(saved,field))},
             {"savedKnown",!sessionOnly && committed.has_value()},{"available",available},{"writable",available},
-            {"unsupportedReason",unsupported},{"effectiveReason",inactive},{"persistence",Token(descriptor->persistence)},
+            {"unsupportedReason",unsupported},{"effectiveReason",inactive},{"persistence",Token(entry.persistence)},
             {"requiresUi",IsSuperRes(field)}};
         if(IsCustomComponent(field))item["requiresCompleteRecipe"]=true;
         parameters[name]=item;
@@ -693,15 +631,13 @@ bool AppControlTarget::ValidateImageParameterBatch(const ControlPlan& plan) cons
     // Read-only admission: every widget/type/range/device and recipe prerequisite
     // is checked before CommitFieldPlan can stage or call a native handler.
     for(const auto& write:plan.writes) {
-        const bool imageOwned=write.field==Field::CustomColorRecipe || std::any_of(std::begin(kImageViewFields),std::end(kImageViewFields),
-            [&](const ParameterField& f){return f.field==write.field;});
+        const bool imageOwned=ImageOwned(write.field);
         if(imageOwned && Value(current,write.field)!=write.value &&
             !ParameterWidget(write.field,*app_.uiState_,app_.mainWindow_.get()) &&
             write.field!=Field::KeystonePaused && write.field!=Field::SuperResPerformanceOverride)return false;
         if(!imageOwned || Value(current,write.field)==write.value)continue;
-        const auto descriptorField=std::find_if(std::begin(kImageViewFields),std::end(kImageViewFields),
-            [&](const ParameterField& field){return field.field==write.field;});
-        const auto id=descriptorField==std::end(kImageViewFields)?QString("image.colors.custom.mode"):Token(descriptorField->id);
+        const auto field = write.field == Field::CustomColorRecipe ? Field::CustomColorMode : write.field;
+        const auto id = Token(FindParameter(field)->id);
         const auto row=imageRows.contains(id)?imageRows[id].toObject():viewRows[id].toObject();
         if(!row["writable"].toBool())return false;
         if(write.field==Field::CustomColorRecipe) {
@@ -753,8 +689,7 @@ bool AppControlTarget::ApplyImageParameterBatch(const ControlPlan& plan) {
 }
 
 std::optional<bool> AppControlTarget::ApplyImageParameter(const FieldWrite& write) {
-    const bool owned=write.field==Field::CustomColorRecipe || std::any_of(std::begin(kImageViewFields),std::end(kImageViewFields),
-        [&](const ParameterField& f){return f.field==write.field;});
+    const bool owned=ImageOwned(write.field);
     if(!owned)return {};
     if(!app_.uiState_ || !app_.mainWindow_)return false;
     const auto current=ImageParameterFields();

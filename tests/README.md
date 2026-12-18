@@ -1843,6 +1843,15 @@ work, retaining the existing explicit Stop regression.
 
 ## Agent-control core fixtures (development)
 
+The control tests check field coverage, canonical and legacy names,
+sensitive approval membership, annotation write order and rejection of
+old observations after frame permission is revoked and granted again.
+The settings and Assistant policy tests cover malformed providers and Codex
+effort selection. With the native fixture enabled, `native_app_assistant_routing_offscreen`
+exercises provider and model changes after approval, including undo before
+delivery and a native edit arriving first. This uses fixture agents and the
+post-approval target directly.
+
 `image_parameter_planner_contract` compiles the production image/view planner
 without native app wiring. Its 92 behavior rows cover all 58 independent
 registry mappings, whole-invalid-batch rejection, complete custom recipes,

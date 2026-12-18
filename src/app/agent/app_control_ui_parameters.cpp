@@ -12,17 +12,6 @@
 
 namespace okuflow::agent {
 namespace {
-struct Binding { std::string_view id; Field field; };
-constexpr Binding kBindings[]{
-    {"ui.mode",Field::UiMode},{"ui.inspectorWidth",Field::UiInspectorWidth},
-    {"ui.language",Field::UiLanguage},{"ui.hidden",Field::UiHidden},
-    {"ui.sectionExpanded",Field::UiSectionExpanded},{"ui.assistiveDock",Field::UiAssistiveDock},
-    {"ui.assistiveGeometry",Field::UiAssistiveGeometry},{"ui.setupPromptDeclined",Field::UiSetupPromptDeclined},
-    {"ui.activeTab",Field::UiActiveTab},{"annotation.color",Field::AnnotationColor},
-    {"annotation.width",Field::AnnotationWidth},{"annotation.textSize",Field::AnnotationTextSize},
-    {"annotation.dashed",Field::AnnotationDashed},{"annotation.shape",Field::AnnotationShape},
-    {"annotation.captureOnExit",Field::AnnotationCaptureOnExit},{"annotation.enabled",Field::AnnotationEnabled},
-    {"annotation.tool",Field::AnnotationTool}};
 QString Key(std::string_view id) { return QString::fromUtf8(id.data(),qsizetype(id.size())); }
 QJsonObject Schema(const std::string& text) { return QJsonDocument::fromJson(QByteArray::fromStdString(text)).object(); }
 bool UiGroup(ToolId tool,ParameterGroup& group,bool& setter) {
@@ -32,7 +21,8 @@ bool UiGroup(ToolId tool,ParameterGroup& group,bool& setter) {
 }
 
 std::optional<Field> AppControlTarget::UiParameterField(std::string_view id) {
-    for(const auto& binding:kBindings)if(binding.id==id)return binding.field;
+    if (const auto* parameter = FindParameter(id); parameter && parameter->isUiOrAnnotation())
+        return parameter->field;
     return {};
 }
 
@@ -46,16 +36,16 @@ ControlPlan AppControlTarget::PlanUiParameterDependencies(const std::map<Field,Q
     }
     const auto selected=args.value("fields").toArray();
     if(!setter) {
-        for(const auto& binding:kBindings) {
-            const auto* descriptor=FindParameter(binding.id);
+        for(const auto& binding:ParameterRegistry()) {
             const auto found=current.find(binding.field);
-            if(descriptor->group==group && (selected.isEmpty() || selected.contains(Key(binding.id))) &&
+            if(binding.group==group && (selected.isEmpty() || selected.contains(Key(binding.id))) &&
                 found!=current.end() && !found->second.isNull())plan.observedFields.push_back(binding.field);
         }
         return plan;
     }
     const auto& patch=args;
-    for(const auto& binding:kBindings) {
+    for(const auto& binding:ParameterRegistry()) {
+        if(binding.group!=group)continue;
         const auto key=Key(binding.id);
         if(!patch.contains(key))continue;
         const auto found=current.find(binding.field);
@@ -70,10 +60,10 @@ ControlPlan AppControlTarget::PlanUiParameterDependencies(const std::map<Field,Q
         }
         if(value!=found->second) {
             plan.writes.push_back({binding.field,value});
-            if(binding.field==Field::AnnotationEnabled) {
+            if(binding.requiresUiApproval()) {
                 plan.requiresApproval=true;plan.approvalDomain=ApprovalDomain::Configuration;
             }
-            if(binding.field==Field::AnnotationCaptureOnExit && value.toBool())plan.requiresPhotos=true;
+            if(binding.permission==ParameterPermission::PhotoEgress && value.toBool())plan.requiresPhotos=true;
         }
     }
     // Controlled activation retains the selected tool; apply an explicit tool
@@ -81,8 +71,14 @@ ControlPlan AppControlTarget::PlanUiParameterDependencies(const std::map<Field,Q
     const auto enabled=std::find_if(plan.writes.begin(),plan.writes.end(),[](const auto& write) {
         return write.field==Field::AnnotationEnabled;
     });
-    if(enabled!=plan.writes.end() && enabled->value.toBool())
-        std::rotate(plan.writes.begin(),enabled,std::next(enabled));
+    if(enabled!=plan.writes.end()) {
+        const auto toolWrite=std::find_if(plan.writes.begin(),enabled,[](const auto& write) {
+            return write.field==Field::AnnotationTool;
+        });
+        // Turning Draw off also precedes an explicit tool selection, but
+        // other preferences must still apply before deactivation.
+        std::rotate(enabled->value.toBool() ? plan.writes.begin() : toolWrite,enabled,std::next(enabled));
+    }
     return plan;
 }
 
@@ -181,17 +177,17 @@ QJsonObject AppControlTarget::QueryUiParameters(ToolId tool,const QJsonObject& a
         }
     };
     QJsonObject parameters;
-    for(const auto& binding:kBindings) {
-        const auto* descriptor=FindParameter(binding.id);
+    for(const auto& binding:ParameterRegistry()) {
+        if(binding.group!=group)continue;
         const auto key=Key(binding.id);
-        if(descriptor->group!=group || (!filter.isEmpty() && !filter.contains(key)))continue;
+        if(!filter.isEmpty() && !filter.contains(key))continue;
         const auto found=fields.find(binding.field);
         const bool available=found!=fields.end();
         const auto value=available?found->second:QJsonValue(QJsonValue::Null);
         QJsonObject item{{"requested",value},{"effective",value},{"saved",saved(binding.field)},
-            {"available",available},{"writable",available},{"requiresUi",descriptor->requiresUiApproval},
+            {"available",available},{"writable",available},{"requiresUi",binding.requiresUiApproval()},
             {"unsupportedReason",available?QString():QStringLiteral("control_unavailable")},
-            {"persistence",Key(descriptor->persistence)}};
+            {"persistence",Key(binding.persistence)}};
         if(available && binding.field==Field::UiInspectorWidth)
             item["effective"]=app_.mainWindow_->advancedPanelWidth();
         if(available && binding.field==Field::UiLanguage && app_.languageManager_)

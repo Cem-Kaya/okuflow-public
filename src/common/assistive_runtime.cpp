@@ -1201,12 +1201,12 @@ bool AssistiveRuntime::VlmConfigured() const
     if (UsesCodexProvider()) {
         return codexClient_ != nullptr;
     }
-    return config_.aiProvider == "acp" && !config_.acpExecutable.trimmed().isEmpty();
+    return config_.aiProvider == AssistantProvider::Acp && !config_.acpExecutable.trimmed().isEmpty();
 }
 
 bool AssistiveRuntime::UsesCodexProvider() const
 {
-    return config_.aiProvider.trimmed().compare(QStringLiteral("codex"), Qt::CaseInsensitive) == 0;
+    return config_.aiProvider == AssistantProvider::Codex;
 }
 
 bool AssistiveRuntime::ValidateFrame(const uint8_t* bgraData, int width, int height)
@@ -1328,13 +1328,13 @@ bool AssistiveRuntime::ResolveAcpPermission(const QString& id, bool allow)
 
 void AssistiveRuntime::RevokeAcpTools()
 {
-    if (config_.aiProvider == "acp" && config_.acpTools) acpClient_->Reset();
+    if (config_.aiProvider == AssistantProvider::Acp && config_.acpTools) acpClient_->Reset();
 }
 
 void AssistiveRuntime::DiscoverAcpModels()
 {
     if (acpDiscovery_->Busy()) return;
-    if (!VlmConfigured() || config_.aiProvider!="acp" || IsBusy() ||
+    if (!VlmConfigured() || config_.aiProvider!=AssistantProvider::Acp || IsBusy() ||
         !acpDiscovery_->DiscoverModels(config_.acpExecutable,config_.acpArguments,
             [this](QString,QString error,bool) { emit AcpDiscoveryFinished(error); }))
         emit AcpDiscoveryFinished(QStringLiteral("Choose a local ACP executable in AI Settings."));
@@ -1350,7 +1350,7 @@ void AssistiveRuntime::SetAcpBridge(QString executable, QString instance)
 
 void AssistiveRuntime::SendAcp(QString prompt, QByteArray jpeg)
 {
-    if (!VlmConfigured() || config_.aiProvider != "acp") { FinishVlmError(VlmNotConfiguredMessage()); return; }
+    if (!VlmConfigured() || config_.aiProvider != AssistantProvider::Acp) { FinishVlmError(VlmNotConfiguredMessage()); return; }
     if (chatTicket_ && !chatSession_->Current(*chatTicket_)) { FinishVlmError("canceled"); return; }
     const bool read = readingText_;
     const bool tools = !read && !withoutControl_ && config_.acpTools && chatTicket_ && chatOrigin_ == ChatRequestOrigin::Followup;

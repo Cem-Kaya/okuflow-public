@@ -1,5 +1,7 @@
 add_executable(assistant_parameter_policy_tests assistant_parameter_policy_tests.cpp
-    ${PROJECT_SOURCE_DIR}/src/app/agent/assistant_parameter_policy.cpp)
+    ${PROJECT_SOURCE_DIR}/src/app/agent/assistant_parameter_policy.cpp
+    ${PROJECT_SOURCE_DIR}/src/app/agent/control_registry.cpp
+    ${PROJECT_SOURCE_DIR}/src/app/agent/parameter_registry.cpp)
 target_include_directories(assistant_parameter_policy_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(assistant_parameter_policy_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
 target_compile_options(assistant_parameter_policy_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)

@@ -123,6 +123,38 @@ class AgentControlTests : public QObject {
     }
     QString Error(const ControlResult& r) { return r.content["error"].toObject()["code"].toString(); }
 private slots:
+    void registryOwnsEveryFieldAndOnlyAcceptsCanonicalParameters() {
+        const std::set<Field> internal{Field::Preset, Field::PresetList, Field::Recording,
+                                       Field::CustomColorRecipe, Field::VideoSelection};
+        std::set<QString> names;
+        std::set<QString> ids;
+        for (int i = 0; i < static_cast<int>(Field::Count); ++i) {
+            const auto field = static_cast<Field>(i);
+            const auto name = FieldName(field);
+            const auto id = ParameterId(field);
+            QVERIFY(!name.isEmpty() && names.insert(name).second);
+            QCOMPARE(id.isEmpty(),field == Field::CustomColorRecipe);
+            QVERIFY(ids.insert(id).second);
+            const auto* parameter = FindParameter(field);
+            QCOMPARE(parameter != nullptr,!internal.contains(field));
+            QVERIFY(FindParameter(id.toStdString()) == parameter);
+            if (name != id) QVERIFY(!FindParameter(name.toStdString()));
+            if (!parameter) continue;
+            const bool sensitive = field == Field::AssistantProvider || field == Field::AssistantCodexModel
+                || field == Field::AssistantReasoning || field == Field::AssistantInstructions
+                || field == Field::AssistantExplainPrompt;
+            QCOMPARE(parameter->isAssistantConfiguration(),sensitive);
+            if(sensitive) QVERIFY(parameter->requiresUiApproval());
+            const int owners = parameter->isImageOrView() + parameter->isUiOrAnnotation()
+                + parameter->isAssistantPreference() + parameter->isCapturePreference()
+                + (parameter->group == ParameterGroup::Recording);
+            QCOMPARE(owners,1);
+        }
+        QVERIFY(!FindControlField(Field::Count));
+        QVERIFY(!FindParameter(""));
+        QVERIFY(FindParameter(Field::NotesRoot)->isCapturePreference());
+        QVERIFY(FindParameter(Field::LectureNotes)->isAssistantPreference());
+    }
     void readingColorsRequireACompleteDistinctPair() {
         Target target;
         AppControlService service(target,CatalogEdition::V1);
@@ -469,6 +501,27 @@ private slots:
         service.SetGrants(context,{});
         const auto cached = Call(service,context,"image","view_observe");
         QCOMPARE(Error(cached),"consent_denied"); QVERIFY(cached.jpeg.isEmpty());
+    }
+    void reapprovalCannotRestorePreviouslyAuthorizedPixels() {
+        Target target;
+        AppControlService service(target);
+        const auto context = Begin(service,{true,false,false,false});
+        std::optional<ControlResult> first;
+        service.Submit({context,"first","view_observe",{}},[&](ControlResult result) { first = result; });
+        QCoreApplication::processEvents();
+        QVERIFY(target.delayed);
+        target.delayed({{{"ok",true}},QByteArray("jpeg")});
+        QTRY_VERIFY(first && first->observation.has_value());
+        QVERIFY(service.AuthorizeFrameDelivery(*first->observation));
+        service.RevokeFrameGrant("trusted-session");
+        const auto request = Call(service,context,"reapprove","view_observe");
+        QCOMPARE(Error(request),"consent_required");
+        QVERIFY(service.ResolveApproval(request.content["approvalId"].toString(),true).content["ok"].toBool());
+        QVERIFY(service.AuthorizeFrameDelivery(context,first->observation->stamp));
+        QVERIFY(!service.AuthorizeFrameDelivery(*first->observation));
+        const auto cached = Call(service,context,"first","view_observe");
+        QCOMPARE(Error(cached),"consent_denied");
+        QVERIFY(cached.jpeg.isEmpty());
     }
     void observationGeometryAndPayload() {
         ObservationService service;
@@ -988,7 +1041,7 @@ private slots:
             QVERIFY2(neutral.contains(id) || label(id) != fallback,qPrintable(id));
         }
         // Every legacy receipt spelling resolves to the caption of its canonical id.
-        for (int index = 0; index <= static_cast<int>(Field::UctShowOriginal); ++index) {
+        for (int index = 0; index < static_cast<int>(Field::Count); ++index) {
             const auto field = static_cast<Field>(index);
             const auto legacy = FieldName(field), canonical = ParameterId(field);
             QVERIFY2(!legacy.isEmpty() && cataloged(label(legacy)),qPrintable(legacy));

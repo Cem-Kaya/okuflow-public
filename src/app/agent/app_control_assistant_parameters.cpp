@@ -13,42 +13,19 @@
 #include <QUuid>
 #include <QVoice>
 #include <cmath>
+#include <utility>
 
 namespace okuflow::agent {
 namespace {
-constexpr std::pair<std::string_view,Field> kFields[]{
-    {"assistant_preferences.sceneExplain",Field::AssistantSceneExplain},
-    {"assistant_preferences.overlayEnabled",Field::AssistantOverlay},
-    {"assistant_preferences.provider",Field::AssistantProvider},
-    {"assistant_preferences.codexModel",Field::AssistantCodexModel},
-    {"assistant_preferences.codexReasoning",Field::AssistantReasoning},
-    {"assistant_preferences.instructions",Field::AssistantInstructions},
-    {"assistant_preferences.explainPrompt",Field::AssistantExplainPrompt},
-    {"assistant_preferences.ttsVoice",Field::AssistantVoice},
-    {"assistant_preferences.ttsRate",Field::AssistantTtsRate},
-    {"notes_output.lectureNotes",Field::LectureNotes}};
-bool Configuration(Field f) {
-    return f==Field::AssistantProvider || f==Field::AssistantCodexModel || f==Field::AssistantReasoning
-        || f==Field::AssistantInstructions || f==Field::AssistantExplainPrompt;
-}
-bool Secret(const QString& value,const settings::AssistiveSettings& cfg) {
-    Q_UNUSED(cfg);
+bool Secret(const QString& value) {
     const auto environment=qEnvironmentVariable("OKUFLOW_VLM_API_KEY").trimmed();
-    return (!environment.isEmpty() && value.contains(environment));
-}
-QStringList Reasoning(const QJsonArray& catalog,const QString& model) {
-    QStringList out;
-    for(const auto& row:catalog)if(row.toObject().value("id").toString()==model)
-        for(const auto& effort:row.toObject().value("supportedReasoningEfforts").toArray()) {
-            const auto id=(effort.isString()?effort.toString():effort.toObject().value("reasoningEffort").toString()).trimmed().toLower();
-            if(!id.isEmpty() && id.size()<=256 && !out.contains(id))out.append(id);
-        }
-    return out;
+    return !environment.isEmpty() && value.contains(environment);
 }
 }
 
 std::optional<Field> AppControlTarget::AssistantParameterField(std::string_view id) {
-    for(const auto& [name,field]:kFields)if(name==id)return field;
+    if (const auto* parameter = FindParameter(id); parameter && parameter->isAssistantPreference())
+        return parameter->field;
     return {};
 }
 
@@ -66,7 +43,7 @@ std::map<Field,QJsonValue> AppControlTarget::AssistantParameterFields() const {
         }
     }
     return {{Field::AssistantSceneExplain,app_.AgentSceneState().value("requested")},{Field::AssistantOverlay,app_.assistiveOverlayEnabled_},
-        {Field::AssistantProvider,cfg.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"acp"},
+        {Field::AssistantProvider,AssistantProviderId(cfg.aiProvider)},
         {Field::AssistantCodexModel,cfg.codexModel},{Field::AssistantReasoning,cfg.codexReasoningEffort},
         {Field::AssistantInstructions,cfg.assistantInstructions},
         {Field::AssistantExplainPrompt,cfg.vlmPrompt},{Field::AssistantVoice,voice.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(voice)},{Field::AssistantTtsRate,cfg.ttsRate},
@@ -114,7 +91,7 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
                 }
             if(handle.isEmpty()) {if(assistantVoiceHandles_.size()>=256) {++omittedVoices;continue;}
                 handle="voice-"+QUuid::createUuid().toString(QUuid::Id128);assistantVoiceHandles_[handle]={assistantVoiceInventoryEngine_,item.name(),item.locale().name(),"installed"};}
-            const auto locale=Secret(item.locale().name(),cfg)?QString():item.locale().name();
+            const auto locale=Secret(item.locale().name())?QString():item.locale().name();
             if(voices.size()<33)voices.append(QJsonObject{{"id",handle},{"label",QStringLiteral("Voice %1 (%2)").arg(n).arg(locale)}});
             else ++omittedVoices;
         }
@@ -127,7 +104,7 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
         switch(field) {
         case Field::AssistantSceneExplain:return QJsonValue(QJsonValue::Null);
         case Field::AssistantOverlay:return committed->currentConfig.assistiveOverlayEnabled;
-        case Field::AssistantProvider:return stored.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0?"codex":"acp";
+        case Field::AssistantProvider:return AssistantProviderId(stored.aiProvider);
         case Field::AssistantCodexModel:return stored.codexModel;
         case Field::AssistantReasoning:return stored.codexReasoningEffort;
         case Field::AssistantInstructions:return stored.assistantInstructions;
@@ -147,14 +124,16 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
         }
     };
     QJsonObject parameters;
-    for(const auto& [id,field]:kFields) {
-        if((field==Field::LectureNotes)!=notes || !selected(id))continue;
+    for(const auto& descriptor:ParameterRegistry()) {
+        if(!descriptor.isAssistantPreference() || (descriptor.group==ParameterGroup::Notes)!=notes || !selected(descriptor.id))continue;
+        const auto field=descriptor.field;
+        const auto id=descriptor.id;
         const auto name=QString::fromUtf8(id.data(),qsizetype(id.size()));
         const auto value=fields.at(field);
         QString reason;
-        if(!value.isString() && !AssistantPreferenceValueInContract(field,value))reason="value_out_of_range";
+        if((!value.isString() || field==Field::AssistantProvider) && !AssistantPreferenceValueInContract(field,value))reason="value_out_of_range";
         if(field==Field::AssistantSceneExplain && (!app_.cameraActive_ || app_.debugViewEnabled_))reason="no_frame";
-        if(value.isString() && Secret(value.toString(),cfg))reason="protected_value";
+        if(value.isString() && Secret(value.toString()))reason="protected_value";
         if(field==Field::AssistantVoice && value!="system") {
             const auto found=assistantVoiceHandles_.find(value.toString());
             if(found==assistantVoiceHandles_.end() || found->second.value(3)!="installed")reason="voice_unavailable";
@@ -163,13 +142,14 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
         const bool available=reason.isEmpty();
         const auto visible=reason=="protected_value" || reason=="value_out_of_range"?QJsonValue(QJsonValue::Null):value;
         auto saved=savedValue(field);
-        const bool legacySaved=!saved.isNull() && !saved.isString() && !AssistantPreferenceValueInContract(field,saved);
+        const bool legacySaved=!saved.isNull() && (!saved.isString() || field==Field::AssistantProvider) && !AssistantPreferenceValueInContract(field,saved);
         if(legacySaved)saved=QJsonValue(QJsonValue::Null);
-        if(saved.isString() && Secret(saved.toString(),cfg))saved=QJsonValue(QJsonValue::Null);
+        if(saved.isString() && Secret(saved.toString()))saved=QJsonValue(QJsonValue::Null);
         QJsonObject item{{"requested",visible},{"effective",available && !assistantParametersPending_?visible:QJsonValue(QJsonValue::Null)},
             {"saved",saved},{"available",available},
-            {"unsupportedReason",reason},{"persistence",field==Field::AssistantOverlay || field==Field::AssistantSceneExplain?"live_profile":"shared_saved"},
-            {"writable",available},{"requiresUi",Configuration(field)}};
+            {"unsupportedReason",reason},{"persistence",descriptor.persistence=="dialog_draft_until_OK_then_saved"
+                ? QStringLiteral("shared_saved") : QString::fromLatin1(descriptor.persistence.data(),qsizetype(descriptor.persistence.size()))},
+            {"writable",available},{"requiresUi",descriptor.requiresUiApproval()}};
         if(assistantParametersPending_)item.insert("pendingApplication",true);
         if(reason=="value_out_of_range" || legacySaved) {
             item.insert("requiresUi",true);item.insert("valueOutOfContract",true);
@@ -178,7 +158,7 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
         if(app_.vlmAssistEnabled_ && field!=Field::AssistantSceneExplain && (field!=Field::AssistantOverlay || !value.toBool())) {
             item.insert("writable",false);item.insert("policyReason","native_scene_active");
         }
-        const bool codex=cfg.aiProvider.trimmed().compare("codex",Qt::CaseInsensitive)==0;
+        const bool codex=cfg.aiProvider==AssistantProvider::Codex;
         if((!codex && (field==Field::AssistantCodexModel || field==Field::AssistantReasoning))) {
             item.insert("effective",QJsonValue(QJsonValue::Null));item.insert("inactiveReason","provider_not_selected");
         }
@@ -187,7 +167,6 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
             if (!codex) { item.insert("writable",false); item.insert("policyReason","provider_not_selected"); }
             item.insert("effective",state.value("effective"));
             item.insert("saved",QJsonValue(QJsonValue::Null));
-            item.insert("persistence","context_only");
             item.insert("nativeRequested",state.value("nativeRequested"));
             item.insert("requiresFrameGrant",true);
         }
@@ -196,17 +175,17 @@ QJsonObject AppControlTarget::QueryAssistantParameters(ToolId tool,const QJsonOb
             QJsonArray options;int omitted=0;
             for(const auto& candidate:app_.codexModelCatalog_) {
                 const auto model=candidate.toObject().value("id").toString();
-                if(model.isEmpty() || model.toUcs4().size()>256 || Secret(model,cfg))continue;
+                if(model.isEmpty() || model.toUcs4().size()>256 || Secret(model))continue;
                 if(options.size()<16)options.append(model);else ++omitted;
             }
             item.insert("options",options);if(omitted)item.insert("omittedOptions",omitted);
             if(codex && !assistantParametersPending_ && !app_.selectedCodexModel_.isEmpty())
-                item.insert("effective",Secret(app_.selectedCodexModel_,cfg)?QJsonValue(QJsonValue::Null):QJsonValue(app_.selectedCodexModel_));
+                item.insert("effective",Secret(app_.selectedCodexModel_)?QJsonValue(QJsonValue::Null):QJsonValue(app_.selectedCodexModel_));
         }
         if(field==Field::AssistantReasoning) {
             QJsonArray options;
             int omitted=0;
-            for(const auto& effort:Reasoning(app_.codexModelCatalog_,cfg.codexModel))if(!Secret(effort,cfg)) {
+            for(const auto& effort:codex::SupportedEfforts(app_.codexModelCatalog_,cfg.codexModel).ids)if(!Secret(effort)) {
                 if(options.size()<16)options.append(effort);else ++omitted;
             }
             item.insert("options",options);
@@ -247,8 +226,16 @@ std::optional<bool> AppControlTarget::ApplyAssistantParameter(const FieldWrite& 
     case Field::AssistantOverlay:
         app_.assistiveOverlayEnabled_=write.value.toBool();
         if(app_.uiState_->assistiveOverlayCheckbox_) {QSignalBlocker blocker(app_.uiState_->assistiveOverlayCheckbox_);app_.uiState_->assistiveOverlayCheckbox_->setChecked(app_.assistiveOverlayEnabled_);}break;
-    case Field::AssistantProvider:cfg.aiProvider=write.value=="codex"?"codex":"acp";break;
-    case Field::AssistantCodexModel:cfg.codexModel=write.value.toString();break;
+    case Field::AssistantProvider: {
+        const auto provider=ParseAssistantProvider(write.value.toString());
+        if(provider==AssistantProvider::Unsupported)return false;
+        if(!assistantSelectionBefore_)assistantSelectionBefore_=cfg;
+        cfg.aiProvider=provider;
+        break;
+    }
+    case Field::AssistantCodexModel:
+        if(!assistantSelectionBefore_)assistantSelectionBefore_=cfg;
+        cfg.codexModel=write.value.toString();break;
     case Field::AssistantReasoning:cfg.codexReasoningEffort=write.value.toString();break;
     case Field::AssistantInstructions:cfg.assistantInstructions=write.value.toString();break;
     case Field::AssistantExplainPrompt:cfg.vlmPrompt=write.value.toString();break;
@@ -265,6 +252,14 @@ std::optional<bool> AppControlTarget::ApplyAssistantParameter(const FieldWrite& 
     return true;
 }
 
+std::optional<settings::AssistiveSettings> AppControlTarget::TakePendingAssistantSelection() {
+    // Both callers synchronize the full runtime settings. A queued callback
+    // must not reapply them and cancel a newer capture after a native edit.
+    assistantParametersPending_=false;
+    assistantRuntimeSettingsPending_=false;
+    return std::exchange(assistantSelectionBefore_,std::nullopt);
+}
+
 void AppControlTarget::FinalizeAssistantParameters() {
     if(!assistantParametersPending_ || assistantParametersQueued_)return;
     assistantParametersQueued_=true;
@@ -272,14 +267,15 @@ void AppControlTarget::FinalizeAssistantParameters() {
     QMetaObject::invokeMethod(&app_,[app,target=this] {
         if(!app || app->controlTarget_.get()!=target)return;
         target->assistantParametersQueued_=false;
-        if(!target->assistantParametersPending_)return;
-        target->assistantParametersPending_=false;
-        const bool runtime=target->assistantRuntimeSettingsPending_;target->assistantRuntimeSettingsPending_=false;
-        if(runtime) {
+        const bool runtime=target->assistantRuntimeSettingsPending_;
+        if(auto previous=target->TakePendingAssistantSelection()) {
+            app->SyncAssistantSettings(*previous,OkuFlowApp::AssistantChange::Settings);
+        } else if(runtime) {
             app->CancelPendingAssistantCaptures();
             app->RefreshAgentControlSettings();
             app->assistiveManager_->ApplySettings(app->settingsController_->MutableSettings().assistive);
         }
+        // Overlay state is separate from the settings consumed by native edits.
         app->assistiveManager_->SetOverlayEnabled(app->assistiveOverlayEnabled_);
         app->UpdateProcessingStatusLabel();
     },Qt::QueuedConnection);

@@ -149,14 +149,24 @@ void AiSettingsDialogTests::unavailableVoicePreservesSavedChoice()
 void AiSettingsDialogTests::assistantControlDefaultsAndSavedOptOut()
 {
     settings::AssistiveSettings initial;
+    initial.codexModel = "  ";
+    initial.codexReasoningEffort = "bad value";
+    {
+        AiSettingsDialog malformed(initial);
+        QCOMPARE(malformed.result().codexReasoningEffort,QString("low"));
+    }
+    initial.codexReasoningEffort = " MAX ";
     AiSettingsDialog defaults(initial);
+    QCOMPARE(defaults.result().codexReasoningEffort,QString("max"));
     auto* control = defaults.findChild<QCheckBox*>(QStringLiteral("agentControlEnabled"));
     auto* external = defaults.findChild<QCheckBox*>(QStringLiteral("externalMcpEnabled"));
     QVERIFY(control); QVERIFY(external);
     QVERIFY(control->isChecked()); QVERIFY(!external->isChecked());
     QVERIFY(defaults.result().agentControlEnabled);
     defaults.SetCodexModelCatalog({
-        QJsonObject{{"id","audio-model"},{"inputModalities",QJsonArray{"text","image","audio"}}},
+        QJsonObject{{"id","audio-model"},{"inputModalities",QJsonArray{"text","image","audio"}},
+                    {"supportedReasoningEfforts",QJsonArray{"bad value","low","HIGH","high"}},
+                    {"defaultReasoningEffort"," High "}},
         QJsonObject{{"id","text-model"},{"inputModalities",QJsonArray{"text"}}}}, "audio-model");
     auto* models=Accessible<QComboBox>(defaults,"Codex Model");
     QVERIFY(models);
@@ -168,6 +178,7 @@ void AiSettingsDialogTests::assistantControlDefaultsAndSavedOptOut()
              models->itemIcon(models->findData("text-model")).pixmap(20).toImage());
     models->setCurrentIndex(audio);
     QCOMPARE(defaults.result().codexModel,QString("audio-model"));
+    QCOMPARE(defaults.result().codexReasoningEffort,QString("high"));
     control->setChecked(false);
     const auto disabled = defaults.result();
     QVERIFY(!disabled.agentControlEnabled);
@@ -179,7 +190,7 @@ void AiSettingsDialogTests::assistantControlDefaultsAndSavedOptOut()
 void AiSettingsDialogTests::acpArgumentsAreLiteralAndToolsRequireExternalControl()
 {
     settings::AssistiveSettings initial;
-    initial.aiProvider = "acp";
+    initial.aiProvider = okuflow::AssistantProvider::Acp;
     initial.acpExecutable = "agent.exe";
     AiSettingsDialog dialog(initial);
     QVERIFY(!Accessible<QLineEdit>(dialog, "API Key"));
@@ -272,7 +283,7 @@ void AiSettingsDialogTests::acpProviderPreservesHiddenCodexPreferences()
     QCOMPARE(attempt.warnings, 0);
     QCOMPARE(accepted.count(), 1);
     const settings::AssistiveSettings result = dialog.result();
-    QCOMPARE(result.aiProvider, QStringLiteral("acp"));
+    QCOMPARE(result.aiProvider, okuflow::AssistantProvider::Acp);
     QCOMPARE(result.acpExecutable, server->text());
     QCOMPARE(result.codexCodingEnabled, initial.codexCodingEnabled);
     QCOMPARE(result.codexInternetEnabled, initial.codexInternetEnabled);
@@ -353,7 +364,7 @@ void AiSettingsDialogTests::textEditorsTraverseWithTab()
 {
     QFETCH(QString, provider);
     settings::AssistiveSettings initial;
-    initial.aiProvider = provider;
+    initial.aiProvider = ParseAssistantProvider(provider);
     initial.assistantInstructions = QStringLiteral("Answer concisely.");
     initial.vlmPrompt = QStringLiteral("Describe the diagram.");
     AiSettingsDialog dialog(initial);
@@ -405,7 +416,7 @@ void AiSettingsDialogTests::narrowGroupsKeepFieldsReachable()
 {
     QFETCH(QString, provider);
     settings::AssistiveSettings initial;
-    initial.aiProvider = provider;
+    initial.aiProvider = ParseAssistantProvider(provider);
     AiSettingsDialog dialog(initial);
     dialog.resize(480, 420);
     auto* scroll = dialog.findChild<QScrollArea*>();

@@ -231,7 +231,7 @@ void OkuFlowApp::ConnectClaudeCode(const QString& executable)
         config.acpAlternatives.insert(config.acpAlternatives.begin(),config.CurrentAcp());
     }
     config.SetAcp({"Claude",QDir::toNativeSeparators(setup.program),{}});
-    config.aiProvider="acp";
+    config.aiProvider=AssistantProvider::Acp;
     ApplyAssistantSettings(std::move(config),AssistantChange::Harness);
     acpModelCatalog_=setup.models;
     acpEffortCatalog_=setup.efforts;

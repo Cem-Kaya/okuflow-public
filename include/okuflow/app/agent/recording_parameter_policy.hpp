@@ -7,6 +7,16 @@ struct RecordingPreferenceSession {
     QString id, startedAt;
     bool stoppable{};
 };
+// Reject the entire patch before schema validation, even when a read-only
+// value is unchanged. The service and direct planner must report the same error.
+inline bool HasReadOnlyRecordingPreference(const QJsonObject& patch) {
+    for(auto it=patch.begin();it!=patch.end();++it) {
+        const auto* parameter=FindParameter(it.key().toStdString());
+        if(parameter && parameter->group==ParameterGroup::Recording && parameter->access==ParameterAccess::UiOnly)
+            return true;
+    }
+    return false;
+}
 // Pure microphone planning; deprecated canvas input is atomically rejected.
 // Runtime provides opaque installed microphone handles
 // and the exact current recording identity. No device or file is touched here.

@@ -22,7 +22,7 @@ namespace okuflow {
 namespace {
 QString Id() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
 bool Codex(const settings::AssistiveSettings& config) {
-    return config.aiProvider.trimmed().compare(QStringLiteral("codex"),Qt::CaseInsensitive)==0;
+    return config.aiProvider == AssistantProvider::Codex;
 }
 std::array<AgentControlPanel*,2> AgentPanels(MainWindow* main, AssistiveFeatureManager* assistive)
 {
@@ -244,7 +244,7 @@ void OkuFlowApp::RefreshAgentControlSettings()
     const auto& config=settingsController_->MutableSettings().assistive;
     const QString program=CodexAppServerClient::ResolveExecutablePath(config.codexExecutablePath);
     const bool embedded = Codex(config) && config.agentControlEnabled;
-    const auto identity=QJsonDocument(QJsonArray{config.aiProvider,program,config.codexModel,
+    const auto identity=QJsonDocument(QJsonArray{AssistantProviderId(config.aiProvider),program,config.codexModel,
         config.codexReasoningEffort,config.assistantInstructions,config.acpExecutable,
         QJsonArray::fromStringList(config.acpArguments),config.acpModel,config.acpEffort,config.acpTools,config.externalMcpEnabled,
         config.agentControlEnabled,config.codexCodingEnabled,config.codexInternetEnabled,
@@ -262,14 +262,14 @@ void OkuFlowApp::RefreshAgentControlSettings()
     controlService_->SetEnabled(embedded,config.externalMcpEnabled);
     agentCodex_->Configure(program,config.codexModel,config.codexReasoningEffort,config.assistantInstructions);
     const bool offerTools = agentIpc_->SetEnabled(config.externalMcpEnabled) &&
-        config.externalMcpEnabled && config.aiProvider == "acp" && config.acpTools;
+        config.externalMcpEnabled && config.aiProvider == AssistantProvider::Acp && config.acpTools;
     assistiveManager_->Runtime().SetAcpBridge(
         offerTools ? QDir(QCoreApplication::applicationDirPath()).filePath("okuflow_mcp.exe") : QString(),
         offerTools ? agentIpc_->InstanceSelector() : QString());
     const bool reconfigured=agentConfigDigest_!=previousDigest;
     if (reconfigured) RefreshChatPickers();
     for (auto* chat : {mainWindow_->assistantChatView(),assistiveManager_->Overlay().chatView()}) {
-        const bool local = config.aiProvider == "acp";
+        const bool local = config.aiProvider == AssistantProvider::Acp;
         chat->connectButton()->setVisible(!local);
         if (local) {
             chat->SetConnectionState(false);

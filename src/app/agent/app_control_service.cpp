@@ -1,6 +1,7 @@
 #include "okuflow/app/agent/app_control_service.hpp"
 #include "okuflow/app/agent/control_schema.hpp"
 #include "okuflow/app/agent/parameter_registry.hpp"
+#include "okuflow/app/agent/recording_parameter_policy.hpp"
 #include <QCryptographicHash>
 #include <chrono>
 #include <QJsonArray>
@@ -26,27 +27,7 @@ bool Matches(const QJsonValue& value, const QJsonObject& schema) {
 bool IsView(Field field) { return field == Field::ZoomEnabled || field == Field::ZoomAmount
     || field == Field::CenterX || field == Field::CenterY || field == Field::Framing; }
 QString ResultFieldName(ToolId tool, Field field) {
-    if (static_cast<int>(tool)<static_cast<int>(ToolId::ControlsList)) return FieldName(field);
-    static constexpr const char* ids[]{"view.zoom.enabled","view.zoom.amount","view.center.x","view.center.y","view.fit","camera.orientation","camera.selection",
-        "image.blackWhite.enabled","image.blackWhite.threshold","image.blur.enabled","image.blur.sigma","image.blur.radius",
-        "image.temporal.enabled","image.temporal.alpha","image.spatial.enabled","image.spatial.backend","image.spatial.sharpness",
-        "view.focusMarker","image.stabilization.enabled","image.keystone.enabled","image.colors.schemeId","image.contrast","image.brightness",
-        "image.autoContrast.enabled","image.autoContrast.strength","image.textClarity.enabled","image.textClarity.flatten.enabled","image.textClarity.flatten.strength",
-        "image.textClarity.adaptive.enabled","image.textClarity.adaptive.sauvolaStrength","image.textClarity.adaptive.softness","image.textClarity.polarity",
-        "image.textClarity.strokeWeight","image.textClarity.smartSharpen.enabled","image.textClarity.smartSharpen.strength","image.textClarity.clahe.enabled",
-        "image.textClarity.clahe.clipLimit","image.textClarity.twoColor","image.textClarity.hysteresis.enabled","image.textClarity.hysteresis.strength",
-        "image.textClarity.selectiveSharpen","image.textClarity.focusDetection.enabled","image.textClarity.focusDetection.threshold","image.textClarity.glare.enabled",
-        "image.textClarity.glare.strength"};
-    const auto index=static_cast<size_t>(field);
-    if(index<std::size(ids))return QString::fromLatin1(ids[index]);
-    if(field==Field::CustomColorRecipe)return {};
-    if(field==Field::DebugView)return "image.debugView";
-    if(field==Field::SuperResEnabled)return "image.superResolution.enabled";
-    if(field==Field::SuperResStrength)return "image.superResolution.strength";
-    if(field==Field::SuperResPrefer2x)return "image.superResolution.prefer2x";
-    if(field==Field::SuperResUltra1440p)return "image.superResolution.ultra1440p";
-    if(field==Field::SuperResPerformanceOverride)return "image.superResolution.performanceOverride";
-    return FieldName(field);
+    return static_cast<int>(tool) < static_cast<int>(ToolId::ControlsList) ? FieldName(field) : ParameterId(field);
 }
 QJsonValue ResultFieldValue(ToolId tool, Field field, QJsonValue value) {
     if (static_cast<int>(tool)<static_cast<int>(ToolId::ControlsList)) return value;
@@ -57,9 +38,8 @@ QJsonValue ResultFieldValue(ToolId tool, Field field, QJsonValue value) {
 bool IsFlash(Field field) { return field == Field::Scheme || field == Field::Contrast || field == Field::Brightness; }
 void DeriveParameterPolicy(ControlPlan& plan) {
     for(const auto& write:plan.writes) {
-        const auto id=ResultFieldName(ToolId::ControlsList,write.field).toStdString();
-        const auto* descriptor=FindParameter(id);if(!descriptor)continue;
-        if(descriptor->requiresUiApproval) {
+        const auto* descriptor=FindParameter(write.field);if(!descriptor)continue;
+        if(descriptor->requiresUiApproval()) {
             plan.requiresApproval=true;
             if(descriptor->permission!=ParameterPermission::Source)plan.approvalDomain=ApprovalDomain::Configuration;
         }
@@ -81,31 +61,13 @@ void BindViewAuthority(ControlPlan& plan, ToolId tool, const IAppControlTarget& 
 }
 }
 QString FieldName(Field field) {
-    static constexpr const char* names[]{"zoomEnabled","zoomAmount","centerX","centerY","framing","rotation","camera",
-        "blackWhite","threshold","blur","blurSigma","blurRadius","temporal","temporalAlpha","spatial","upscaler","sharpness",
-        "focusMarker","stabilization","keystone","scheme","contrast","brightness","autoContrast","autoContrastStrength","textClarity",
-        "flatten","flattenStrength","adaptive","sauvola","softness","polarity","stroke","smartSharpen","smartStrength","clahe",
-        "claheLimit","twoColor","hysteresis","hysteresisStrength","selectiveSharpen","focusDetection","focusThreshold","glare",
-        "glareStrength","preset","presetList","recording",
-        "assistant_preferences.sceneExplain","assistant_preferences.overlayEnabled","assistant_preferences.provider",
-        "assistant_preferences.codexModel","assistant_preferences.codexReasoning",
-        "assistant_preferences.instructions","assistant_preferences.explainPrompt","assistant_preferences.ttsVoice",
-        "assistant_preferences.ttsRate","notes_output.lectureNotes",
-        "image.debug","image.superRes.enabled","image.superRes.strength","image.superRes.prefer2x",
-        "image.superRes.ultra1440p","image.superRes.performanceOverride","image.stabilization.bumpHold",
-        "image.keystone.paused","image.colors.custom.mode","image.colors.custom.stopCount",
-        "image.colors.custom.stops","image.colors.custom.stepped","customColorRecipe",
-        "view.presentationRate","view.virtualJoystick","view.zoomWheelAcceleration",
-        "ui.mode","ui.inspectorWidth","ui.language","ui.hidden","ui.sectionExpanded","ui.assistiveDock","ui.assistiveGeometry",
-        "ui.setupPromptDeclined","ui.activeTab","annotation.color","annotation.width","annotation.textSize","annotation.dashed",
-        "annotation.shape","annotation.captureOnExit","annotation.tool","annotation.enabled",
-        "camera.format","camera.acceleration","camera.phoneTorch","recording.microphone","recording.canvas","notes_output.root",
-        "image.uct.gpu.detector","image.uct.gpu.recognizer","image.uct.cpu.detector","image.uct.cpu.recognizer","video.selection",
-        "image.uct.enabled","image.uct.showOriginal"};
-    const auto index = static_cast<std::size_t>(field);
-    return index < std::size(names) ? QString::fromLatin1(names[index]) : QString();
+    const auto* descriptor = FindControlField(field);
+    return descriptor ? QString::fromLatin1(descriptor->name().data(), qsizetype(descriptor->name().size())) : QString{};
 }
-QString ParameterId(Field field) { return ResultFieldName(ToolId::ControlsList,field); }
+QString ParameterId(Field field) {
+    const auto* descriptor = FindControlField(field);
+    return descriptor ? QString::fromLatin1(descriptor->id.data(), qsizetype(descriptor->id.size())) : QString{};
+}
 ControlResult ControlResult::Failure(const QString& code, bool retryable) {
     static const QStringList allowed{"invalid_argument","out_of_range","unavailable","busy","user_interacting","modal_active",
         "consent_required","consent_denied","denied_by_policy","not_found","already_active","stale_state","stale_observation",
@@ -143,12 +105,13 @@ QString AppControlService::Begin(const ContextSpec& spec) {
     Context context;
     context.id = Id(); context.spec = spec;
     if(spec.kind==ContextKind::ExternalLease)context.spec.currentViewFrames=false;
-    else if(spec.currentViewFrames)context.spec.grants.frames=true;
+    context.spec.grants.frames=false;
+    context.SetFrameGrant(spec.grants.frames || context.spec.currentViewFrames);
     context.operationAuthority=std::make_shared<AdmittedControlAuthority>();
     context.operationAuthority->owner=spec.owner;context.operationAuthority->kind=spec.kind;
     operationAuthorities_.push_back(context.operationAuthority);
     if (spec.kind == ContextKind::EmbeddedTurn && nextFrameOwner_ == spec.owner
-        && nextFrameSource_ == sourceEpoch_ && Now() < nextFrameExpires_) context.spec.grants.frames = true;
+        && nextFrameSource_ == sourceEpoch_ && Now() < nextFrameExpires_) context.SetFrameGrant(true);
     nextFrameOwner_.clear();
     // Embedded turns have no standing source-change grant.
     if (spec.kind == ContextKind::EmbeddedTurn) context.spec.grants.source = false;
@@ -198,6 +161,7 @@ void AppControlService::RetireOwner(const QString& owner) {
     if (context_ && context_->spec.owner == owner) {
         if (approval_ && approval_->contextId == context_->id) approval_.reset();
         if (context_->active) { End(context_->id); stopped = true; }
+        context_->SetFrameGrant(false);
         context_->spec.grants = {};
     }
     if (!stopped) {
@@ -211,7 +175,7 @@ void AppControlService::SetGrants(const QString& id, const ControlGrants& grants
     if (context_->spec.kind == ContextKind::ExternalLease) return; // immutable lease bundle
     const bool recordingRevoked = context_->spec.grants.recording && !grants.recording;
     if(context_->spec.grants.photos && !grants.photos)context_->operationAuthority->photosRevoked=true;
-    if (context_->spec.grants.frames != grants.frames) ++context_->frameGrantGeneration;
+    context_->SetFrameGrant(grants.frames);
     context_->spec.grants = grants; context_->spec.grants.source = false;
     if (recordingRevoked) target_.StopOwnedRecording(context_->spec.owner);
     Event(*context_, "grant_changed");
@@ -222,7 +186,7 @@ void AppControlService::SourceChanged() {
     approval_.reset();
     nextFrameOwner_.clear();
     if (context_) {
-        if(!context_->spec.currentViewFrames)context_->spec.grants.frames=false;
+        if(!context_->spec.currentViewFrames)context_->SetFrameGrant(false);
         Event(*context_, "source_changed");
     }
 }
@@ -231,7 +195,7 @@ void AppControlService::RevokeFrameGrant(const QString& owner) {
     if (owner.isEmpty()) return;
     if (nextFrameOwner_ == owner) nextFrameOwner_.clear();
     if (context_ && context_->spec.owner == owner && context_->spec.kind == ContextKind::EmbeddedTurn) {
-        context_->spec.grants.frames = false;
+        context_->SetFrameGrant(false);
         Event(*context_,"grant_changed");
     }
 }
@@ -392,7 +356,7 @@ bool AppControlService::HasDomainGrant(const Context& context, ToolId tool, cons
     if (plan.requiresRecording && !context.spec.grants.recording) return false;
     const auto external = context.spec.kind == ContextKind::ExternalLease;
     for (const auto& write : plan.writes) {
-        const auto id=ParameterId(write.field).toStdString();const auto* parameter=FindParameter(id);
+        const auto* parameter=FindParameter(write.field);
         if(parameter && parameter->permission==ParameterPermission::Source && (!external || !context.spec.grants.source))return false;
         if (write.field==Field::AssistantSceneExplain && write.value.toBool() && !context.spec.grants.frames) return false;
         if (write.field==Field::AnnotationCaptureOnExit && write.value.toBool() && !context.spec.grants.photos) return false;
@@ -444,7 +408,7 @@ void AppControlService::Dispatch(const ControlRequest& request, ControlCompletio
     if (request.callKey.isEmpty() || request.callKey.size() > 256) { completion(ControlResult::Failure("invalid_argument")); return; }
     const auto* descriptor = FindControlTool(request.tool.toStdString(), edition_);
     if (!descriptor) { completion(ControlResult::Failure("denied_by_policy")); return; }
-    if(descriptor->id==ToolId::RecordingSettingsSet && request.arguments.contains("recording.canvas")) {
+    if(descriptor->id==ToolId::RecordingSettingsSet && HasReadOnlyRecordingPreference(request.arguments)) {
         completion(ControlResult::Failure("unavailable"));return;
     }
     const auto args = Normalize(*descriptor, request.arguments);
@@ -689,13 +653,11 @@ ControlResult AppControlService::Run(Context& context, ToolId tool, const QJsonO
         return ControlResult::Failure("budget_exhausted");
     if (plan.approvalDomain == ApprovalDomain::Configuration) {
         const bool providerChanged = std::any_of(plan.writes.begin(),plan.writes.end(),[&](const FieldWrite& write) {
-            const bool sensitive = write.field == Field::AssistantProvider || write.field == Field::AssistantCodexModel
-                || write.field == Field::AssistantReasoning
-                || write.field == Field::AssistantInstructions || write.field == Field::AssistantExplainPrompt;
-            return sensitive && fields.at(write.field) != write.value;
+            const auto* descriptor = FindParameter(write.field);
+            return descriptor && descriptor->isAssistantConfiguration() && fields.at(write.field) != write.value;
         });
         if (providerChanged) {
-            context.spec.grants.frames = false;
+            context.SetFrameGrant(false);
             if (nextFrameOwner_ == context.spec.owner) { nextFrameOwner_.clear(); nextFrameExpires_ = 0; }
             Event(context,"grant_changed");
         }
@@ -898,7 +860,7 @@ ControlResult AppControlService::ResolveApproval(const QString& id, bool allow) 
             // turn with this narrowly scoped grant; no pixels are captured here.
             nextFrameOwner_ = context.spec.owner; nextFrameSource_ = sourceEpoch_; nextFrameExpires_ = Now()+300000;
             Event(context,"frame_grant_next_turn",{{"sourceEpoch",static_cast<qint64>(sourceEpoch_)},{"expiresAt",nextFrameExpires_}});
-        } else { context.spec.grants.frames = true; Event(context,"grant_changed"); }
+        } else { context.SetFrameGrant(true); Event(context,"grant_changed"); }
         return {{{"ok",true},{"changed",false},{"grantActivated",true}},{}};
     }
     if ((IsAsync(approval.tool) || currentPlan.asynchronous) && pendingReceipts_.size() >= 256)

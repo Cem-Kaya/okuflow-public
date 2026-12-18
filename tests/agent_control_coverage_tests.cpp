@@ -1047,6 +1047,17 @@ private slots:
             {{"annotation.enabled",true},{"annotation.tool","pointer"}});
         QVERIFY(activation.error.isEmpty());QVERIFY(activation.requiresApproval);
         QVERIFY(!Written(activation,Field::AnnotationTool)); // Native controlled activation retains this tool.
+        for (bool enable : {true,false}) {
+            auto prior = current;
+            prior[Field::AnnotationEnabled] = !enable;
+            const auto ordered = AppControlTarget::PlanUiParameterDependencies(prior,ToolId::AnnotationPreferencesSet,
+                {{"annotation.enabled",enable},{"annotation.tool","eraser"},{"annotation.color","#A1b2C3"}});
+            QVERIFY(ordered.error.isEmpty());
+            QCOMPARE(ordered.writes.size(),std::size_t(3));
+            QCOMPARE(ordered.writes[0].field,enable ? Field::AnnotationEnabled : Field::AnnotationColor);
+            QCOMPARE(ordered.writes[1].field,enable ? Field::AnnotationColor : Field::AnnotationEnabled);
+            QCOMPARE(ordered.writes[2].field,Field::AnnotationTool);
+        }
         const auto mixed=AppControlTarget::PlanUiParameterDependencies(current,ToolId::UiPreferencesSet,
             {{"ui.mode","advanced"},{"annotation.tool","pen"}});
         QCOMPARE(mixed.error,QStringLiteral("invalid_argument"));QVERIFY(mixed.writes.empty());
@@ -1097,6 +1108,16 @@ private slots:
 
     // [planner] All ten assistant preferences and the notes switch: exact field,
     // group split, protected names refused and approval only for configuration.
+    void providerSchemaMatchesTheSettingsVocabulary() {
+        QJsonArray ids;
+        for (const auto& entry : okuflow::kAssistantProviders) {
+            const auto id = entry.id.toString();
+            QCOMPARE(okuflow::ParseAssistantProvider(id),entry.provider);
+            QCOMPARE(okuflow::AssistantProviderId(entry.provider),id);
+            ids.append(id);
+        }
+        QCOMPARE(SchemaOf("assistant_preferences.provider")["enum"].toArray(),ids);
+    }
     void assistantPolicyCoversEveryAssistantAndNotesField() {
         okuflow::settings::AssistiveSettings cfg;
         const QJsonArray models{QJsonObject{{"id", cfg.codexModel}, {"supportedReasoningEfforts", QJsonArray{"low", "medium"}}},

@@ -1,5 +1,8 @@
 #pragma once
 
+#include "okuflow/common/assistant_provider.hpp"
+#include "okuflow/common/codex_reasoning.hpp"
+
 #include <QByteArray>
 #include <QRect>
 #include <QString>
@@ -118,7 +121,7 @@ struct AcpProfile {
 struct AssistiveSettings {
     bool agentControlEnabled{true};
     bool externalMcpEnabled{false};
-    QString aiProvider{QStringLiteral("codex")};
+    AssistantProvider aiProvider{kDefaultAssistantProvider};
     QString acpExecutable;
     QStringList acpArguments;
     bool acpTools{};
@@ -136,8 +139,8 @@ struct AssistiveSettings {
         acpTools=profile.tools && externalMcpEnabled;
     }
     QString codexExecutablePath;
-    QString codexModel{QStringLiteral("gpt-6-luna")};
-    QString codexReasoningEffort{QStringLiteral("low")};
+    QString codexModel{codex::kDefaultModel};
+    QString codexReasoningEffort{codex::kDefaultEffort};
     bool codexInternetEnabled{false};
     bool codexCodingEnabled{false};
     QString codexWorkspaceDirectory;

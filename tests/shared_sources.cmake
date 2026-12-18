@@ -162,7 +162,7 @@ okuflow_share_equivalent_sources(okuflow_shared_camera_source_intent_1
     SOURCES ${PROJECT_SOURCE_DIR}/src/app/agent/camera_source_intent.cpp)
 
 okuflow_share_equivalent_sources(okuflow_shared_control_registry_1
-    TARGETS codex_agent_client_tests agent_control_tests agent_control_coverage_tests image_parameter_planner_tests
+    TARGETS assistant_parameter_policy_tests codex_agent_client_tests agent_control_tests agent_control_coverage_tests image_parameter_planner_tests
     SOURCES ${PROJECT_SOURCE_DIR}/src/app/agent/control_registry.cpp)
 
 okuflow_share_equivalent_sources(okuflow_shared_control_registry_2
@@ -176,7 +176,7 @@ okuflow_share_equivalent_sources(okuflow_shared_operation_tracker_1
     SOURCES ${PROJECT_SOURCE_DIR}/src/app/agent/operation_tracker.cpp)
 
 okuflow_share_equivalent_sources(okuflow_shared_parameter_registry_1
-    TARGETS codex_agent_client_tests agent_control_tests agent_control_coverage_tests image_parameter_planner_tests mcp_app_fixture mcp_tests
+    TARGETS assistant_parameter_policy_tests codex_agent_client_tests agent_control_tests agent_control_coverage_tests image_parameter_planner_tests mcp_app_fixture mcp_tests
     SOURCES ${PROJECT_SOURCE_DIR}/src/app/agent/parameter_registry.cpp)
 
 okuflow_share_equivalent_sources(okuflow_shared_app_language_2

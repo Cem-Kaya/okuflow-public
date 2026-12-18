@@ -10,27 +10,26 @@ ControlPlan PrepareRecordingPreferencePatch(const std::map<Field,QJsonValue>& cu
     ControlPlan plan;
     // Retained legacy metadata is not an alternate recording-resolution knob.
     // Reject even a no-op before planning any microphone stop or preference.
-    if(patch.contains("recording.canvas")) {plan.error="unavailable";return plan;}
+    if(HasReadOnlyRecordingPreference(patch)) {plan.error="unavailable";return plan;}
     const auto schema=QJsonDocument::fromJson(QByteArray::fromStdString(ParameterSetSchema(ParameterGroup::Recording))).object();
-    if(!MatchesControlSchema(patch,schema)) {plan.error="invalid_argument";return plan;}
-    auto fail=[&](const char* code) {plan=ControlPlan{};plan.error=QString::fromLatin1(code);return plan;};
-    for(auto it=patch.begin();it!=patch.end();++it) {
-        const auto field=Field::RecordingMicrophone;
-        const auto existing=current.find(field);
-        if(existing==current.end())return fail("unavailable");
-        if(existing->second==it.value())continue;
-        if(recorderUnavailable)return fail("unavailable");
-        if(field==Field::RecordingMicrophone) {
-            if(it.value()!="none" && !microphones.contains(it.value().toString()))return fail("not_found");
-            plan.requiresApproval=true;plan.approvalDomain=ApprovalDomain::Configuration;
-            if(!session.id.isEmpty()) {
-                if(!session.stoppable)return fail("busy");
-                plan.targetIdentity=session.id;plan.startedAt=session.startedAt;
-                plan.requiresRecording=true;plan.asynchronous=true;plan.terminalRecording=true;
-            }
-        }
-        plan.writes.push_back({field,it.value()});
+    if(patch.size()!=1 || !MatchesControlSchema(patch,schema)) {plan.error="invalid_argument";return plan;}
+    const auto* parameter=FindParameter(patch.begin().key().toStdString());
+    if(!parameter || parameter->field!=Field::RecordingMicrophone) {
+        plan.error="invalid_argument";return plan;
     }
+    const auto existing=current.find(parameter->field);
+    if(existing==current.end()) {plan.error="unavailable";return plan;}
+    const auto value=patch.begin().value();
+    if(existing->second==value)return plan;
+    if(recorderUnavailable) {plan.error="unavailable";return plan;}
+    if(value!="none" && !microphones.contains(value.toString())) {plan.error="not_found";return plan;}
+    if(!session.id.isEmpty()) {
+        if(!session.stoppable) {plan.error="busy";return plan;}
+        plan.targetIdentity=session.id;plan.startedAt=session.startedAt;
+        plan.requiresRecording=true;plan.asynchronous=true;plan.terminalRecording=true;
+    }
+    plan.requiresApproval=true;plan.approvalDomain=ApprovalDomain::Configuration;
+    plan.writes.push_back({parameter->field,value});
     return plan;
 }
 

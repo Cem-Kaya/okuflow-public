@@ -1035,7 +1035,7 @@ bool OkuFlowApp::Initialize()
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexServerStateChanged,
             this, [this,mainChat,floatingChat](bool ready, const QString& status) {
                 codexReady_ = ready;
-                if (settingsController_->MutableSettings().assistive.aiProvider == "acp") return;
+                if (settingsController_->MutableSettings().assistive.aiProvider == AssistantProvider::Acp) return;
                 SetLiveText(uiState_->assistantConnectionLabel_, status,
                             LivePoliteness::kPolite,
                             QStringLiteral("Codex connection status"));
@@ -1048,7 +1048,7 @@ bool OkuFlowApp::Initialize()
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexAccountChanged,
             this, [this,mainChat,floatingChat](bool signedIn, const QString& label, const QString& planType) {
                 codexSignedIn_ = signedIn;
-                if (settingsController_->MutableSettings().assistive.aiProvider == "acp") return;
+                if (settingsController_->MutableSettings().assistive.aiProvider == AssistantProvider::Acp) return;
                 const QString plan = planType.trimmed();
                 const QString account = plan.isEmpty()
                     ? label
@@ -1072,7 +1072,7 @@ bool OkuFlowApp::Initialize()
             });
     connect(&assistiveManager_->Runtime(), &AssistiveRuntime::CodexModelsChanged,
             this, [this,floatingChat](const QStringList&, const QString& selectedModel) {
-                if (!selectedModel.isEmpty() && settingsController_->MutableSettings().assistive.aiProvider == "codex") {
+                if (!selectedModel.isEmpty() && settingsController_->MutableSettings().assistive.aiProvider == AssistantProvider::Codex) {
                     for (QLabel* label : {uiState_->assistantConnectionLabel_, floatingChat->connectionLabel()})
                         label->setToolTip(QStringLiteral("Vision model: %1").arg(selectedModel));
                 }

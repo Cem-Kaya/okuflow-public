@@ -14,6 +14,7 @@
 #include <memory>
 
 #include "okuflow/common/codex_json_rpc_process.hpp"
+#include "okuflow/common/codex_reasoning.hpp"
 
 QT_BEGIN_NAMESPACE
 class QTimer;
@@ -191,7 +192,7 @@ private:
     QString preferredModel_;
     QString selectedModel_;
     QString appServerIdentity_;
-    QString reasoningEffort_{QStringLiteral("low")};
+    QString reasoningEffort_{codex::kDefaultEffort};
     QString assistantInstructions_;
     QString workspaceDirectory_;
     bool initialized_{false};

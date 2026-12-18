@@ -32,6 +32,7 @@ public:
     void SynchronizeNativeState() override { NoticeNativeChanges(); }
     void EndFieldPlan() override;
     void FinalizeMutationReceipt() override;
+    std::optional<settings::AssistiveSettings> TakePendingAssistantSelection();
     bool Save() override;
     bool IsApplyingControlledTransition() const { return applying_; }
     QJsonObject Query(ToolId tool, const QJsonObject& args) const override;
@@ -153,5 +154,6 @@ private:
     mutable QString assistantVoiceInventoryEngine_;
     bool assistantParametersPending_{}, assistantParametersQueued_{}, assistantSettingsSaved_{true};
     bool assistantRuntimeSettingsPending_{};
+    std::optional<settings::AssistiveSettings> assistantSelectionBefore_;
 };
 } // namespace okuflow::agent

@@ -357,6 +357,7 @@ private:
     void EditAssistantSettings(bool addAgent, bool control, const settings::AcpProfile& preset={});
     enum class AssistantChange { Settings, Harness, Model };
     void ApplyAssistantSettings(settings::AssistiveSettings settings, AssistantChange change=AssistantChange::Settings);
+    void SyncAssistantSettings(const settings::AssistiveSettings& previous, AssistantChange change);
     void BindChatPickers();
     void RefreshChatPickers();
     void SelectChatHarness(int index);

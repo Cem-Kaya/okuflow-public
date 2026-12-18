@@ -14,6 +14,7 @@ const QString kDocument=QStringLiteral("media-0123456789abcdef0123456789abcdef")
 struct SyntheticMediaTarget final:IAppControlTarget {
     int executions{}, applied{}, stopped{};
     bool observationCurrent{true};
+    AuthorizedObservation frame;
     QString ownedSource;
     quint64 generation{1};
     QJsonObject State()const override{return {{"video",Query(ToolId::VideoState,{})}};}
@@ -35,8 +36,12 @@ struct SyntheticMediaTarget final:IAppControlTarget {
         return {{"ok",true},{"documentId",kDocument},{"selectionGeneration",qint64(generation)},
                 {"selectedPts100ns",10050000},{"kind","file"},{"state","paused"}};
     }
-    void Execute(ToolId,const QJsonObject&,const QString&,ContextKind,ControlCompletion completion)override {
+    void Execute(ToolId tool,const QJsonObject&,const QString&,ContextKind,ControlCompletion completion)override {
         ++executions;
+        if(tool==ToolId::Observe) {
+            completion({{{"ok",true}},QByteArray("synthetic"),frame});
+            return;
+        }
         completion({{{"ok",true},{"pending",true},{"operationId","native-operation"},{"state","starting"}},{}});
     }
     bool ModalActive()const override{return false;}
@@ -156,9 +161,16 @@ private slots:
         SyntheticMediaTarget target;AppControlService service(target,CatalogEdition::DevFull);
         service.SetEnabled(true,false);
         const auto context=service.Begin({ContextKind::EmbeddedTurn,"owner",1,{true,false,false,false}});
-        AuthorizedObservation observation{context,service.Stamp(),0,1,0};
-        observation.immutableSource=true;observation.documentId=kDocument;
-        observation.documentGeneration=observation.selectionGeneration=1;observation.mediaPts100ns=10050000;
+        // Supply only frame provenance. The service owns the consent generation.
+        target.frame.stamp=service.Stamp();
+        target.frame.frameSequence=1;
+        target.frame.immutableSource=true;target.frame.documentId=kDocument;
+        target.frame.documentGeneration=target.frame.selectionGeneration=1;target.frame.mediaPts100ns=10050000;
+        const auto delivered=Call(service,context,"image","view_observe");
+        QVERIFY(delivered.observation);
+        const auto& observation=*delivered.observation;
+        QVERIFY(observation.immutableSource);
+        QCOMPARE(observation.documentId,kDocument);
         QVERIFY(service.AuthorizeFrameDelivery(observation));
         target.observationCurrent=false;
         QVERIFY(!service.AuthorizeFrameDelivery(observation));

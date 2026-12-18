@@ -1,5 +1,8 @@
 #pragma once
 
+#include "okuflow/common/assistant_provider.hpp"
+#include "okuflow/common/codex_reasoning.hpp"
+
 #if defined(_WIN32) || defined(Q_MOC_RUN)
 
 #include <QObject>
@@ -42,10 +45,10 @@ struct NotesWorkState;
 // non-empty, takes precedence over the corresponding OKUFLOW_* environment
 // variable; empty fields fall back to the environment variable.
 struct AssistiveRuntimeConfig {
-    QString aiProvider{QStringLiteral("codex")};
+    AssistantProvider aiProvider{kDefaultAssistantProvider};
     QString codexExecutablePath;
-    QString codexModel{QStringLiteral("gpt-6-luna")};
-    QString codexReasoningEffort{QStringLiteral("low")};
+    QString codexModel{codex::kDefaultModel};
+    QString codexReasoningEffort{codex::kDefaultEffort};
     bool codexInternetEnabled{false};
     bool codexCodingEnabled{false};
     QString codexWorkspaceDirectory;

@@ -36,9 +36,12 @@ ControlPlan AppControlTarget::PrepareRecordingParameters(ToolId tool,const QJson
         const auto schema=QJsonDocument::fromJson(QByteArray::fromStdString(ParameterGetSchema(ParameterGroup::Recording))).object();
         if(!MatchesControlSchema(args,schema)) {plan.error="invalid_argument";return plan;}
         const auto filter=args["fields"].toArray();
-        for(const auto& [id,field]:{std::pair{"recording.microphone",Field::RecordingMicrophone},
-                                  std::pair{"recording.canvas",Field::RecordingCanvas}})
-            if((filter.isEmpty() || filter.contains(QString::fromLatin1(id))) && fields.contains(field))plan.observedFields.push_back(field);
+        for(const auto& entry:ParameterRegistry()) {
+            if(entry.group!=ParameterGroup::Recording)continue;
+            const auto name=QString::fromLatin1(entry.id.data(),qsizetype(entry.id.size()));
+            if((filter.isEmpty() || filter.contains(name)) && fields.contains(entry.field))
+                plan.observedFields.push_back(entry.field);
+        }
         return plan;
     }
     if(tool!=ToolId::RecordingSettingsSet) {plan.error="invalid_argument";return plan;}
@@ -95,9 +98,10 @@ QJsonObject AppControlTarget::QueryRecordingParameters(ToolId tool,const QJsonOb
             {"label",QStringLiteral("Microphone %1").arg(microphones.size())}});
         else ++omitted;
     }
-    for(const auto& [id,field]:{std::pair{"recording.microphone",Field::RecordingMicrophone},
-                              std::pair{"recording.canvas",Field::RecordingCanvas}}) {
-        const auto name=QString::fromLatin1(id);
+    for(const auto& entry:ParameterRegistry()) {
+        if(entry.group!=ParameterGroup::Recording)continue;
+        const auto field=entry.field;
+        const auto name=QString::fromLatin1(entry.id.data(),qsizetype(entry.id.size()));
         if(!filter.isEmpty() && !filter.contains(name))continue;
         const auto found=fields.find(field);
         const bool available=found!=fields.end() && app_.recordingManager_ && !app_.recordingManager_->IsWorkerAbandoned();
@@ -108,7 +112,7 @@ QJsonObject AppControlTarget::QueryRecordingParameters(ToolId tool,const QJsonOb
         QJsonObject row{{"requested",value},{"effective",available && !missingMic?value:QJsonValue(QJsonValue::Null)},
             {"saved",saved},{"available",available && !missingMic},{"writable",available},
             {"unsupportedReason",!available?"recorder_unavailable":missingMic?"microphone_unavailable":""},
-            {"persistence","shared_saved"},{"requiresUi",field==Field::RecordingMicrophone},{"appliesTo","next_recording"}};
+            {"persistence","shared_saved"},{"requiresUi",entry.requiresUiApproval()},{"appliesTo","next_recording"}};
         if(field==Field::RecordingCanvas) {
             row["requested"]="source";row["effective"]="source";row["saved"]=QJsonValue(QJsonValue::Null);
             row["available"]=false;row["writable"]=false;row["requiresUi"]=false;

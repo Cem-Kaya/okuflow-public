@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Switching Assistant providers through an approved control now updates
+  both chat pickers and starts a fresh conversation. Unsent text stays in
+  the draft and the previous camera attachment is cleared.
+- Codex model changes now use the same reasoning effort choices in chat,
+  AI Settings and Assistant controls.
+- Revoking camera frame access invalidates previously authorized images
+  even if you grant access again during the same turn.
+
 - The Assistant picker detects Claude Code for Windows and offers a verified
   adapter setup. It checks the connection before switching profiles and keeps
   tool sharing off for the new agent.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "okuflow/app/agent/control_registry.hpp"
+#include "okuflow/app/agent/parameter_registry.hpp"
 #include <QByteArray>
 #include <QJsonObject>
 #include <QObject>
@@ -16,27 +16,6 @@
 
 namespace okuflow::agent {
 
-enum class Field {
-    ZoomEnabled, ZoomAmount, CenterX, CenterY, Framing, Rotation, Camera,
-    BlackWhite, Threshold, Blur, BlurSigma, BlurRadius, Temporal, TemporalAlpha,
-    Spatial, Upscaler, Sharpness, FocusMarker, Stabilization, Keystone,
-    Scheme, Contrast, Brightness, AutoContrast, AutoContrastStrength, TextClarity,
-    Flatten, FlattenStrength, Adaptive, Sauvola, Softness, Polarity, Stroke,
-    SmartSharpen, SmartStrength, Clahe, ClaheLimit, TwoColor, Hysteresis,
-    HysteresisStrength, SelectiveSharpen, FocusDetection, FocusThreshold,
-    Glare, GlareStrength, Preset, PresetList, Recording,
-    AssistantSceneExplain, AssistantOverlay, AssistantProvider, AssistantCodexModel, AssistantReasoning,
-    AssistantInstructions, AssistantExplainPrompt, AssistantVoice, AssistantTtsRate, LectureNotes,
-    DebugView, SuperResEnabled, SuperResStrength, SuperResPrefer2x, SuperResUltra1440p,
-    SuperResPerformanceOverride, BumpHold, KeystonePaused, CustomColorMode, CustomColorStopCount,
-    CustomColorStops, CustomColorStepped, CustomColorRecipe, PresentationRate, VirtualJoystick, ZoomWheelAcceleration,
-    UiMode, UiInspectorWidth, UiLanguage, UiHidden, UiSectionExpanded, UiAssistiveDock, UiAssistiveGeometry,
-    UiSetupPromptDeclined, UiActiveTab, AnnotationColor, AnnotationWidth, AnnotationTextSize, AnnotationDashed,
-    AnnotationShape, AnnotationCaptureOnExit, AnnotationTool, AnnotationEnabled,
-    CameraFormat, CameraAcceleration, CameraTorch, RecordingMicrophone, RecordingCanvas, NotesRoot,
-    UctGpuDetector, UctGpuRecognizer, UctCpuDetector, UctCpuRecognizer,
-    VideoSelection, UctEnabled, UctShowOriginal
-};
 enum class ContextKind { EmbeddedTurn, ExternalLease };
 // Native admitted work may outlive a normally completed embedded turn. This
 // GUI-thread-only token retains revocation, never image or source permission.
@@ -204,6 +183,11 @@ private:
         int mutations{}, approvals{}, observations{};
         int imageBytes{}, imagesDelivered{};
         quint64 frameGrantGeneration{};
+        // Reauthorizing the same view must never revive an old observation.
+        void SetFrameGrant(bool allowed) {
+            if (spec.grants.frames != allowed) ++frameGrantGeneration;
+            spec.grants.frames = allowed;
+        }
         int readsInFlight{}, mutationsInFlight{};
         double tokens{4};
         qint64 refill{}, compositeAt{-2000};

@@ -20,19 +20,6 @@ QString Handle(std::map<QString,QString>& handles, const QString& identity, cons
     if (inserted) entry->second=prefix+QUuid::createUuid().toString(QUuid::Id128);
     return entry->second;
 }
-QString Canvas(RecordingCanvasMode mode) {
-    static const QStringList values{"source","1080p","1440p","2160p","720p","480p","360p"};
-    const auto index=static_cast<int>(mode); return index>=0 && index<values.size()?values[index]:QString();
-}
-std::optional<Field> CaptureField(QString id) {
-    if(id=="camera.orientation")return Field::Rotation;
-    if(id=="camera.selection")return Field::Camera;
-    if(id=="camera.format")return Field::CameraFormat;
-    if(id=="camera.acceleration")return Field::CameraAcceleration;
-    if(id=="camera.phoneTorch")return Field::CameraTorch;
-    if(id=="notes_output.root")return Field::NotesRoot;
-    return {};
-}
 }
 void AppControlTarget::RememberOutputRoot(const QString& path) {
     if(path.isEmpty() || approvedOutputRoots_.contains(path))return;
@@ -72,17 +59,20 @@ ControlPlan AppControlTarget::PrepareCaptureParameters(ToolId tool,const QJsonOb
         for(const auto& descriptor:ParameterRegistry()) {
             const auto id=QString::fromUtf8(descriptor.id.data(),descriptor.id.size());
             if(descriptor.group!=group || (!filter.isEmpty() && !filter.contains(id)))continue;
-            if(const auto field=CaptureField(id))plan.observedFields.push_back(*field);
+            if(descriptor.isCapturePreference())plan.observedFields.push_back(descriptor.field);
         }
         return plan;
     }
     for(auto it=args.begin();it!=args.end();++it) {
-        const auto field=CaptureField(it.key());
-        if(!field){plan.error="invalid_argument";return plan;}
-        const bool retryTorch=*field==Field::CameraTorch && app_.cameraActive_
+        const auto* descriptor=FindParameter(it.key().toStdString());
+        if(!descriptor || descriptor->group!=group || !descriptor->isCapturePreference()) {
+            plan.error="invalid_argument";return plan;
+        }
+        const auto field=descriptor->field;
+        const bool retryTorch=field==Field::CameraTorch && app_.cameraActive_
             && app_.mediaCapture_.PhoneTorchAvailable() && app_.mediaCapture_.PhoneTorchEnabled()!=it.value().toBool();
-        if(fields.at(*field)==it.value() && !retryTorch)continue;
-        if(*field==Field::NotesRoot) {
+        if(fields.at(field)==it.value() && !retryTorch)continue;
+        if(field==Field::NotesRoot) {
             if(app_.vlmAssistEnabled_){plan.error="denied_by_policy";return plan;}
             const auto path=std::find_if(directoryHandles_.begin(),directoryHandles_.end(),[&](const auto& entry){return entry.second==it.value().toString();});
             if(path==directoryHandles_.end() || !UserDataPaths::ValidateRoot(path->first,{},false).ok){plan.error="not_found";return plan;}
@@ -90,11 +80,11 @@ ControlPlan AppControlTarget::PrepareCaptureParameters(ToolId tool,const QJsonOb
             plan.requiresApproval=true;plan.approvalDomain=ApprovalDomain::Configuration;
             plan.targetIdentity=it.value().toString();
             plan.targetDisplay=QFileInfo(path->first).fileName().left(80);
-        } else if(*field==Field::Camera) {
+        } else if(field==Field::Camera) {
             const auto source=Prepare(ToolId::CameraSelect,{{"cameraHandle",it.value()}},owner);
             if(!source.error.isEmpty())return source;
             plan.targetIdentity=source.targetIdentity;plan.targetDisplay=source.targetDisplay;plan.asynchronous=true;
-        } else if(*field==Field::CameraFormat) {
+        } else if(field==Field::CameraFormat) {
             if(it.value()!="automatic") {
                 if(args.contains("camera.selection") && args["camera.selection"]!=fields.at(Field::Camera)) {plan.error="invalid_argument";return plan;}
                 const auto found=std::find_if(formatHandles_.begin(),formatHandles_.end(),[&](const auto& entry){return entry.second==it.value().toString();});
@@ -103,7 +93,7 @@ ControlPlan AppControlTarget::PrepareCaptureParameters(ToolId tool,const QJsonOb
                     || app_.uiState_->cameraFormatCombo_->findData(found->first.mid(link.size()+1))<0){plan.error="not_found";return plan;}
             }
             plan.asynchronous=true;
-        } else if(*field==Field::CameraAcceleration) {
+        } else if(field==Field::CameraAcceleration) {
             if(args.contains("camera.selection") && args["camera.selection"]!=fields.at(Field::Camera)){plan.error="invalid_argument";return plan;}
             const auto link=app_.cameraIntent_.Requested().identity.symbolicLink;
             const auto camera=std::find_if(app_.cameras_.begin(),app_.cameras_.end(),[&](const auto& item){return QString::fromStdWString(item.symbolicLink)==link;});
@@ -111,18 +101,18 @@ ControlPlan AppControlTarget::PrepareCaptureParameters(ToolId tool,const QJsonOb
             const auto setting=app_.settingsController_->Settings().cameraAcceleration.value(link);
             if(it.value()=="accelerated" && setting.lastRung!="zeroCopy" && setting.lastRung!="acceleratedCopy") {plan.error="unavailable";return plan;}
             plan.asynchronous=true;
-        } else if(*field==Field::CameraTorch) {
+        } else if(field==Field::CameraTorch) {
             if(!app_.cameraActive_ || !app_.mediaCapture_.PhoneTorchAvailable()){plan.error="unavailable";return plan;}
             plan.asynchronous=true;
-        } else if(*field==Field::Rotation) {
+        } else if(field==Field::Rotation) {
             const auto rotation=Prepare(ToolId::Orientation,{{"degreesClockwise",it.value()}},owner);
             plan.writes.insert(plan.writes.end(),rotation.writes.begin(),rotation.writes.end());
             plan.resetsHistory=rotation.resetsHistory;continue;
         }
-        const auto binding = *field==Field::CameraTorch && app_.cameraIntent_.Active()
+        const auto binding = field==Field::CameraTorch && app_.cameraIntent_.Active()
             ? CameraHandle(app_.cameraIntent_.Active()->symbolicLink)
-            : *field==Field::CameraAcceleration ? fields.at(Field::Camera).toString() : QString();
-        plan.writes.push_back({*field,it.value(),binding,retryTorch});
+            : field==Field::CameraAcceleration ? fields.at(Field::Camera).toString() : QString();
+        plan.writes.push_back({field,it.value(),binding,retryTorch});
     }
     if(group==ParameterGroup::Camera && !plan.writes.empty()) {
         if(RecordingActive() || app_.photoCapturePending_ || app_.pendingPhotoReadbackId_ || !app_.photoOperationId_.isEmpty()
@@ -147,32 +137,30 @@ QJsonObject AppControlTarget::QueryCaptureParameters(ToolId tool,const QJsonObje
     const auto& committed=app_.settingsController_->LastCommittedSettings();
     for(const auto& descriptor:ParameterRegistry()) {
         const auto id=QString::fromUtf8(descriptor.id.data(),descriptor.id.size());
-        const auto field=CaptureField(id);
-        if(!field || descriptor.group!=group || (!filter.isEmpty() && !filter.contains(id)))continue;
+        const auto field=descriptor.field;
+        if(!descriptor.isCapturePreference() || descriptor.group!=group || (!filter.isEmpty() && !filter.contains(id)))continue;
         QJsonValue saved;
-        QJsonValue effective=fields.at(*field);
+        QJsonValue effective=fields.at(field);
         bool available=true;
         QString reason;
         if(committed) {
-            if(*field==Field::RecordingCanvas)saved=Canvas(committed->recordingCanvasMode);
-            if(*field==Field::RecordingMicrophone)saved=committed->microphoneEndpointId.isEmpty() || committed->microphoneEndpointId=="__none__"?QString("none"):Handle(microphoneHandles_,committed->microphoneEndpointId,"mic-");
-            if(*field==Field::NotesRoot)saved=Handle(directoryHandles_,committed->userDataRoot.isEmpty()?UserDataPaths::DefaultRoot():committed->userDataRoot,"dir-");
-            if(*field==Field::Rotation)saved=committed->rotationQuarterTurns*90;
-            if(*field==Field::Camera)saved=CameraHandle(committed->cameraSymbolicLink);
-            if(*field==Field::CameraFormat)saved=committed->cameraFormatStableId.isEmpty()?QString("automatic"):Handle(formatHandles_,committed->cameraSymbolicLink+'\n'+committed->cameraFormatStableId,"fmt-");
-            if(*field==Field::CameraAcceleration) {
+            if(field==Field::NotesRoot)saved=Handle(directoryHandles_,committed->userDataRoot.isEmpty()?UserDataPaths::DefaultRoot():committed->userDataRoot,"dir-");
+            if(field==Field::Rotation)saved=committed->rotationQuarterTurns*90;
+            if(field==Field::Camera)saved=CameraHandle(committed->cameraSymbolicLink);
+            if(field==Field::CameraFormat)saved=committed->cameraFormatStableId.isEmpty()?QString("automatic"):Handle(formatHandles_,committed->cameraSymbolicLink+'\n'+committed->cameraFormatStableId,"fmt-");
+            if(field==Field::CameraAcceleration) {
                 static const QStringList modes{"automatic","accelerated","compatibility"};
                 saved=modes.value(static_cast<int>(committed->cameraAcceleration.value(app_.cameraIntent_.Requested().identity.symbolicLink).mode));
             }
         }
         QJsonArray choices;
-        if(*field==Field::Camera) {
+        if(field==Field::Camera) {
             const auto sources=Query(ToolId::CameraSources,{})["sources"].toArray();
             for(const auto& value:sources) {const auto source=value.toObject();choices.append(QJsonObject{{"value",source["cameraHandle"]},{"label",source["displayName"]},{"available",source["agentSelectable"]}});}
             effective=app_.cameraIntent_.Active()?QJsonValue(CameraHandle(app_.cameraIntent_.Active()->symbolicLink)):QJsonValue();
             available=!app_.cameras_.empty() && !app_.cameraStopFailed_;if(!available)reason="source_unavailable";
         }
-        if(*field==Field::CameraFormat) {
+        if(field==Field::CameraFormat) {
             choices.append(QJsonObject{{"value","automatic"},{"label","automatic"}});
             const auto link=app_.cameraIntent_.Requested().identity.symbolicLink;
             if(app_.cameraActive_ && app_.cameraIntent_.Active() && app_.cameraIntent_.Active()->symbolicLink==link && app_.uiState_->cameraFormatCombo_) {
@@ -185,7 +173,7 @@ QJsonObject AppControlTarget::QueryCaptureParameters(ToolId tool,const QJsonObje
                 effective=id.isEmpty()?QJsonValue():QJsonValue(Handle(formatHandles_,link+'\n'+id,"fmt-"));
             } else {effective=QJsonValue();available=false;reason="source_not_ready";}
         }
-        if(*field==Field::CameraAcceleration) {
+        if(field==Field::CameraAcceleration) {
             const auto link=app_.cameraIntent_.Requested().identity.symbolicLink;
             const auto camera=std::find_if(app_.cameras_.begin(),app_.cameras_.end(),[&](const auto& item){return QString::fromStdWString(item.symbolicLink)==link;});
             available=camera!=app_.cameras_.end() && camera->phoneSerial.empty();
@@ -197,23 +185,18 @@ QJsonObject AppControlTarget::QueryCaptureParameters(ToolId tool,const QJsonObje
             choices.append(QJsonObject{{"value","compatibility"},{"available",available}});
             choices.append(QJsonObject{{"value","accelerated"},{"available",available && (setting.lastRung=="zeroCopy" || setting.lastRung=="acceleratedCopy")}});
         }
-        if(*field==Field::CameraTorch) {
+        if(field==Field::CameraTorch) {
             available=app_.cameraActive_ && app_.mediaCapture_.PhoneTorchAvailable();
             effective=available?QJsonValue(app_.mediaCapture_.PhoneTorchEnabled()):QJsonValue();
             if(!available){reason="torch_unavailable";effective=QJsonValue();}
         }
-        if(*field==Field::RecordingMicrophone) {
-            choices.append(QJsonObject{{"value","none"},{"label","none"}});
-            for(const auto& mic:app_.microphones_)if(choices.size()<32)
-                choices.append(QJsonObject{{"value",Handle(microphoneHandles_,QString::fromStdWString(mic.endpointId),"mic-")},{"label",QString::fromStdWString(mic.name).left(80)}});
-        }
-        if(*field==Field::NotesRoot) {
+        if(field==Field::NotesRoot) {
             const auto add=[&](const QString& path,const QString& label){choices.append(QJsonObject{{"value",Handle(directoryHandles_,path,"dir-")},{"label",label}});};
             add(UserDataPaths::DefaultRoot(),"documents-default");
             const auto root=app_.userDataPaths_->ConfiguredRoot();if(!root.isEmpty() && root!=UserDataPaths::DefaultRoot())add(root,"current-output");
             int index{};for(const auto& path:approvedOutputRoots_)if(path!=root && path!=UserDataPaths::DefaultRoot())add(path,QString("remembered-output-%1").arg(++index));
         }
-        parameters[id]=QJsonObject{{"requested",fields.at(*field)},{"effective",effective},{"saved",saved},
+        parameters[id]=QJsonObject{{"requested",fields.at(field)},{"effective",effective},{"saved",saved},
             {"savedKnown",committed.has_value() && !saved.isNull()},{"available",available},{"writable",available},
             {"unsupportedReason",reason},
             {"choices",choices},{"persistence",QString::fromUtf8(descriptor.persistence.data(),descriptor.persistence.size())}};

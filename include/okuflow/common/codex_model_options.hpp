@@ -1,22 +1,11 @@
 #pragma once
 
+#include "okuflow/common/codex_reasoning.hpp"
 #include "okuflow/common/codex_json_rpc_process.hpp"
 #include <QJsonArray>
 #include <QSet>
 
 namespace okuflow::codex {
-
-// Current app-server models can declare additional effort tokens (including
-// max, ultra and persistent). An effort is a wire id, never a command.
-inline QString EffortId(const QString& raw)
-{
-    const auto value=raw.trimmed().toLower();
-    if (value.isEmpty() || value.size()>32) return {};
-    for (const auto c : value) {
-        if ((c<'a' || c>'z') && (c<'0' || c>'9') && c!='_' && c!='-') return {};
-    }
-    return value;
-}
 
 // Picker discovery and per-message audio validation must see the same pages.
 // Keep the aggregate bounded, including when a peer repeats a cursor.
