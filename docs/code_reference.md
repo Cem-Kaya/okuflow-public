@@ -5304,6 +5304,18 @@ translated app strings; it is an HTML draft, not a native-device screenshot.
   `AppUpdateManager` on each resume and starts the immediate in-app flow, or
   opens the Play listing (`market://`, then HTTPS) when Play cannot update in
   place. `ui/PlayUpdateBanner.kt` shows the banner below the streaming control.
+- `ui/ScreenSaver.kt` guards against burn-in, since `MainActivity` keeps the
+  screen on. `ScreenSaverHost` wraps only the visible UI of
+  `OkuFlowCameraApp`: after `ScreenSaverMotion.IDLE_MS` without a press or
+  release (watched in the initial pointer pass, never consumed) or a change of
+  setup step, the UI leaves composition behind a `SaveableStateHolder`. The
+  listener retry and Play update effects stay outside it. The saver hides the
+  system bars, sets the window brightness to `DIM_BRIGHTNESS` and moves a
+  cropped icon (`drawable/ic_screen_saver.xml`) every `STEP_MS` by offset
+  only, without recomposition. A touch, Back or `ON_RESUME` wakes it; it never
+  starts while touch exploration is on. `ui/ScreenSaverMotion.kt` is the pure
+  motion rule (about 1 cm per 30 s at 45 degrees, reflected at the edges),
+  covered by `ScreenSaverMotionTest`.
 - `ui/PrivacyPanel.kt` and `ui/LicensesPanel.kt` present translated privacy
   information and retained original notices offline. The notices are shown
   as a lazy list of paragraphs because the Google Play texts make them large. External public/contact

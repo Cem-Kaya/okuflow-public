@@ -6,6 +6,13 @@
   in the repository instead of `%LOCALAPPDATA%\OkuFlow\android-build`.
   `android/settings.gradle.kts` sets every project's build directory in one
   place, and `OKUFLOW_ANDROID_BUILD_DIR` still overrides it.
+- OkuFlow Camera 0.1.6 has a screen saver against burn-in. The app keeps the
+  screen on, so after a minute without a touch or a status change the text and
+  buttons leave the screen: only the OkuFlow icon drifts over black, about
+  1 cm every 30 seconds, bouncing off the edges. The status and navigation
+  bars hide and the screen dims. A tap, Back, or a new status (streaming
+  starting, a problem) brings the screen back. Streaming carries on
+  underneath. It stays off while TalkBack's explore by touch is on.
 
 ## [0.4.3] - 2026-12-21
 

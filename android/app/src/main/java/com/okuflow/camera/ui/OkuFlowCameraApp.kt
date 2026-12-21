@@ -207,19 +207,45 @@ fun OkuFlowCameraApp(viewModel: SetupViewModel = viewModel()) {
     val status = if (diagnostics.isEmpty()) content.title else "${content.title}\n$diagnostics"
 
     BackHandler(enabled = showSettings) { showSettings = false }
-    if (showSettings) {
-        AdvancedSettingsPanel(settings, status, viewModel::updateSettings,
-            paused = paused, onPauseChange = { if (paused) viewModel.resumeStreaming() else viewModel.pauseStreaming() }) {
-            showSettings = false
+    // Only the visible UI goes behind the screen saver; the effects above keep
+    // the camera service running while it shows.
+    ScreenSaverHost(wakeKey = step) {
+        if (showSettings) {
+            AdvancedSettingsPanel(settings, status, viewModel::updateSettings,
+                paused = paused, onPauseChange = { if (paused) viewModel.resumeStreaming() else viewModel.pauseStreaming() }) {
+                showSettings = false
+            }
+        } else {
+            MainPane(
+                step = step,
+                content = content,
+                diagnostics = diagnostics,
+                paused = paused,
+                updateAvailable = updateAvailable,
+                onOpenSettings = { showSettings = true },
+                onPauseChange = { if (paused) viewModel.resumeStreaming() else viewModel.pauseStreaming() },
+                onUpdate = { updates.update(context, updateLauncher) },
+            )
         }
-        return
     }
+}
 
+@Composable
+private fun MainPane(
+    step: SetupStep,
+    content: StepContent,
+    diagnostics: String,
+    paused: Boolean,
+    updateAvailable: Boolean,
+    onOpenSettings: () -> Unit,
+    onPauseChange: () -> Unit,
+    onUpdate: () -> Unit,
+) {
     val openAdvanced = stringResource(R.string.advanced_settings_open)
     // Insets are applied once here; the panels below fill the remaining safe area.
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         OutlinedButton(
-            onClick = { showSettings = true },
+            onClick = onOpenSettings,
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(2.dp, Color.White),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).heightIn(min = 56.dp)
@@ -227,8 +253,8 @@ fun OkuFlowCameraApp(viewModel: SetupViewModel = viewModel()) {
         ) {
             AdvancedSettingsEntryContent()
         }
-        StreamingIntentControl(paused) { if (paused) viewModel.resumeStreaming() else viewModel.pauseStreaming() }
-        if (updateAvailable) PlayUpdateBanner { updates.update(context, updateLauncher) }
+        StreamingIntentControl(paused, onPauseChange)
+        if (updateAvailable) PlayUpdateBanner(onUpdate)
         Box(Modifier.weight(1f)) {
             val action = content.onAction
             when {
