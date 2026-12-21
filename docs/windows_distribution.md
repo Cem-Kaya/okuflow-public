@@ -30,6 +30,41 @@ assertion is refused. Older build trees need reconfiguration and a successful
 application build. These checks do
 not establish GPU, driver, installer-guest or public-release acceptance.
 
+## Published 0.4.3 (2026-12-21)
+
+[GitHub v0.4.3](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.3)
+contains the unsigned-preview MSI and portable ZIP from clean source
+`d05374cff43cbe9d601f040cfcdc68977e33b964`. The draft's assets were downloaded
+and rehashed against the local files before publication.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `OkuFlow-0.4.3-x64.msi` | 1,257,091,072 | `cb77abd2e837f4df72b66e96194e5a110d314fc43b949dad44ff1b29f33bf1d3` |
+| `OkuFlow-0.4.3-windows-x64.zip` | 1,354,874,097 | `83e628f0bbfaa671a5e45623b33c7260d702f7935e57fefbcb5aea2294a847e2` |
+
+The run used Windows 11 Pro 10.0.26300, Visual Studio 2026 (MSVC
+14.52.37025), Qt 6.12.0, CUDA 13.4.92 with a static runtime for architectures
+sm_75 to sm_121, and TensorRT 11.4.0.106. All 24 catalogs had 1,012 complete
+translations. The CPU gate reported 362 passed, 9 skipped and 0 unresolved; the
+CUDA delta gate 17 passed and 5 skipped; the shipping-bundle gate 375 passed and
+9 skipped, with the `windows-cuda` capability profile `Passed`. The 68 GUI tests
+ran on a private desktop. The disposable Windows Sandbox installer acceptance
+passed 431 checks against the 0.4.2 MSI, and the WinGet update acceptance
+(0.4.1 to 0.4.3 inside OkuFlow) passed before the run. The 204-file package
+carries adb `37.0.0-okuflow.3`, pinned in `scripts/adb-source/distribution.json`.
+
+CUDA 13 dropped Maxwell, Pascal and Volta, so GPU processing now needs a
+GeForce GTX 16-series, RTX 20-series or newer card with driver 580 or newer.
+Earlier runs of this release published nothing. The first stopped because the
+rebuilt adb no longer matched the `37.0.0-okuflow.2` pin, the second because the
+PE import audit did not yet allow `msi.dll`, which in-app updates import. A third
+was stopped to ship the re-pinned adb instead of the 0.4.2 copy.
+
+[winget submission 513119](https://github.com/microsoft/winget-pkgs/pull/513119)
+requests `OkuFlow.OkuFlow` version 0.4.3 with manifest schema 1.28.0; the
+catalog now accepts only 1.12.0 or 1.28.0. 0.4.2 has been in the catalog since
+2026-12-15. Catalog acceptance of 0.4.3 is pending.
+
 ## Published 0.4.2 (2026-11-18)
 
 [GitHub v0.4.2](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.4.2)

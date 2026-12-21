@@ -10,7 +10,7 @@
 
 Point a webcam, a document camera or your phone at the board. OkuFlow magnifies it live, sharpens the text and holds the picture steady. When you ask, its assistant reads the text, explains what it shows and keeps your lecture notes. Choose Read Aloud to hear an answer.
 
-[Website](https://okuflow.com) · [Download MSI](https://github.com/Cem-Kaya/oku_flow/releases/download/v0.4.2/OkuFlow-0.4.2-x64.msi) · [Portable ZIP](https://github.com/Cem-Kaya/oku_flow/releases/download/v0.4.2/OkuFlow-0.4.2-windows-x64.zip) · [Release notes](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.4.2)
+[Website](https://okuflow.com) · [Download MSI](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi) · [Portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) · [Release notes](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.3)
 
 ![OkuFlow Simple view showing a classroom chalkboard, with large camera controls](https://okuflow.com/media/okuflow-simple-206165dcd785.webp)
 
@@ -116,11 +116,11 @@ Ask permission before recording a lecture or other people.
 
 You need three things:
 
-1. **A Windows 10 or 11 x64 PC.** Download the [v0.4.2 MSI installer](https://github.com/Cem-Kaya/oku_flow/releases/download/v0.4.2/OkuFlow-0.4.2-x64.msi), or extract the complete [portable ZIP](https://github.com/Cem-Kaya/oku_flow/releases/download/v0.4.2/OkuFlow-0.4.2-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
+1. **A Windows 10 or 11 x64 PC.** Download the [v0.4.3 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi), or extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
 2. **A compatible camera.** Use a USB or document camera with Windows Media Foundation support, or the optional Android companion described below.
-3. **A compatible NVIDIA GPU for enhancement.** CUDA powers Text Clarity, stabilization, screen correction and colors. Without it, OkuFlow shows raw, unprocessed camera video with a clear on-screen notice.
+3. **A compatible NVIDIA GPU for enhancement:** a GeForce GTX 16-series, RTX 20-series or newer card with driver 580 or newer. CUDA powers Text Clarity, stabilization, screen correction and colors. Without it, OkuFlow shows raw, unprocessed camera video with a clear on-screen notice.
 
-**v0.4.2 is an unsigned preview.** Windows SmartScreen may warn about an unrecognized app. Check the [release notes and known issues](https://github.com/Cem-Kaya/oku_flow/releases/tag/v0.4.2) before installing. Development documentation may describe changes newer than this download.
+**v0.4.3 is an unsigned preview.** Windows SmartScreen may say "Windows protected your PC"; select **More info**, then **Run anyway**. Check the [release notes and known issues](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.3) before installing. Development documentation may describe changes newer than this download.
 
 In the portable ZIP, open **oku_flow.exe**. It starts the required
 `app/OkuFlowApp.exe` component automatically. Keep all ZIP contents together.
@@ -202,12 +202,12 @@ Check your provider's privacy terms before sending sensitive material. This also
 | Work | Status |
 | --- | --- |
 | Ultra Clear Text: local recognition with sharp overlaid letters | Included as an experimental option; [scope and limits](docs/ultra_clear_text.md) |
-| Claude through the Anthropic CLI for Read, Explain and Assistant | In development for a future release |
+| Claude for Read, Explain and Assistant | Included since 0.4.3 through a [local agent (ACP)](docs/acp.md) |
 | GPU acceleration for AMD and Intel graphics | Planned |
 | Android USB camera companion | On Google Play; compatibility testing continues |
-| `OkuFlow.OkuFlow` in the winget catalog | [Submitted](https://github.com/microsoft/winget-pkgs/pull/451412), pending catalog acceptance |
+| `OkuFlow.OkuFlow` in the winget catalog | In the catalog since 0.4.2; [0.4.3 submitted](https://github.com/microsoft/winget-pkgs/pull/513119), pending catalog acceptance |
 
-Microsoft Store submission and automatic updates remain future work. Current enhancement uses NVIDIA CUDA.
+Microsoft Store submission remains future work. OkuFlow installed with its installer or WinGet checks WinGet once a day and can update itself from inside the app. Current enhancement uses NVIDIA CUDA.
 
 ## Free and open source
 

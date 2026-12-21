@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-21
+
 - OkuFlow installed with its installer or WinGet now checks WinGet once a day
   for a newer version. When one is available, **Update available** appears at
   the top left, even while the Simple-mode controls are faded. Select it and
