@@ -100,7 +100,7 @@ Optional process overrides:
 ```powershell
 $env:OKUFLOW_ANDROID_JDK = "$env:LOCALAPPDATA\Programs\jdk-21"
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-$env:OKUFLOW_ANDROID_BUILD_DIR = 'C:\local-builds\okuflow-android'
+$env:OKUFLOW_ANDROID_BUILD_DIR = "$PWD\.build\android-review"
 ```
 
 The script restores its original process environment after running. It writes
@@ -125,7 +125,7 @@ key parity (including duplicates and empty catalogs), then runs
 exit code. Success prints the debug APK path:
 
 ```text
-%LOCALAPPDATA%\OkuFlow\android-build\app\outputs\apk\debug\app-debug.apk
+.build\android\app\outputs\apk\debug\app-debug.apk
 ```
 
 `-Install` uses `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` explicitly
@@ -154,27 +154,25 @@ If it refuses a server, close its owning tool yourself before retrying.
 ## Local outputs and Android Studio
 
 For the 25-language update, use a separate local output root such as
-`$env:OKUFLOW_ANDROID_BUILD_DIR = "$env:LOCALAPPDATA\OkuFlow\android-multilingual-build"`
+`$env:OKUFLOW_ANDROID_BUILD_DIR = "$PWD\.build\android-multilingual"`
 while the signed code-3 inventory is retained. The prepared code-4 debug build
 passes assembly, 67 JVM tests and lint, with exact parity across 98 keys in all
 25 resource catalogs. This does not establish release signing, Play rollout,
 older-device language switching, TalkBack or visible large-font acceptance.
 See [localization](../docs/localization.md).
 
-The checkout is on Google Drive's virtual Y: drive. Generated files and caches
-must remain local to avoid slow synced I/O and cloud uploads. Every Gradle
-project's `layout.buildDirectory` is
-`%LOCALAPPDATA%\OkuFlow\android-build\<project-name>`; the root project uses
-`OkuFlowCamera`, and the app uses `app`. `OKUFLOW_ANDROID_BUILD_DIR` overrides
-the common root and must be an absolute local path outside the checkout.
-The build script passes `--project-cache-dir <root>\project-cache` and
+Generated files and caches go to the repository's ignored `.build` folder,
+with the other build inputs and outputs. `android/settings.gradle.kts` sets
+every Gradle project's `layout.buildDirectory` to
+`.build\android\<project-name>`; the root project uses `OkuFlowCamera`, and
+the app uses `app`. `OKUFLOW_ANDROID_BUILD_DIR` overrides the common root and
+must be an absolute path. The build script passes `--project-cache-dir <root>\project-cache` and
 `-Pkotlin.project.persistent.dir=<root>\kotlin-persistent`. The settings file
 also supplies the Kotlin location for IDE sync, and Kotlin writes to the
 Gradle project directory are disabled. Dependency/distribution caches use
-Gradle's normal `%USERPROFILE%\.gradle` directory, which is outside Y:.
-Gradle file-system watching is disabled on this virtual drive; otherwise it
-writes a `.gradle/file-system.probe` under the checkout even with a relocated
-project cache.
+Gradle's normal `%USERPROFILE%\.gradle` directory. Gradle file-system watching
+is disabled; otherwise it writes a `.gradle/file-system.probe` under
+`android/` even with a relocated project cache.
 
 Unit-test reports are under `<root>\app\reports\tests\testDebugUnitTest`;
 lint reports are under `<root>\app\reports\lint-results-debug.html` and `.xml`.
@@ -362,10 +360,10 @@ the repository's `android` directory. Select the SDK path above and set
 to `%LOCALAPPDATA%\Programs\jdk-21`. Use the checked-in wrapper.
 Before the first sync, put the expanded absolute local project cache path in
 the IDE's Gradle invocation arguments as
-`--project-cache-dir C:\...\OkuFlow\android-build\project-cache` (use expanded
+`--project-cache-dir <repository>\.build\android\project-cache` (use expanded
 absolute paths). If your IDE version does not expose sync arguments, launch it
 from a shell with
-`$env:JAVA_TOOL_OPTIONS = '-Dorg.gradle.projectcachedir=C:/.../OkuFlow/android-build/project-cache'`
+`$env:JAVA_TOOL_OPTIONS = '-Dorg.gradle.projectcachedir=<repository>/.build/android/project-cache'`
 set for that launch process, then restore the shell variable. This uses Gradle's
 supported project-cache system property without changing user-wide configuration.
 Run the PowerShell script in its terminal for the verified build workflow.
@@ -402,8 +400,7 @@ To undo this setup, clear the user variable with
 `[Environment]::SetEnvironmentVariable('ANDROID_HOME', $null, 'User')` and
 remove the newly installed `%LOCALAPPDATA%\Programs\jdk-21` and
 `%LOCALAPPDATA%\Android\Sdk` directories once no tool is using them.
-`%LOCALAPPDATA%\OkuFlow\android-build` contains only this app's generated
-outputs/caches; `%LOCALAPPDATA%\OkuFlow\android-setup` contains installation
+`.build\android` contains only this app's generated outputs/caches; `%LOCALAPPDATA%\OkuFlow\android-setup` contains installation
 archives, checksum metadata, the bootstrap tools/distribution, and validation
 logs. Both can be removed when no build is running. Gradle and Android also
 create user caches under `%USERPROFILE%\.gradle` and `%USERPROFILE%\.android`;

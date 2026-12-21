@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Android build outputs and caches go to the ignored `.build/android` folder
+  in the repository instead of `%LOCALAPPDATA%\OkuFlow\android-build`.
+  `android/settings.gradle.kts` sets every project's build directory in one
+  place, and `OKUFLOW_ANDROID_BUILD_DIR` still overrides it.
+
 ## [0.4.3] - 2026-12-21
 
 - OkuFlow installed with its installer or WinGet now checks WinGet once a day

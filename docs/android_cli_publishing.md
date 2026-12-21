@@ -37,7 +37,7 @@ and record its SHA-256. Put localized notes in a local JSON array, for example:
 Use the exact bundle version/hash and the current active track version:
 
 ```powershell
-$aab = "$env:LOCALAPPDATA\OkuFlow\android-build\app\outputs\bundle\release\app-release.aab"
+$aab = ".build\android\app\outputs\bundle\release\app-release.aab"
 $sha = (Get-FileHash -LiteralPath $aab).Hash
 pwsh -NoProfile -File scripts/publish_android_play.ps1 `
   -BundlePath $aab -VersionCode 3 -ExpectedSha256 $sha `

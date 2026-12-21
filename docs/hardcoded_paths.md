@@ -1050,8 +1050,8 @@ Update this file whenever these defaults move or new fixed paths are introduced.
   Persistent `JAVA_HOME` and PATH are not changed.
 - User-owned SDK: `%LOCALAPPDATA%\Android\Sdk`; user `ANDROID_HOME` is set.
   `android/local.properties` stores only the ignored SDK path.
-- Build/cache root: `%LOCALAPPDATA%\OkuFlow\android-build`, overridden by
-  `OKUFLOW_ANDROID_BUILD_DIR` (absolute path outside the checkout/Y: drive).
+- Build/cache root: `<repository>\.build\android` (ignored), overridden by
+  `OKUFLOW_ANDROID_BUILD_DIR` (absolute path).
   APK: `app\outputs\apk\debug\app-debug.apk`; project cache:
   `project-cache`; Kotlin persistent data: `kotlin-persistent`.
   Gradle distributions/dependencies use `%USERPROFILE%\.gradle`.

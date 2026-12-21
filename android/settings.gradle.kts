@@ -17,20 +17,17 @@ dependencyResolutionManagement {
 rootProject.name = "OkuFlowCamera"
 include(":app")
 
-// Also applies during IDE sync. The build script supplies the same property via -P.
-val localBuildRoot = providers.environmentVariable("OKUFLOW_ANDROID_BUILD_DIR")
-    .orElse(providers.environmentVariable("LOCALAPPDATA").map { "$it/OkuFlow/android-build" })
-    .orElse(providers.systemProperty("user.home").map { "$it/.cache/okuflow/android-build" })
-    .get()
-require(java.io.File(localBuildRoot).isAbsolute) {
-    "OKUFLOW_ANDROID_BUILD_DIR must be an absolute path outside the synced checkout."
+// Every project builds into <repository>/.build/android/<project>, beside the
+// other ignored build folders; OKUFLOW_ANDROID_BUILD_DIR (absolute) moves it.
+// Also applies during IDE sync.
+val buildRootOverride = providers.environmentVariable("OKUFLOW_ANDROID_BUILD_DIR").orNull
+require(buildRootOverride.isNullOrEmpty() || java.io.File(buildRootOverride).isAbsolute) {
+    "OKUFLOW_ANDROID_BUILD_DIR must be an absolute path."
 }
-val outputDirectory = java.io.File(localBuildRoot).canonicalFile
-require(!outputDirectory.toPath().startsWith(rootDir.parentFile.canonicalFile.toPath()) &&
-    !outputDirectory.path.startsWith("Y:", ignoreCase = true)) {
-    "Android build outputs must stay outside the Google Drive checkout."
-}
+val buildRoot = (buildRootOverride?.takeIf { it.isNotEmpty() }?.let { java.io.File(it) }
+    ?: java.io.File(rootDir.parentFile, ".build/android")).canonicalFile
 gradle.beforeProject {
+    layout.buildDirectory.set(java.io.File(buildRoot, name))
     extensions.extraProperties["kotlin.project.persistent.dir"] =
-        java.io.File(localBuildRoot, "kotlin-persistent").absolutePath
+        java.io.File(buildRoot, "kotlin-persistent").absolutePath
 }

@@ -154,16 +154,13 @@ try {
         else { Join-Path $env:LOCALAPPDATA "Programs\jdk-21" }
     $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME }
         else { Join-Path $env:LOCALAPPDATA "Android\Sdk" }
+    # Same default as android/settings.gradle.kts: the ignored .build folder.
     $buildRoot = if ($env:OKUFLOW_ANDROID_BUILD_DIR) { $env:OKUFLOW_ANDROID_BUILD_DIR }
-        else { Join-Path $env:LOCALAPPDATA "OkuFlow\android-build" }
+        else { Join-Path $repoRoot ".build\android" }
     if (-not [IO.Path]::IsPathFullyQualified($buildRoot)) {
         throw "OKUFLOW_ANDROID_BUILD_DIR must be an absolute local path."
     }
     $buildRoot = [IO.Path]::GetFullPath($buildRoot)
-    if ($buildRoot.StartsWith($repoRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
-        $buildRoot -eq $repoRoot -or $buildRoot -match '^[Yy]:[\\/]') {
-        throw "Android outputs must be outside the Google Drive checkout; choose a local build directory."
-    }
     if (-not (Test-Path (Join-Path $jdk "bin\java.exe"))) { throw "JDK missing at $jdk; set OKUFLOW_ANDROID_JDK." }
     if (-not (Test-Path (Join-Path $sdk "platform-tools\adb.exe"))) { throw "Android SDK missing at $sdk; set ANDROID_HOME." }
     $env:JAVA_HOME = (Resolve-Path $jdk).Path

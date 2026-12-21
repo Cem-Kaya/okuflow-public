@@ -10,11 +10,4 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
 }
 
-val localBuildRoot = providers.environmentVariable("OKUFLOW_ANDROID_BUILD_DIR")
-    .orElse(providers.environmentVariable("LOCALAPPDATA").map { "$it/OkuFlow/android-build" })
-    .orElse(providers.systemProperty("user.home").map { "$it/.cache/okuflow/android-build" })
-    .get()
-
-allprojects {
-    layout.buildDirectory.set(java.io.File(localBuildRoot, name))
-}
+// settings.gradle.kts sets every project's build directory (.build/android).

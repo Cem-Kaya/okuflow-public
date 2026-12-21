@@ -91,7 +91,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Signed release validation failed; do not upload an earlier artifact.' }
     Write-Host "Public upload certificate: $certificate"
     # The next step publishes exactly this bundle (scripts/publish_android_play.ps1).
-    $aab = Join-Path $env:LOCALAPPDATA 'OkuFlow\android-build\app\outputs\bundle\release\app-release.aab'
+    $buildRoot = if ($env:OKUFLOW_ANDROID_BUILD_DIR) { $env:OKUFLOW_ANDROID_BUILD_DIR } else { Join-Path $repo '.build\android' }
+    $aab = Join-Path $buildRoot 'app\outputs\bundle\release\app-release.aab'
     $gradle = Get-Content -LiteralPath (Join-Path $repo 'android\app\build.gradle.kts') -Raw
     $code = [regex]::Match($gradle, '(?m)^\s*versionCode\s*=\s*(\d+)').Groups[1].Value
     $versionName = [regex]::Match($gradle, '(?m)^\s*versionName\s*=\s*"([^"]+)"').Groups[1].Value

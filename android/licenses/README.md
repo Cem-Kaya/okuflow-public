@@ -73,7 +73,7 @@ dependency/notice provenance; it is not an independent bit-for-bit vendor rebuil
 ## Reproduce and enforce
 
 ```powershell
-$inventory = "$env:LOCALAPPDATA\OkuFlow\android-build\app\reports\release\runtime-dependencies.json"
+$inventory = ".build\android\app\reports\release\runtime-dependencies.json"
 python -B android/tools/audit_graphics_path_native.py
 python -B android/tools/audit_runtime_licenses.py --inventory $inventory --refresh
 pwsh -NoProfile -File scripts/build_android.ps1 -Release -AllowUnsignedRelease
