@@ -31,7 +31,9 @@ $script:AllowedWindowsSystemDlls = [Collections.Generic.HashSet[string]]::new([s
     'ntdll.dll', 'api-ms-win-core-synch-l1-2-0.dll', 'api-ms-win-core-winrt-l1-1-0.dll',
     'api-ms-win-core-winrt-string-l1-1-0.dll', 'api-ms-win-core-com-l1-1-0.dll',
     'runtimeobject.dll', 'nvcuda.dll', 'opengl32.dll', 'usp10.dll', 'dwrite.dll',
-    'd2d1.dll', 'ucrtbase.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll'
+    'd2d1.dll', 'ucrtbase.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll',
+    # Windows Installer: in-app updates find the installed OkuFlow by its MSI UpgradeCode.
+    'msi.dll'
 ), [StringComparer]::OrdinalIgnoreCase)
 
 $script:StaticRuntimeForbiddenPattern = '^(qt6|vcruntime140|msvcp140|ucrtbase|concrt140|mfc140|vcomp140).*\.dll$'
