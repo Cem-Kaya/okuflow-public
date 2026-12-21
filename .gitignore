@@ -25,6 +25,10 @@ android-signing/
 # Public website assetlinks fingerprints are intentionally source data.
 /ref/
 /.work/
+# Build inputs, outputs and scratch (release payloads, adb build, Android
+# Gradle output) and release outputs stay in the checkout, never on another drive.
+/.build/
+/.release/
 /build/
 /build-*/
 *.user
