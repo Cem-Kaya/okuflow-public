@@ -1,4 +1,6 @@
 #pragma once
+#include "okuflow/cuda/uct_row_layout.hpp"
+#include "okuflow/common/uct_letter_cover.hpp"
 #include <cstddef>
 #include <cuda_runtime_api.h>
 #include <type_traits>
@@ -46,7 +48,6 @@ void InkBounds(const void*, std::size_t, int, int, const Ink*, const int*, int,
 // CPU FitOrientedWordInk reference. Origin/axes are the search quad's TL and
 // unit edge directions in pixels; the fit is returned in local pixel units.
 struct OrientedInk { double ox, oy, ux, uy, vx, vy, width, height, detectedWidth; int detached; double warpX{}, warpY{}; };
-inline constexpr int kOrientedInkMaxPropagationPasses = 64;
 enum class OrientedFitReason : int { InvalidInput, Incomplete, UnanchoredInk, TooFewSamples,
                                      AmbiguousBands, ShrinkGuard, Fitted };
 struct OrientedFit { double u0, u1, v0, v1; int fitted; int propagationPasses{}, propagationComplete{};
@@ -57,7 +58,8 @@ struct SurfaceRequest { OrientedInk frame; int colorIndex,fitIndex,oriented; };
 struct SurfaceFit { double xy[8]; int fitted; };
 // Optional closed-surface perspective, at most 128 requests; metadata only.
 void SurfaceFrames(const void*,std::size_t,int,int,const SurfaceRequest*,int,const Colors*,
-                   const Fit*,const OrientedFit*,SurfaceFit*,cudaStream_t);
+                   const Fit*,const OrientedFit*,SurfaceFit*,cudaStream_t,
+                   cover::Evidence* covers = nullptr);
 // Domain-separated SHA-256 tree over every packed BGRA byte (padding excluded).
 void FingerprintLeaves(const void*, std::size_t, int, int, unsigned char*, cudaStream_t);
 void FingerprintParents(const unsigned char*, int, unsigned char*, cudaStream_t);
@@ -99,14 +101,33 @@ void Probe(const void *image, std::size_t pitch, int width, int height, void *ou
            cudaStream_t stream);
 void Normalize(const void *image, std::size_t pitch, int width, int height, float *out,
                int outWidth, int outHeight, cudaStream_t stream);
+// Detail tiles may retain one extra prefix of short labels when the usual
+// deterministic raster prefix fills. Both launches require the same budget.
+enum class DetectionLimit : int { Standard = 128, Dense = 192 };
 void Detect(const float *map, int width, int height, int sourceWidth, int sourceHeight, int *labels,
             Component *components, Quad *quads, int *count, cudaStream_t stream,
-            int* ribbonOffsets = nullptr);
+            int* ribbonOffsets = nullptr, DetectionLimit limit = DetectionLimit::Standard);
 // 128 detected lines -> at most 128*(original+8 overlapping windows).
-void RecognitionWindows(const Quad* detected, int* count, Quad* windows, cudaStream_t stream);
+// When requested, write exactly kMaxSlots scalar widths. Zero marks an
+// unshareable crop or unused storage. Inspect only the regular prefix and
+// never infer extra labels from count alone (long lines add seam windows).
+// extraCount receives the exact number of appended short labels, or zero.
+void RecognitionWindows(const Quad* detected, int* count, Quad* windows, cudaStream_t stream,
+                        int* packingWidths = nullptr, DetectionLimit limit = DetectionLimit::Standard,
+                        int* extraCount = nullptr);
+void RectifyPacked(const void* image, std::size_t pitch, int width, int height, const Quad* quads,
+                   const packing::Layout&, float* out, cudaStream_t stream);
+// Counts are per crop. Tokens live at row * kSteps + column / kStride,
+// with first/last measured from the crop's own start (as in DecodeBatch).
+void DecodePacked(const float* probabilities, int classes, const packing::Layout&,
+                  int* ids, float* scores, Token* tokens, int* counts, cudaStream_t stream);
 // Compact ordered-group canvas widths; all ceil(1152/groupSize) slots are
 // initialized. Optional width policy only, with no image transfer or sorting.
 void RecognitionGroupWidths(const Quad*, const int* count, int groupSize, int* widths, cudaStream_t);
+// Optional dense-label preflight. One signed component count per crop,
+// no pixels. Zero refuses sharing, a negative count flags a marginal fit.
+void LabelHints(const void* image, std::size_t pitch, int width, int height, const Quad*,
+                const int* count, int* hints, cudaStream_t);
 void Rectify(const void *image, std::size_t pitch, int width, int height, const Quad *quads,
              int index, float *out, int cropWidth, cudaStream_t stream);
 // Contiguous detector order, 1..16 samples; out is [samples,3,48,cropWidth].
@@ -115,10 +136,13 @@ void RectifyBatch(const void *image, std::size_t pitch, int width, int height, c
                   int first, int samples, float *out, int cropWidth, cudaStream_t stream);
 void Decode(const float *probabilities, int steps, int classes, const Quad *quads, int index,
             int cropWidth, int *ids, float *scores, Token *tokens, int *count, cudaStream_t stream);
+enum class CtcExtent { Full, Crop };
 // Actual [samples,steps,classes] output, contiguous quads[first..first+samples).
 // IDs/scores/tokens have sample stride steps; counts has one entry per sample.
-// Two launches; all probability rows are checked, including the unused suffix.
+// Crop leaves the unused suffix of IDs and scores untouched. Full preserves
+// the scalar comparison and checks every timestep, including that suffix.
 void DecodeBatch(const float *probabilities, int samples, int steps, int classes,
                  const Quad *quads, int first, int cropWidth, int *ids, float *scores,
-                 Token *tokens, int *counts, cudaStream_t stream);
+                 Token *tokens, int *counts, cudaStream_t stream,
+                 CtcExtent extent = CtcExtent::Full);
 } // namespace okuflow::uct::gpu

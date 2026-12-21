@@ -29,6 +29,26 @@ term - recipients must independently satisfy NVIDIA's own redistribution
 terms for those components. As provided by section 7 of the GNU GPL, you
 may remove this additional permission from copies you convey.
 
+Additional permission under GNU GPL version 3 section 7
+(Google Play libraries linking exception)
+
+If you modify this Program, or any covered work, by linking or combining
+it with the Google Play In-App Updates library
+(com.google.android.play:app-update) and the Google Play libraries it
+depends on (com.google.android.play:core-common,
+com.google.android.gms:play-services-basement and
+com.google.android.gms:play-services-tasks), including later versions of
+those libraries, the licensor of this Program grants you additional
+permission to convey the resulting work. The GNU GPL continues to apply
+to every part of the work other than those Google Play libraries, and
+corresponding source must still be offered for all covered parts; the
+Google Play libraries themselves are excluded from that source
+requirement. This additional permission does not waive or modify any
+Google license term - recipients must independently satisfy the Play
+Core Software Development Kit Terms of Service and the other Google terms
+that apply to those libraries. As provided by section 7 of the GNU GPL,
+you may remove this additional permission from copies you convey.
+
 ---- do not edit below this line; verbatim GPL-3.0 text begins ----
 
 

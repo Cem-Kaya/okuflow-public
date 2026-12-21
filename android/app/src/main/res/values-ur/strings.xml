@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">الٹرا وائیڈ کیمرہ</string>
     <string name="camera_main">مرکزی کیمرہ</string>
     <string name="camera_telephoto">ٹیلی فوٹو کیمرہ</string>
+    <string name="play_update_title">اپ ڈیٹ دستیاب ہے</string>
+    <string name="play_update_body">Google Play پر OkuFlow کیمرہ کا نیا ورژن دستیاب ہے۔ اسے اپ ڈیٹ کریں تاکہ یہ آپ کے PC پر OkuFlow کے ساتھ کام کرتا رہے۔</string>
+    <string name="play_update_action">Google Play پر اپ ڈیٹ کریں</string>
 </resources>

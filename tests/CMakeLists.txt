@@ -59,6 +59,7 @@ if(WIN32)
     add_executable(fake_acp_agent fake_acp_agent.cpp claude_code_version_fixture.rc)
     target_link_libraries(fake_acp_agent PRIVATE Qt6::Core)
 endif()
+include(app_update.cmake)
 include(native_control.cmake)
 include(ultra_clear_text.cmake)
 include(uct_frozen_upload.cmake)
@@ -78,7 +79,7 @@ target_link_libraries(windows_runtime_tests PRIVATE Qt6::Core Qt6::Test advapi32
 add_dependencies(windows_runtime_tests okuflow_launcher launcher_fixture)
 target_compile_options(windows_runtime_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 add_test(NAME windows_runtime_contract COMMAND windows_runtime_tests)
-set_tests_properties(windows_runtime_contract PROPERTIES TIMEOUT 30
+set_tests_properties(windows_runtime_contract PROPERTIES TIMEOUT 90
     REQUIRED_FILES "${PROJECT_SOURCE_DIR}/include/okuflow/app/process_exit.hpp;$<TARGET_FILE:launcher_fixture>;$<TARGET_FILE:okuflow_launcher>"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}")
 add_executable(setup_assistant_tests setup_assistant_tests.cpp

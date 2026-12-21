@@ -860,6 +860,14 @@ private slots:
         panel.SetModelSettings(defaults);QCOMPARE(changes.size(),1);QVERIFY(panel.ModelSettings()==defaults);
         auto* advanced=panel.findChild<QToolButton*>("uctAdvancedSettings");QVERIFY(advanced);
         QVERIFY(advanced->isCheckable());QVERIFY(!advanced->isChecked());
+        auto* shading=panel.findChild<QCheckBox*>("uctPreserveBackground");QVERIFY(shading);
+        QVERIFY(!shading->isChecked());QVERIFY(!shading->accessibleName().isEmpty());
+        QVERIFY(!shading->accessibleDescription().isEmpty());
+        QSignalSpy shadingChanges(&panel,&UltraClearTextPanel::preserveBackgroundChanged);
+        panel.SetPreserveBackground(true);
+        QVERIFY(shading->isChecked());QCOMPARE(shadingChanges.size(),0);
+        shading->click();QCOMPARE(shadingChanges.size(),1);QVERIFY(!shading->isChecked());
+        QCOMPARE(changes.size(),1);
         QVERIFY(!panel.gpuDetectorCombo()->accessibleName().isEmpty());QCOMPARE(panel.gpuRecognizerCombo()->count(),3);
     }
     void modelSetupButtonStagesAndCanBeCancelledWithoutEnablingUct() {

@@ -28,6 +28,14 @@
         <translation>Tampilkan teks asli pada gambar kamera</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Pertahankan gradasi latar belakang</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>Pada gambar diam dan video yang dijeda, tutupi huruf asli dengan warna di sekitarnya jika kontrasnya cukup.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Durasi putar ulang video langsung (menit)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Pilih Hubungkan ChatGPT di tab Asisten pada mode Tingkat Lanjut untuk masuk.</tr
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude tidak dapat disiapkan. Periksa versi Claude Code, status masuk akun, dan koneksi internet Anda.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Pembaruan tersedia</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>Periksa pembaruan OkuFlow secara otomatis</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Menanyakan ke WinGet sekali sehari apakah ada versi OkuFlow yang lebih baru.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Periksa pembaruan sekarang</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>Langsung menanyakan ke WinGet apakah ada versi OkuFlow yang lebih baru.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Status pembaruan</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Menampilkan versi OkuFlow yang terinstal dan hasil pemeriksaan pembaruan terakhir.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 tersedia. Pilih untuk memperbarui dengan WinGet.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>Perbarui OkuFlow ke %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow ditutup, WinGet menginstal pembaruan, lalu OkuFlow dibuka kembali.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>Pembaruan melalui WinGet berfungsi jika OkuFlow diinstal dengan penginstalnya sendiri atau dengan WinGet.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 sudah terinstal.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Memeriksa pembaruan…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 sudah versi terbaru.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 tersedia. Pilih “Pembaruan tersedia” di kiri atas untuk menginstalnya.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Tidak dapat memeriksa pembaruan. Pastikan WinGet terinstal dan PC terhubung ke internet.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>Hentikan perekaman sebelum memperbarui OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>Perbarui OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 tersedia. Versi Anda saat ini %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow ditutup, WinGet mengunduh dan menginstal pembaruan, lalu OkuFlow dibuka kembali. Windows mungkin meminta persetujuan administrator.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Perbarui sekarang</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Catatan rilis</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Nanti saja</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>Pembaruan tidak dapat dimulai. Coba lagi nanti.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow telah diperbarui</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow telah diperbarui ke versi %1.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Jika Windows menyatakan telah melindungi PC Anda, pilih “Info selengkapnya”, lalu “Tetap jalankan”.</translation>
     </message>
 </context>
 </TS>

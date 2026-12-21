@@ -63,6 +63,7 @@ bool OkuFlowApp::Initialize()
         startupProfilePath_.isEmpty()
             ? QString()
             : QFileInfo(startupProfilePath_).dir().filePath(QStringLiteral("settings.json")));
+    settingsExistedAtStartup_ = settingsController_->LastCommittedSettings().has_value();
     languageManager_ =
         std::make_unique<LanguageManager>(*qtApp_, this);
     auto& persistentSettings = settingsController_->MutableSettings();
@@ -1355,6 +1356,8 @@ bool OkuFlowApp::Initialize()
     QTimer::singleShot(
         1500, this,
         [this, userDataRootNotice, photoRecoveryNotice]() {
+            // First, so the one-time "updated" notice precedes other prompts.
+            if (!startupSynchronousProfile_ && startupProfilePath_.isEmpty()) InitializeUpdates();
             const QString settingsNotice =
                 settingsController_->TakeStartupNotice();
             if (!settingsNotice.isEmpty()) {
@@ -1416,6 +1419,7 @@ bool OkuFlowApp::Initialize()
 }
 
 OkuFlowApp::~OkuFlowApp() {
+    updateController_.reset();
     if (uctModelSetupCancel_) uctModelSetupCancel_->store(true);
     ++uctModelSetupGeneration_;
     assistantVoice_.reset();

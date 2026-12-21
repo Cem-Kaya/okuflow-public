@@ -1,5 +1,21 @@
 # UCT local colors, backend status and readiness recovery
 
+## Current stroke fitting and shading
+
+CPU and CUDA fitting still agree on the rules for keeping a stroke. CUDA
+connects occupied 2 by 2 tiles with union-find, including corner contact, then
+combines boundary and color flags at the final roots. This replaces the
+historical propagation limits described below. A long winding component can
+finish without a cap on the number of propagation rounds.
+
+[Preserve background shading](ultra_clear_text.md#preserve-background-shading)
+uses an optional mask on selected immutable frames. CPU and CUDA share
+the same pixel addressing, fringe, interpolation and rejection tests. The
+display checks both the source colors and the selected display mapping.
+A custom palette may change direction inside an otherwise safe range, so
+the check considers every reachable lookup index. Rejection uses the normal
+solid plate in the selected palette. It does not change the palette.
+
 > The historical measurements below used the then-current seven-pixel admission
 > minimum. On 25 October the owner lowered the shared default to five source
 > pixels in every OCR mode; see [current policy](uct_ribbon_and_current_ink.md).

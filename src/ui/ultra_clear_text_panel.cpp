@@ -150,6 +150,14 @@ UltraClearTextPanel::UltraClearTextPanel(QWidget* parent)
     modelControls->setObjectName(QStringLiteral("uctAdvancedContents"));
     auto* modelLayout = new QVBoxLayout(modelControls);
     modelLayout->setContentsMargins(12,0,0,0);
+    preserveBackground_=new WrappingUctCheckBox(QStringLiteral("Preserve background shading"),modelControls);
+    preserveBackground_->setObjectName(QStringLiteral("uctPreserveBackground"));
+    preserveBackground_->setAccessibleName(preserveBackground_->text());
+    preserveBackground_->setAccessibleDescription(QStringLiteral(
+        "On still images and paused video, cover original letters with nearby colors when contrast allows."));
+    preserveBackground_->setToolTip(preserveBackground_->accessibleDescription());
+    modelLayout->addWidget(preserveBackground_);
+    connect(preserveBackground_,&QCheckBox::toggled,this,&UltraClearTextPanel::preserveBackgroundChanged);
     const auto addModel = [&](const QString& label,const char* name) {
         auto* caption=new QLabel(label,modelControls);
         caption->setWordWrap(true);
@@ -317,6 +325,12 @@ void UltraClearTextPanel::SetTextClarityEnabled(bool enabled)
 {
     textClarityEnabled_ = enabled;
     UpdateDependentState();
+}
+
+void UltraClearTextPanel::SetPreserveBackground(bool enabled)
+{
+    const QSignalBlocker block(preserveBackground_);
+    preserveBackground_->setChecked(enabled);
 }
 
 bool UltraClearTextPanel::IsShowingOriginal() const

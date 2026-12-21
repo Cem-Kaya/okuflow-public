@@ -4,6 +4,7 @@
 // with the inference state, including its unknown-completion quarantine.
 #include <QDebug>
 #include "okuflow/common/uct_ribbon.hpp"
+#include "uct_recognizer_width.hpp"
 #include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QJsonDocument>
@@ -43,6 +44,8 @@ public:
     void Reset() {
         used_ = omitted_ = detectorPasses_ = recognizerCalls_ = recognizerSamples_ = 0;
         shapeSets_ = addressSets_ = 0;
+        graphLaunches_ = graphCaptures_ = 0;
+        packedCrops_ = packedRows_ = isolatedRetries_ = extraLabels_ = 0;
         rectifyLaunches_ = ctcLaunches_ = recognitionCopies_ = 0;
         ribbonCrops_ = unsupportedRibbonCrops_ = 0;
         metadataBytes_ = 0;
@@ -52,6 +55,7 @@ public:
         detectorWaitMs_ = groupWaitMs_ = 0;
         widthBins_ = {}; canvasBins_ = {}; invalidWidths_ = oversizedWidths_ = 0;
         requestedWidth_ = usedWidth_ = canvasWidth_ = 0;
+        submittedWidth_ = submittedUseful_ = 0;
         if (enabled_) {
             cropHash_->reset();
             Check(cudaMemGetInfo(&freeBefore_, &totalBytes_));
@@ -87,6 +91,11 @@ public:
         enqueueMs_ += hostMs;
         shapeSets_ += shapeSets;
         addressSets_ += addressSets;
+    }
+    void GraphLaunch(bool capture) {
+        if (!enabled_) return;
+        ++graphLaunches_;
+        if (capture) ++graphCaptures_;
     }
     void Merge(double hostMs) { if (enabled_) mergeMs_ += hostMs; }
     template<class Operation> void Wait(bool detectorCount, Operation operation) {
@@ -145,12 +154,25 @@ public:
 
     }
     void Transfer(std::size_t bytes) { if (enabled_) metadataBytes_ += bytes; }
+    // Unlike the per-source histogram, count every physical row and every
+    // slot that actually ran, including replays and unused separator space.
+    void SubmittedCrop(int width, int canvas) {
+        if (enabled_) submittedUseful_ += std::clamp(width, 0, canvas);
+    }
+    void ExtendedLabels(int count) { if (enabled_) extraLabels_ += count; }
+    void Packing(int crops, int rows, int retries) {
+        if (!enabled_) return;
+        packedCrops_ += crops;
+        packedRows_ += rows;
+        isolatedRetries_ += retries;
+    }
     void RecognitionHelpers(int rectify, int ctc, int copies) {
         if (!enabled_) return;
         rectifyLaunches_ += rectify; ctcLaunches_ += ctc; recognitionCopies_ += copies;
     }
-    void Tensor(int batch, std::size_t inputBytes, std::size_t outputBytes, std::size_t outputLimitBytes) {
+    void Tensor(int batch, int canvas, std::size_t inputBytes, std::size_t outputBytes, std::size_t outputLimitBytes) {
         if (!enabled_) return;
+        submittedWidth_ += std::uint64_t(batch) * canvas;
         maximumBatch_ = std::max(maximumBatch_, batch);
         inputBytes_ = std::max(inputBytes_, inputBytes);
         outputBytes_ = std::max(outputBytes_, outputBytes);
@@ -190,11 +212,17 @@ public:
             {"recognizerCanvasWidths", QJsonArray{128,256,512,1024}}, {"recognizerCanvasCounts", canvases},
             {"workerWallMs", wall_.nsecsElapsed() / 1e6}, {"streamStageMs", gpu},
             {"detectorPasses", detectorPasses_}, {"recognizerCalls", recognizerCalls_},
+            {"graphLaunches",graphLaunches_}, {"graphCaptures",graphCaptures_},
             {"recognizerSamples", recognizerSamples_}, {"networkHostMs", enqueueMs_},
             {"ribbonRecognitionCrops",ribbonCrops_},{"unsupportedRibbonRecognitionCrops",unsupportedRibbonCrops_},
             {"mergeHostMs", mergeMs_}, {"shapeSets", shapeSets_}, {"addressSets", addressSets_},
             {"detectorCountHostWaitMs", detectorWaitMs_}, {"recognizerGroupHostWaitMs", groupWaitMs_},
             {"cropWidthHistogram", widths},
+            {"extendedLabelCrops", extraLabels_},
+            {"submittedCanvasWidth", static_cast<qint64>(submittedWidth_)},
+            {"submittedUsefulWidth", static_cast<qint64>(submittedUseful_)},
+            {"submittedPaddingFraction", submittedWidth_ ? 1.0 - double(submittedUseful_) / submittedWidth_ : 0.0},
+            {"packedCrops", packedCrops_}, {"packedRows", packedRows_}, {"isolatedRetries", isolatedRetries_},
             {"orderedCropDescriptorSha256", QString::fromLatin1(cropHash_->result().toHex())},
             {"cropDescriptorEncoding", "v1-le32:version,region-xywh,quad-xy8,score,validWidth,internalEdges"},
             {"metadataBytes", static_cast<qint64>(metadataBytes_)}, {"sourceUploadMeasured", false},
@@ -223,6 +251,7 @@ private:
     std::array<int, 4> canvasBins_{};
     int invalidWidths_{}, oversizedWidths_{};
     std::uint64_t requestedWidth_{}, usedWidth_{}, canvasWidth_{};
+    std::uint64_t submittedWidth_{}, submittedUseful_{};
     std::unique_ptr<QCryptographicHash> cropHash_;
     double detectorWaitMs_{}, groupWaitMs_{};
     bool enabled_{};
@@ -230,6 +259,8 @@ private:
     std::size_t used_{};
     int omitted_{}, detectorPasses_{}, recognizerCalls_{}, recognizerSamples_{};
     int shapeSets_{}, addressSets_{};
+    int graphLaunches_{}, graphCaptures_{};
+    int packedCrops_{}, packedRows_{}, isolatedRetries_{}, extraLabels_{};
     int rectifyLaunches_{}, ctcLaunches_{}, recognitionCopies_{};
     int ribbonCrops_{}, unsupportedRibbonCrops_{};
     double enqueueMs_{}, mergeMs_{};

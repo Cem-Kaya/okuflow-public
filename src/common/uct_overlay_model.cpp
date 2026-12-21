@@ -1049,7 +1049,7 @@ AdmitVerdict OverlayModel::AdmitImpl(const RecognitionResult& result, const Sour
                     }));
                 candidate.line.words.push_back({word.text, word.sceneRect, glyphEligible,
                     word.colors ? std::optional<LineColors>(StableLineColors(*word.colors)) : std::nullopt,
-                    word.sceneQuad});
+                    word.sceneQuad, 0, immutable && glyphEligible ? word.cover : nullptr});
                 candidate.line.readingTokens.push_back(word.text);
                 if (!glyphEligible) candidate.line.protectedSceneRects.push_back(
                     word.protectedSceneRect.isEmpty() ? word.sceneRect : word.protectedSceneRect);
@@ -1572,7 +1572,7 @@ QVector<SceneWord> OverlayModel::SceneWords(std::int64_t nowMs, std::uint64_t cu
             words.push_back({word.text, word.sceneRect.translated(line.sceneOffset), word.colors.value_or(line.colors), line.id,
                              protectedRects, i,
                              word.sceneQuad.valid ? word.sceneQuad.Translated(line.sceneOffset) : TextQuad{},
-                             word.layoutGroupId, carvedRects});
+                             word.layoutGroupId, carvedRects, immutable_ ? word.cover : nullptr});
         }
     }
     return words;

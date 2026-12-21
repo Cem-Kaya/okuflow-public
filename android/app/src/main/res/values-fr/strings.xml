@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">Caméra ultra grand-angle</string>
     <string name="camera_main">Caméra principale</string>
     <string name="camera_telephoto">Téléobjectif</string>
+    <string name="play_update_title">Mise à jour disponible</string>
+    <string name="play_update_body">Une version plus récente d’OkuFlow Camera est disponible sur Google Play. Mettez à jour l’application pour qu’elle continue de fonctionner avec OkuFlow sur votre PC.</string>
+    <string name="play_update_action">Mettre à jour sur Google Play</string>
 </resources>

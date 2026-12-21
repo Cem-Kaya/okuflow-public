@@ -126,6 +126,7 @@ target_sources(oku_flow PRIVATE
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/settings_store.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/suspend_guard.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/ui_state_manager.hpp
+    ${PROJECT_SOURCE_DIR}/include/okuflow/app/update_controller.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/app/user_data_paths.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/capture/audio_capture.hpp
     ${PROJECT_SOURCE_DIR}/include/okuflow/capture/adb_owned_server.hpp
@@ -199,6 +200,7 @@ if (WIN32)
     target_include_directories(oku_flow PRIVATE ${OKUFLOW_RUNTIME_GENERATED_DIR})
     add_executable(okuflow_launcher WIN32
         ${PROJECT_SOURCE_DIR}/src/launcher/main.cpp
+        ${PROJECT_SOURCE_DIR}/src/launcher/update_helper.cpp
         ${PROJECT_SOURCE_DIR}/src/app/windows_runtime_contract.cpp
         ${PROJECT_SOURCE_DIR}/assets/okuflow.rc)
     target_include_directories(okuflow_launcher PRIVATE ${PROJECT_SOURCE_DIR}/include ${OKUFLOW_RUNTIME_GENERATED_DIR})
@@ -259,6 +261,7 @@ if (WIN32)
         advapi32
         version
         bcrypt
+        msi
         # Ultra Clear Text: built-in Windows.Media.Ocr through C++/WinRT.
         windowsapp
     )
@@ -349,4 +352,9 @@ if (OKUFLOW_ENABLE_TESTS)
     else()
         message(WARNING "OKUFLOW_ENABLE_TESTS=ON, but no tests/CMakeLists.txt exists yet.")
     endif()
+endif()
+
+# The benchmark drivers are never dependencies of the app, tests or installer.
+if(WIN32 AND OKUFLOW_BUILD_BENCHMARKS)
+    add_subdirectory(${PROJECT_SOURCE_DIR}/tools/bench ${CMAKE_BINARY_DIR}/tools/bench EXCLUDE_FROM_ALL)
 endif()

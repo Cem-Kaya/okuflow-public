@@ -40,20 +40,9 @@ public:
     const ViewTransform& CurrentViewTransform() const noexcept { return transform_; }
 
     // Scene-space words safe to show. An empty set hides the window.
-    struct SceneWord {
-        QString text;
-        QRectF sceneRect; // offset already applied
-        uct::LineColors colors;
-        std::uint64_t lineId{}; // with wordIndex, the stable reading/accessibility key
-        QVector<QRectF> protectedSceneRects; // source ink that neither pass may cover
-        int wordIndex{-1}; // uct::SceneWord::wordIndex; with lineId the accessibility key
-        // Rotated word geometry (fitted ink). Glyph and plate follow its
-        // baseline; sceneRect remains its bound. Invalid for upright words.
-        uct::TextQuad sceneQuad;
-        std::uint64_t layoutGroupId{}; // shared type size/baseline; 0 uses lineId
-        QVector<QRectF> carvedSceneRects; // protected subtraction remainders; original otherwise
-    };
+    using SceneWord = uct::SceneWord;
     void SetWords(QVector<SceneWord> words);
+    void SetPreserveBackground(bool enabled);
     // Source-derived non-text outlines; never contribute words or UIA geometry.
     void SetInkOutlines(QVector<uct::ink::SceneOutline> outlines);
     // Explicit formula result, already bound to the selected source acquisition.
@@ -116,7 +105,8 @@ public:
         kGeometryOrSize, kClipped, kProtectedInk, kProtectionLimit, kProjectedSize
     };
     struct PaintedWordGeometry {
-        bool drawn{};  // replacement plate and glyph were painted
+        bool drawn{};  // replacement background and glyph were painted
+        bool usedLetterWash{};
         PaintOmission omission{PaintOmission::kNone};
         QRectF box;    // fitted ink when drawn, otherwise the projected source box
         // One rect per UTF-16 code unit (code units of one grapheme cluster
@@ -156,6 +146,9 @@ private:
     void SyncGeometryToRenderTarget();
     void UpdateVisibility();
     bool RebuildGlyphLayout(const QDeadlineTimer* deadline = nullptr);
+    QColor MapDisplayColor(const QColor& color) const;
+    QImage LetterWash(int index) const;
+    void RefreshLetterWashes();
     uct::LineColors GlyphColors(const uct::LineColors& measured) const;
     QRectF InkAtReference(const QString& text);
     struct PaintPlan;
@@ -195,6 +188,8 @@ private:
         bool oriented{};
         qreal heightRatio{};       // glyph ink height / word height
         qreal baselineFraction{};  // baseline distance from the top edge / word height
+        QImage letterWash; // cached paper, transparent outside original strokes
+        bool clipWashToWord{};
         // Overlap decisions made once per content change, never per paint:
         // a second observation of the same word is not painted (and does not
         // protect ink its twin replaces); different text claiming the same
@@ -218,6 +213,7 @@ private:
         qreal scaleX{};
         qreal scaleY{};
         bool drawn{};
+        bool letterWash{};
         PaintOmission omission{PaintOmission::kNone};
         // Rotated words: exact view polygons and baseline frame. Fixed-size
         // arrays keep per-paint planning allocation-free.
@@ -254,6 +250,8 @@ private:
     mutable std::uint64_t planIndexGeneration_{};
     QFont referenceFont_;
     int strokeWeight_{};
+    bool preserveBackground_{};
+    bool highContrast_{};
     DisplayColors displayColors_{DisplayColors::Source};
     std::array<std::uint32_t, 256> displayColorLut_{};
     std::uint64_t paintCount_{};

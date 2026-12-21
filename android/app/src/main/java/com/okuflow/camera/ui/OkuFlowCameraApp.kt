@@ -55,6 +55,7 @@ import com.okuflow.camera.setup.OemFamily
 import com.okuflow.camera.setup.SetupStep
 import com.okuflow.camera.setup.SetupViewModel
 import com.okuflow.camera.setup.SystemSettingsLauncher
+import com.okuflow.camera.update.PlayUpdateController
 
 /** Listener retry cadence while the app is in front. */
 private const val SERVICE_RETRY_MS = 3_000L
@@ -79,11 +80,16 @@ fun OkuFlowCameraApp(viewModel: SetupViewModel = viewModel()) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val updates = remember(context) { PlayUpdateController(context) }
+    val updateAvailable by updates.bannerVisible.collectAsStateWithLifecycle()
+    // Google Play shows the outcome itself; the next resume re-reads its state.
+    val updateLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
 
     // Re-read setup state and restart a stopped or failed listener while visible.
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             viewModel.onResumed()
+            updates.refresh(updateLauncher)
             try {
                 while (true) {
                     viewModel.refresh()
@@ -222,6 +228,7 @@ fun OkuFlowCameraApp(viewModel: SetupViewModel = viewModel()) {
             AdvancedSettingsEntryContent()
         }
         StreamingIntentControl(paused) { if (paused) viewModel.resumeStreaming() else viewModel.pauseStreaming() }
+        if (updateAvailable) PlayUpdateBanner { updates.update(context, updateLauncher) }
         Box(Modifier.weight(1f)) {
             val action = content.onAction
             when {

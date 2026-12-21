@@ -28,6 +28,14 @@
         <translation>显示相机画面中的原始文字</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>保留背景明暗变化</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>在静止图像和暂停的视频中，如果对比度足够高，则用周围的颜色覆盖原文字。</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>实时画面回看时长（分钟）</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>无法设置 Claude。请检查 Claude Code 版本、登录状态和网络连接。</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>有可用更新</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>自动检查 OkuFlow 更新</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>每天询问 WinGet 一次是否有更新版本的 OkuFlow。</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>立即检查更新</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>立即询问 WinGet 是否有更新版本的 OkuFlow。</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>更新状态</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>显示已安装的 OkuFlow 版本和上次检查更新的结果。</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 现已推出。选择即可通过 WinGet 更新。</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>将 OkuFlow 更新到 %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow 会关闭，WinGet 安装更新后，OkuFlow 会重新打开。</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>只有通过 OkuFlow 自带的安装程序或 WinGet 安装的 OkuFlow，才能通过 WinGet 更新。</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>已安装 OkuFlow %1。</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>正在检查更新…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 已是最新版本。</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 现已推出。选择左上角的“有可用更新”即可安装。</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>无法检查更新。请确保已安装 WinGet 且电脑已联网。</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>请先停止录制，再更新 OkuFlow。</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>更新 OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 现已推出。您当前的版本是 %2。</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow 会关闭，WinGet 下载并安装更新后，OkuFlow 会重新打开。Windows 可能会要求管理员批准。</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>立即更新</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>发行说明</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>以后再说</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>无法启动更新。请稍后再试。</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow 已更新</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow 已更新到版本 %1。</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>确定</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>如果 Windows 提示已保护你的电脑，请依次选择“更多信息”和“仍要运行”。</translation>
     </message>
 </context>
 </TS>

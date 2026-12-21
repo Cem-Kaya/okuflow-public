@@ -1,6 +1,6 @@
 # OkuFlow Camera privacy policy
 
-Cem Kaya · Updated 15 December 2026
+Cem Kaya · Updated 20 December 2026
 
 OkuFlow Camera sends live video from your Android phone to a Windows PC
 you authorize over USB. The phone app needs no account, saves no video
@@ -32,6 +32,17 @@ reports only that it is paused. If the app cannot save this choice, it
 tells you. A saved pause survives reconnects, restarts and camera resets.
 Pausing hides the app from the lock screen. Unlock the phone and choose
 **Resume streaming** to start again.
+
+## Updates
+
+When the app opens, it asks the Google Play app on your phone whether a
+newer OkuFlow Camera is available. It also checks whether the phone is
+online, without connecting anywhere itself. **Update available** appears
+only when both are true. Google Play runs the check, and any update you
+start, under the Google Play Terms of Service. Google says it uses device
+details, the installed app version and installed modules to find updates,
+encrypts that data, does not transfer it to third parties and deletes it
+after a fixed period. OkuFlow Camera sends nothing to the developer for this.
 
 ## What stays on your phone
 

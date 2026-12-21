@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "testedUtc": "2026-12-20T14:05:06Z",
+  "baselineReleaseVersion": "0.4.2",
+  "updaterDigest": "305a942c36c46bd3552e751cb4f87c0fd54c2556be927362a6a796d773b279b9",
+  "installers": {
+    "older": "0.4.1",
+    "newer": "0.4.3"
+  },
+  "wingetRelease": "v1.30.320",
+  "sandboxNetwork": true,
+  "smartScreen": [
+    "More info",
+    "Run anyway"
+  ],
+  "checks": [
+    "WinGet is installed in the sandbox",
+    "WinGet allows the local test manifest",
+    "Loopback installer source answers",
+    "OkuFlow 0.4.1 installs",
+    "Windows Installer reports OkuFlow 0.4.1",
+    "Microsoft runtime is present for OkuFlow",
+    "OkuFlow 0.4.1 starts",
+    "OkuFlow 0.4.1 shows Update available for 0.4.3 without the pointer moving",
+    "A fresh installation shows no update notice",
+    "Selecting Update available asks for confirmation",
+    "OkuFlow closes for the update",
+    "WinGet installs OkuFlow 0.4.3",
+    "SmartScreen asked about the unsigned installer; More info, then Run anyway continued the update",
+    "The older version is replaced, not installed side by side",
+    "The upgraded installation is complete",
+    "OkuFlow opens again after the update",
+    "The first start of the new version announces the update",
+    "The notice names the new version",
+    "The notice can be dismissed",
+    "The notice closes",
+    "Settings record the new version as seen",
+    "OkuFlow starts again",
+    "The second start shows no update notice",
+    "No update is offered once current, after the first automatic check"
+  ]
+}

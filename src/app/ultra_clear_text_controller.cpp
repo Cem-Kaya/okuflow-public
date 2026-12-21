@@ -191,6 +191,8 @@ UltraClearTextController::UltraClearTextController(UltraClearTextOverlay* overla
         connect(panel_, &UltraClearTextPanel::readFormulaRequested,this,&UltraClearTextController::RequestFormula);
         connect(panel_, &UltraClearTextPanel::clearFormulaRequested,this,&UltraClearTextController::ClearFormula);
         connect(panel_, &UltraClearTextPanel::enabledChanged, this, &UltraClearTextController::SetEnabled);
+        connect(panel_, &UltraClearTextPanel::preserveBackgroundChanged, this,
+                &UltraClearTextController::SetPreserveBackground);
         connect(panel_, &UltraClearTextPanel::showOriginalChanged, this,
                 &UltraClearTextController::SetShowOriginal);
     }
@@ -456,6 +458,12 @@ void UltraClearTextController::ApplyEnabled(bool enabled)
     }
     if (screenText_) screenText_->SetEnabled(enabled_);
     UpdateStatus();
+}
+
+void UltraClearTextController::SetPreserveBackground(bool enabled)
+{
+    if (panel_) panel_->SetPreserveBackground(enabled);
+    if (overlay_) overlay_->SetPreserveBackground(enabled);
 }
 
 void UltraClearTextController::SetShowOriginal(bool showOriginal)
@@ -1686,8 +1694,7 @@ void UltraClearTextController::HandleResult(uct::RecognitionResult result)
         projected.reserve(words.size());
         for (const auto& word : words) {
             if (budget.nsecsElapsed()/1e6 >= remainingMs) return false;
-            projected.push_back({word.text,word.sceneRect,word.colors,word.lineId,word.protectedSceneRects,
-                word.wordIndex,word.sceneQuad,word.layoutGroupId,word.carvedSceneRects});
+            projected.push_back(word);
         }
         return overlay_->PreservesDrawnWords(std::move(projected),matches,remainingMs-budget.nsecsElapsed()/1e6);
     };
@@ -2288,8 +2295,7 @@ void UltraClearTextController::RefreshOverlay(std::int64_t nowMs)
     next.reserve(words.size());
     for (const uct::SceneWord& word : words) {
         if(formulaArtifact_ && formulaArtifact_->sceneRect.intersects(word.sceneRect))continue;
-        next.push_back({word.text, word.sceneRect, word.colors, word.lineId, word.protectedSceneRects,
-                        word.wordIndex, word.sceneQuad, word.layoutGroupId, word.carvedSceneRects});
+        next.push_back(word);
     }
     // Text, position and colors all decide what is drawn; a re-recognized
     // word in a new color scheme must not keep its old plate.
@@ -2303,6 +2309,7 @@ void UltraClearTextController::RefreshOverlay(std::int64_t nowMs)
                next[i].protectedSceneRects == overlayWords_[i].protectedSceneRects &&
                next[i].carvedSceneRects == overlayWords_[i].carvedSceneRects &&
                next[i].sceneQuad == overlayWords_[i].sceneQuad &&
+               next[i].cover == overlayWords_[i].cover &&
                SameColors(next[i].colors, overlayWords_[i].colors);
     }
     if (!same) {

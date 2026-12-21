@@ -15,7 +15,6 @@ struct Fixture {
     QRectF expectedInk;
     bool sourceCrop{};
     bool fallback{};
-    bool gpuCapFallback{};
 };
 
 inline RecognizedWord Word(QString text, const QRectF& detected, const QRectF& search)
@@ -87,6 +86,37 @@ inline QVector<Fixture> Fixtures()
     }
 
     const auto base = fixtures.first();
+    // Both dimensions have a partial 2x2 tile. An up-right-only link
+    // connects each pair of tiles on the slash; a missing link loses the
+    // two-side veto. The detector sits strictly inside its search frame.
+    for (bool spanning : {false,true}) {
+        auto slash=base;
+        slash.name=spanning ? QStringLiteral("odd-grid-spanning-slash") : QStringLiteral("odd-grid-slash");
+        slash.image.fill(slash.paper);
+        const QRectF detected(24,14,25,27);
+        slash.output.lines[0].words[0]=Word(QStringLiteral("Slash"),detected,{20,10,33,35});
+        const int inset=spanning ? 0 : 5;
+        for (int x=inset; x<=32-inset; ++x) slash.image.setPixelColor(20+x,43-x,slash.ink);
+        slash.expectedInk=spanning ? detected : QRectF(25,16,23,23);
+        slash.fallback=spanning;
+        fixtures.push_back(std::move(slash));
+    }
+    // A disconnected component made up entirely of fringe-level samples
+    // must veto fitting at exactly eight, across diagonal tile boundaries.
+    for (int count : {7,8}) {
+        auto fringe=base;
+        fringe.name=QStringLiteral("diagonal-fringe-%1").arg(count);
+        fringe.image.fill(fringe.paper);
+        const QRectF detected(24,14,25,27);
+        fringe.output.lines[0].words[0]=Word(QStringLiteral("Ink"),detected,{20,10,33,35});
+        for (int x : {26,30,35}) for (int y=18; y<=35; ++y)
+            fringe.image.setPixelColor(x,y,fringe.ink);
+        for (int i=0; i<count; ++i) fringe.image.setPixelColor(39+i,30-i,QColor(160,160,160));
+        fringe.expectedInk=count==8 ? detected : QRectF(26,18,10,18);
+        fringe.fallback=count==8;
+        fixtures.push_back(std::move(fringe));
+    }
+
     auto clipped = base;
     clipped.name = QStringLiteral("connected-stroke-crosses-detector-right");
     for (int y = 15; y < 44; ++y) clipped.image.setPixelColor(49,y,clipped.paper);
@@ -135,7 +165,7 @@ inline QVector<Fixture> Fixtures()
     }
 
     Fixture winding;
-    winding.name = QStringLiteral("winding-upright-component-bounded-gpu-fallback");
+    winding.name = QStringLiteral("winding-upright-component-exact-fit");
     winding.image = QImage(160,160,QImage::Format_ARGB32);
     winding.image.fill(Qt::white);
     winding.ink=Qt::black; winding.paper=Qt::white;
@@ -151,7 +181,7 @@ inline QVector<Fixture> Fixtures()
     RecognizedLine windingLine;
     windingLine.words.push_back(Word(QStringLiteral("Winding"),{10,10,128,128},{10,10,128,128}));
     winding.output.lines.push_back(windingLine);
-    winding.expectedInk={14,10,120,125}; winding.gpuCapFallback=true;
+    winding.expectedInk={14,10,120,125};
     fixtures.push_back(std::move(winding));
 
     Fixture book;
@@ -313,12 +343,7 @@ inline void Run(bool resident)
         auto guarded = std::make_shared<Guard>(std::move(captured));
         const auto gpu = Prepare(f, guarded);
         QVERIFY2(gpu.has_value(), qPrintable(f.name));
-        if (f.gpuCapFallback) {
-            auto fallback=f; fallback.fallback=true;
-            fallback.expectedInk=f.output.lines[0].words[0].boundsPx;
-            Check(fallback,*gpu);
-            qInfo() << "Upright winding component: complete detector fallback under fixed 64-pass GPU bound; CPU exact queue fits.";
-        } else Check(f, *gpu);
+        Check(f, *gpu);
         QCOMPARE(guarded->downloads.load(), 0);
         QVERIFY(gpu->reference.resident);
         for (int i = 0; i < cpu->output.lines[0].words.size(); ++i) {
@@ -326,11 +351,6 @@ inline void Run(bool resident)
             const auto& b = gpu->output.lines[0].words[i];
             QCOMPARE(a.colors->foreground, b.colors->foreground);
             QCOMPARE(a.colors->background, b.colors->background);
-            if (f.gpuCapFallback) {
-                QVERIFY(a.inkFitted); QVERIFY(!b.inkFitted);
-                QCOMPARE(b.boundsPx,f.output.lines[0].words[i].boundsPx);
-                continue;
-            }
             QCOMPARE(a.boundsPx, b.boundsPx);
             QCOMPARE(a.quadPx, b.quadPx);
             QCOMPARE(a.inkFitted, b.inkFitted);

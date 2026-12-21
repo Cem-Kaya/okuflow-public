@@ -26,6 +26,7 @@
         <file alias="clear.svg">icons/lucide/trash-2.svg</file>
         <file alias="done.svg">icons/lucide/check.svg</file>
         <file alias="open-settings.svg">icons/lucide/square-arrow-out-up-right.svg</file>
+        <file alias="update.svg">icons/lucide/circle-arrow-up.svg</file>
         <file alias="previous.svg">icons/lucide/chevron-left.svg</file>
         <file alias="next.svg">icons/lucide/chevron-right.svg</file>
         <file alias="close.svg">icons/lucide/x.svg</file>

@@ -58,6 +58,11 @@ if(WIN32)
     set_tests_properties(publication_time_contract PROPERTIES TIMEOUT 30 LABELS "headless;packaging"
         REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_publication_time.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/publication_time.ps1")
 
+    add_test(NAME update_acceptance_contract COMMAND "${OKUFLOW_PWSH_EXECUTABLE}" -NoProfile -File
+        "${PROJECT_SOURCE_DIR}/scripts/test_update_acceptance.ps1")
+    set_tests_properties(update_acceptance_contract PROPERTIES TIMEOUT 60 LABELS "headless;packaging"
+        REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_update_acceptance.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/update_acceptance.ps1")
+
     add_test(NAME release_provenance_contract COMMAND "${OKUFLOW_PWSH_EXECUTABLE}" -NoProfile -File
         "${PROJECT_SOURCE_DIR}/scripts/test_release_provenance.ps1"
         -CMake "${CMAKE_COMMAND}" -Ninja "${CMAKE_MAKE_PROGRAM}")

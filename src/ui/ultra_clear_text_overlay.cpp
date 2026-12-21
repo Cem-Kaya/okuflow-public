@@ -3,6 +3,10 @@
 #if defined(_WIN32)
 
 #include <QApplication>
+#include <QStyleHints>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+#include <QAccessibilityHints>
+#endif
 #include <QBackingStore>
 #include <QEvent>
 #include <QFontMetricsF>
@@ -43,6 +47,15 @@ QRectF PointBounds(const std::array<QPointF, 4>& points)
         top = std::min(top, point.y()); bottom = std::max(bottom, point.y());
     }
     return QRectF(QPointF(left, top), QPointF(right, bottom));
+}
+
+QRectF MeasuredPaper(const QRectF& box, const uct::cover::Box& fit)
+{
+    const auto source = uct::cover::SampledBox(fit);
+    const qreal sx = box.width() / fit.width;
+    const qreal sy = box.height() / fit.height;
+    return {box.x() + (source.x - fit.x) * sx, box.y() + (source.y - fit.y) * sy,
+            source.width * sx, source.height * sy};
 }
 
 QRect PixelCoverage(const QRectF& rect, const QRect& bounds)
@@ -119,6 +132,44 @@ qreal RelativeLuminance(const QColor& color)
            0.0722 * channel(color.blueF());
 }
 
+// Match the native display-color pass. Never normalize the palette again
+// after mapping, since that would override the user's choice of colors.
+int DisplayLumaIndex(const QColor& color)
+{
+    const float luma = .299f * (color.red() / 255.f) +
+                       .587f * (color.green() / 255.f) +
+                       .114f * (color.blue() / 255.f);
+    return static_cast<int>(std::clamp(luma, 0.f, 1.f) * 255.f);
+}
+
+struct PaperRange {
+    QColor low, high;
+};
+
+// Include both generated paper and untouched pixels between strokes. Every
+// interpolated channel stays inside the extrema of the measured strips.
+PaperRange PaperBounds(const uct::cover::Evidence& evidence)
+{
+    int r0 = 255, g0 = 255, b0 = 255, r1 = 0, g1 = 0, b1 = 0;
+    for (int i=0; i<2*evidence.width; ++i) {
+        const auto p=evidence.paper[i];
+        r0 = std::min<int>(r0, p.r);
+        g0 = std::min<int>(g0, p.g);
+        b0 = std::min<int>(b0, p.b);
+        r1 = std::max<int>(r1, p.r);
+        g1 = std::max<int>(g1, p.g);
+        b1 = std::max<int>(b1, p.b);
+    }
+    const auto lo = [&](int v) { return std::max(0, v - evidence.residual); };
+    const auto hi = [&](int v) { return std::min(255, v + evidence.residual); };
+    return {{lo(r0), lo(g0), lo(b0)}, {hi(r1), hi(g1), hi(b1)}};
+}
+
+bool ReadableRange(qreal ink, qreal paperLow, qreal paperHigh)
+{
+    return paperLow + .05 >= 7 * (ink + .05) || ink + .05 >= 7 * (paperHigh + .05);
+}
+
 // Preserve the source board/paper color. Improve ink first; only if even pure
 // ink cannot reach 7:1 do we move neutral paper toward its polarity endpoint.
 // Clearly colored surfaces retain their hue/paper at a 3:1 solid-ink floor.
@@ -184,6 +235,16 @@ UltraClearTextOverlay::UltraClearTextOverlay(QWidget* renderTarget, QWidget* own
                          Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus),
       renderTarget_(renderTarget)
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    const auto* hints=QGuiApplication::styleHints()->accessibility();
+    highContrast_=hints->contrastPreference()==Qt::ContrastPreference::HighContrast;
+    connect(hints,&QAccessibilityHints::contrastPreferenceChanged,this,[this](Qt::ContrastPreference contrast) {
+        highContrast_=contrast==Qt::ContrastPreference::HighContrast;
+        RefreshLetterWashes();
+    });
+#else
+    highContrast_=true; // no reliable platform preference on this SDK
+#endif
     referenceFont_ = GlyphFont(strokeWeight_, kReferencePixelSize);
     setObjectName(QStringLiteral("ultraClearTextOverlay"));
     setAttribute(Qt::WA_TranslucentBackground, true);
@@ -317,6 +378,20 @@ void UltraClearTextOverlay::SetExcludedWidget(QWidget* widget)
     update();
 }
 
+void UltraClearTextOverlay::SetPreserveBackground(bool enabled)
+{
+    if (preserveBackground_ == enabled) return;
+    preserveBackground_ = enabled;
+    RefreshLetterWashes();
+}
+
+void UltraClearTextOverlay::RefreshLetterWashes()
+{
+    for (int i=0; i<glyphs_.size(); ++i)
+        glyphs_[i].letterWash = LetterWash(i);
+    update(); // paint only, with the same geometry and proof
+}
+
 void UltraClearTextOverlay::SetDisplayColors(
     DisplayColors mode, const std::array<std::uint32_t, 256>& lut)
 {
@@ -324,35 +399,80 @@ void UltraClearTextOverlay::SetDisplayColors(
         return;
     displayColors_ = mode;
     displayColorLut_ = lut; // owned palette; never borrow mutable application settings
-    for (int i = 0; i < glyphs_.size(); ++i)
+    for (int i = 0; i < glyphs_.size(); ++i) {
         glyphs_[i].colors = GlyphColors(words_[i].colors);
+        glyphs_[i].letterWash = LetterWash(i);
+    }
     for(int i=0;i<inkOutlines_.size();++i)
         inkOutlineColors_[i]=GlyphColors({inkOutlines_[i].outline.foreground,inkOutlines_[i].outline.background});
     if(formula_)formulaColors_=GlyphColors({formula_->foreground,formula_->background});
     update(); // colors only: no shaping, recognition, proof or geometry changes
 }
 
+QColor UltraClearTextOverlay::MapDisplayColor(const QColor& color) const
+{
+    if (displayColors_ == DisplayColors::Inverted)
+        return QColor(255 - color.red(), 255 - color.green(), 255 - color.blue());
+    if (displayColors_ == DisplayColors::LumaLut) {
+        return QColor::fromRgb(displayColorLut_[DisplayLumaIndex(color)]);
+    }
+    return color;
+}
+
 uct::LineColors UltraClearTextOverlay::GlyphColors(const uct::LineColors& measured) const
 {
-    auto colors = ReadableColors(measured);
-    const auto map = [this](const QColor& color) {
-        if (displayColors_ == DisplayColors::Inverted)
-            return QColor(255 - color.red(), 255 - color.green(), 255 - color.blue());
-        if (displayColors_ == DisplayColors::LumaLut) {
-            // Same encoded-RGB luma and truncating byte index as the native
-            // CUDA display-color pass. Never re-run readability normalization
-            // afterwards: it would replace the user's selected palette again.
-            const float luma = .299f * (color.red() / 255.f) +
-                               .587f * (color.green() / 255.f) +
-                               .114f * (color.blue() / 255.f);
-            const auto index = static_cast<unsigned>(std::clamp(luma, 0.f, 1.f) * 255.f);
-            return QColor::fromRgb(displayColorLut_[index]);
+    const auto colors = ReadableColors(measured);
+    return {MapDisplayColor(colors.foreground), MapDisplayColor(colors.background)};
+}
+
+// Keep the existing plate whenever its contrast correction is needed.
+// Bound contrast over every possible interpolated paper colour using the
+// per-channel extrema. This is a content/style operation, never a pan cost.
+QImage UltraClearTextOverlay::LetterWash(int index) const
+{
+    const auto& word = words_[index];
+    if (!preserveBackground_ || highContrast_ || !word.cover ||
+        word.sceneQuad.valid || !uct::cover::Valid(*word.cover)) return {};
+    const auto& cover = *word.cover;
+    // Line layout can move the replacement baseline. The contrast proof
+    // for uncovered pixels ends at the edge of the sampled source.
+    if (!MeasuredPaper(word.sceneRect, cover.fit).contains(glyphs_[index].inkRect)) return {};
+    const auto readable = ReadableColors(word.colors);
+    if (readable.background != word.colors.background) return {};
+    const auto paper = PaperBounds(cover);
+    if (!ReadableRange(RelativeLuminance(readable.foreground),
+                       RelativeLuminance(paper.low), RelativeLuminance(paper.high))) return {};
+    if (displayColors_ == DisplayColors::Inverted) {
+        // Inversion reverses the channel bounds, but luminance is nonlinear.
+        if (!ReadableRange(RelativeLuminance(MapDisplayColor(readable.foreground)),
+                           RelativeLuminance(MapDisplayColor(paper.high)),
+                           RelativeLuminance(MapDisplayColor(paper.low)))) return {};
+    } else if (displayColors_ == DisplayColors::LumaLut) {
+        // A custom palette need not be monotone. Include the adjacent bins
+        // for possible GPU rounding at an exact byte boundary.
+        const int first = std::max(0, DisplayLumaIndex(paper.low) - 1);
+        const int last = std::min(255, DisplayLumaIndex(paper.high) + 1);
+        qreal low = 1, high = 0;
+        for (int i = first; i <= last; ++i) {
+            const qreal luma = RelativeLuminance(QColor::fromRgb(displayColorLut_[i]));
+            low = std::min(low, luma);
+            high = std::max(high, luma);
         }
-        return color;
-    };
-    colors.foreground = map(colors.foreground);
-    colors.background = map(colors.background);
-    return colors;
+        if (!ReadableRange(RelativeLuminance(MapDisplayColor(readable.foreground)), low, high)) return {};
+    }
+
+    QImage wash(cover.width, cover.height, QImage::Format_ARGB32_Premultiplied);
+    if (wash.isNull()) return {};
+    wash.fill(Qt::transparent);
+    for (int y=0; y<cover.height; ++y) {
+        auto* row=reinterpret_cast<QRgb*>(wash.scanLine(y));
+        for (int x=0; x<cover.width; ++x) {
+            if (!cover.Contains(x,y)) continue;
+            const auto p=uct::cover::Paper(cover.paper,x,y,cover.width,cover.height);
+            row[x]=MapDisplayColor(QColor(p.r,p.g,p.b)).rgb();
+        }
+    }
+    return wash;
 }
 
 QVector<QRectF> UltraClearTextOverlay::ProjectedWordRects() const
@@ -585,6 +705,7 @@ bool UltraClearTextOverlay::RebuildGlyphLayout(const QDeadlineTimer* deadline)
             glyphs_[i] = {fitted,
                           QPointF(word.sceneRect.left() - ink.left() * scaleX, baseline),
                           ink, GlyphColors(word.colors), true};
+            glyphs_[i].letterWash = LetterWash(i);
         }
     }
     return ResolveOverlaps(deadline);
@@ -594,7 +715,7 @@ bool UltraClearTextOverlay::ResolveOverlaps(const QDeadlineTimer* deadline)
 {
     // Scene areas scale uniformly under every view transform, so the
     // overlap fraction is decided once here rather than on each pan.
-    struct Item { int index; QRectF bounds; uct::TextQuad shape; double area; };
+    struct Item { int index; QRectF bounds, sweep; uct::TextQuad shape; double area; };
     QVector<Item> items;
     items.reserve(words_.size());
     for (int i = 0; i < words_.size(); ++i) {
@@ -603,14 +724,25 @@ bool UltraClearTextOverlay::ResolveOverlaps(const QDeadlineTimer* deadline)
         const uct::TextQuad shape = words_[i].sceneQuad.valid ? words_[i].sceneQuad
                                                               : uct::TextQuad::FromRect(words_[i].sceneRect);
         const double area = uct::QuadArea(shape);
-        if (area > 0.0 && std::isfinite(area)) items.push_back({i, shape.Bounds(), shape, area});
+        if (!(area > 0.0) || !std::isfinite(area)) continue;
+        const auto bounds = shape.Bounds();
+        const auto& cover = words_[i].cover;
+        const auto sweep = cover && uct::cover::ValidFit(cover->fit)
+            ? MeasuredPaper(bounds, cover->fit) : bounds;
+        items.push_back({i, bounds, sweep, shape, area});
     }
     std::sort(items.begin(), items.end(), [](const Item& a, const Item& b) {
-        return a.bounds.top() < b.bounds.top() || (a.bounds.top() == b.bounds.top() && a.index < b.index);
+        return a.sweep.top() < b.sweep.top() || (a.sweep.top() == b.sweep.top() && a.index < b.index);
     });
     for (qsizetype a = 0; a < items.size(); ++a) {
-        for (qsizetype b = a + 1; b < items.size() && items[b].bounds.top() <= items[a].bounds.bottom(); ++b) {
+        for (qsizetype b = a + 1; b < items.size() && items[b].sweep.top() <= items[a].sweep.bottom(); ++b) {
             if (deadline && deadline->hasExpired()) return false;
+            // Keep the fringe away from neighbours in the existing overlap
+            // sweep. Palette and cover toggles need no all-words scan.
+            if (words_[items[a].index].cover && items[a].sweep.intersects(items[b].bounds))
+                glyphs_[items[a].index].clipWashToWord = true;
+            if (words_[items[b].index].cover && items[b].sweep.intersects(items[a].bounds))
+                glyphs_[items[b].index].clipWashToWord = true;
             if (!items[a].bounds.intersects(items[b].bounds)) continue;
             const double smaller = std::min(items[a].area, items[b].area);
             const double shared = uct::QuadIntersectionArea(items[a].shape, items[b].shape);
@@ -789,6 +921,7 @@ bool UltraClearTextOverlay::ComputePaintPlan(PaintPlan& plan, const ViewTransfor
         const QRectF view = uct::SceneRectToView(transform, viewportSize.width(), viewportSize.height(), words_[i].sceneRect);
         const QRectF ink = uct::SceneRectToView(transform, viewportSize.width(), viewportSize.height(), glyph.inkRect);
         planned.originalRect = view;
+        planned.letterWash = !glyph.letterWash.isNull();
         planned.inkRect = ink;
         planned.origin = uct::SceneToViewPixel(transform, viewportSize.width(), viewportSize.height(), glyph.origin);
         planned.scaleX = glyph.referenceInk.width() > 0.0 ? ink.width() / glyph.referenceInk.width() : 0.0;
@@ -927,6 +1060,7 @@ bool UltraClearTextOverlay::PreservesDrawnWords(QVector<SceneWord> proposed,
         const auto group = word.layoutGroupId ? word.layoutGroupId : word.lineId;
         const auto oldGroup = old.layoutGroupId ? old.layoutGroupId : old.lineId;
         reuse = old.text == word.text && old.sceneRect == word.sceneRect && old.sceneQuad == word.sceneQuad &&
+            old.cover == word.cover &&
             replacements.value({old.lineId,old.wordIndex},Key{}) == Key(word.lineId,word.wordIndex) &&
             (!groups.contains(oldGroup) || groups.value(oldGroup) == group) &&
             (!reverseGroups.contains(group) || reverseGroups.value(group) == oldGroup);
@@ -937,6 +1071,9 @@ bool UltraClearTextOverlay::PreservesDrawnWords(QVector<SceneWord> proposed,
         for (int i = 0; i < glyphs_.size(); ++i) {
             if (deadline.hasExpired()) return false;
             glyphs_[i].colors = GlyphColors(words_[i].colors);
+            if (words_[i].colors.foreground != savedWords[i].colors.foreground ||
+                words_[i].colors.background != savedWords[i].colors.background)
+                glyphs_[i].letterWash = LetterWash(i);
         }
     } else if (!RebuildGlyphLayout(&deadline)) return false;
     PaintPlan scratch;
@@ -1016,6 +1153,15 @@ void UltraClearTextOverlay::PaintWords(QPainter& painter, const PaintPlan& plan)
             painter.setPen(Qt::NoPen);
             painter.setBrush(glyphs_[i].colors.background);
             painter.drawConvexPolygon(planned.plate.data(), static_cast<int>(planned.plate.size()));
+        } else if (planned.letterWash) {
+            const auto& wash=glyphs_[i].letterWash;
+            const auto& fit=words_[i].cover->fit;
+            const QRectF box=planned.originalRect;
+            const auto expanded=MeasuredPaper(box,fit);
+            const auto target=glyphs_[i].clipWashToWord ? box : planned.plateRect.intersected(expanded);
+            const auto sx=wash.width()/expanded.width(), sy=wash.height()/expanded.height();
+            painter.drawImage(target,wash,
+                QRectF((target.x()-expanded.x())*sx,(target.y()-expanded.y())*sy,target.width()*sx,target.height()*sy));
         } else {
             painter.fillRect(planned.plateRect, glyphs_[i].colors.background);
         }
@@ -1152,6 +1298,7 @@ bool UltraClearTextOverlay::PaintedWord(std::uint64_t lineId, int wordIndex, con
     }
     const PlannedWord& planned = plan_.words[found.value()];
     out.drawn = planned.drawn;
+    out.usedLetterWash = planned.drawn && !planned.oriented && planned.letterWash;
     out.omission = planned.omission;
     out.box = planned.drawn ? planned.inkRect : planned.originalRect;
     const QVector<qreal>& carets = CaretPositions(text, plan_.font);

@@ -28,6 +28,14 @@
         <translation>Visa den ursprungliga texten i kamerabilden</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Behåll bakgrundens nyanser</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>Täck originalbokstäverna med omgivande färger i stillbilder och pausade videor när kontrasten är tillräcklig.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Videohistorikens längd (minuter)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Välj Anslut ChatGPT på fliken Assistent i avancerat läge för att logga in.</
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Det gick inte att konfigurera Claude. Kontrollera din version av Claude Code, att du är inloggad och att du har internetanslutning.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Uppdatering tillgänglig</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>Sök efter OkuFlow-uppdateringar automatiskt</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Frågar WinGet en gång om dagen om en nyare version av OkuFlow finns.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Sök efter uppdateringar nu</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>Frågar WinGet direkt om en nyare version av OkuFlow finns.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Uppdateringsstatus</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Visar den installerade OkuFlow-versionen och resultatet av den senaste uppdateringskontrollen.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 är tillgänglig. Välj för att uppdatera med WinGet.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>Uppdatera OkuFlow till %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow stängs, WinGet installerar uppdateringen och OkuFlow öppnas igen.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>Uppdateringar via WinGet fungerar när OkuFlow har installerats med sitt installationsprogram eller med WinGet.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 är installerad.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Söker efter uppdateringar…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 är uppdaterad.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 är tillgänglig. Välj ”Uppdatering tillgänglig” uppe till vänster för att installera den.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Det gick inte att söka efter uppdateringar. Kontrollera att WinGet är installerat och att datorn är ansluten till internet.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>Stoppa inspelningen innan du uppdaterar OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>Uppdatera OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 är tillgänglig. Du har %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow stängs, WinGet laddar ned och installerar uppdateringen och OkuFlow öppnas igen. Windows kan be om administratörsgodkännande.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Uppdatera nu</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Versionsinformation</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Inte nu</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>Det gick inte att starta uppdateringen. Försök igen senare.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow har uppdaterats</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow har uppdaterats till version %1.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Om Windows meddelar att datorn har skyddats väljer du ”Mer information” och sedan ”Kör ändå”.</translation>
     </message>
 </context>
 </TS>

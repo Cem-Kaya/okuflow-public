@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">Ultragroothoekcamera</string>
     <string name="camera_main">Hoofdcamera</string>
     <string name="camera_telephoto">Camera met telelens</string>
+    <string name="play_update_title">Update beschikbaar</string>
+    <string name="play_update_body">Er staat een nieuwere versie van OkuFlow Camera op Google Play. Werk de app bij zodat deze blijft werken met OkuFlow op uw computer.</string>
+    <string name="play_update_action">Bijwerken via Google Play</string>
 </resources>

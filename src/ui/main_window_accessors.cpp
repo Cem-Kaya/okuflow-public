@@ -572,6 +572,37 @@ void MainWindow::setKeystoneTrackingControls(bool active,
     }
 }
 
+void MainWindow::setAvailableUpdate(const QString& version)
+{
+    if (!updateButton_ || availableUpdate_ == version) return;
+    availableUpdate_ = version;
+    if (!version.isEmpty()) {
+        updateButton_->setToolTip(
+            QStringLiteral("OkuFlow %1 is available. Select to update with WinGet.").arg(version));
+        updateButton_->setAccessibleName(QStringLiteral("Update OkuFlow to %1").arg(version));
+        updateButton_->setAccessibleDescription(
+            QStringLiteral("OkuFlow closes, WinGet installs the update and OkuFlow opens again."));
+        RetranslateWidget(updateButton_);
+    }
+    updateButton_->setVisible(!version.isEmpty());
+    UpdateSimpleChromeGeometry();
+    // Simple-mode chrome fades while the pointer rests, which would hide a
+    // newly found update until the user happens to move the mouse. Reveal it
+    // once per version; it fades again on the usual idle timeout.
+    if (!version.isEmpty()) RevealSimpleChrome();
+}
+
+void MainWindow::setUpdateStatus(const QString& sourceText, bool canCheck)
+{
+    if (updateStatusLabel_) {
+        updateStatusLabel_->setText(sourceText);
+        updateStatusLabel_->setVisible(!sourceText.isEmpty());
+        RetranslateWidget(updateStatusLabel_);
+    }
+    if (checkForUpdatesButton_) checkForUpdatesButton_->setEnabled(canCheck);
+    if (automaticUpdatesCheckbox_) automaticUpdatesCheckbox_->setEnabled(canCheck);
+}
+
 } // namespace okuflow
 
 #endif // _WIN32

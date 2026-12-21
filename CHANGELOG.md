@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+- OkuFlow installed with its installer or WinGet now checks WinGet once a day
+  for a newer version. When one is available, **Update available** appears at
+  the top left, even while the Simple-mode controls are faded. Select it and
+  confirm; OkuFlow closes, WinGet installs the update and OkuFlow opens again.
+  Windows may ask for administrator approval. SmartScreen may ask before
+  running an unsigned release's installer. The confirmation and the progress
+  window say to select **More info**, then **Run anyway**. Turn the daily check off or check
+  now under **AI and downloads** in Settings. The first start of a new version
+  says that OkuFlow was updated, with a link to the release notes.
+- OkuFlow Camera 0.1.6 (code 7) shows **Update available** when Google Play
+  has a newer version and the phone is online. **Update on Google Play**
+  installs it inside the app through Google Play, or opens the app's Play
+  listing when Play cannot update in place. The app still has no internet
+  permission; it only reads whether the phone is online.
+- The license adds a second GPL section 7 permission, for linking the Android
+  app with Google Play's in-app update library and the Google Play libraries
+  it uses. The notices in OkuFlow Camera list those libraries separately as
+  proprietary Google components.
+
+- Ultra Clear Text can keep the background shading between letters in
+  still images and paused video. Turn on **Preserve background shading** in
+  UCT advanced settings. The solid background stays available when the
+  original surface would make replacement text hard to read.
+- GPU text recognition does less work on padded rows and dense tables.
+  Repeated short numeric labels can share a recognition row, with independent
+  reads for uncertain values. Large tables can recover previously missed
+  labels. Your selected OCR models stay the same.
+
 - Switching Assistant providers through an approved control now updates
   both chat pickers and starts a fresh conversation. Unsent text stays in
   the draft and the previous camera attachment is cleared.

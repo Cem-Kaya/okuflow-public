@@ -6,6 +6,7 @@
 #include "okuflow/common/uct_model_settings.hpp"
 #include "okuflow/common/uct_timing_trace.hpp"
 #include "okuflow/common/uct_ink_outline_types.hpp"
+#include "okuflow/common/uct_letter_cover.hpp"
 #include "okuflow/common/uct_formula_artifact.hpp"
 
 #include <QColor>
@@ -317,6 +318,13 @@ struct LineColors {
     QColor background{Qt::white};
 };
 
+// A cover belongs to one immutable, upright ink fit. It never authorizes
+// reading or replacing a word, and is not inherited by other geometry.
+using LetterCover = std::shared_ptr<const cover::Evidence>;
+inline bool CanMeasureCover(const SourceStamp& stamp) {
+    return stamp.immutableSelectedInput && !stamp.liveCameraCapture && !stamp.temporallySmoothed;
+}
+
 struct RecognizedWord {
     QString text;
     QRectF boundsPx; // pixels of the job image
@@ -336,6 +344,7 @@ struct RecognizedWord {
     bool fromRibbon{};
     double ribbonErrorPx{};
     QPointF ribbonReadingPointPx;
+    LetterCover cover;
 };
 
 struct RecognizedLine {
@@ -411,6 +420,7 @@ struct PreparedWord {
     // proof may use it when two valid ink fits crop the same letters differently.
     // This never changes the fitted display footprint or its protection.
     TextQuad registrationSceneQuad;
+    LetterCover cover;
 };
 
 // Worker-side oriented ink fit, the rotated-frame counterpart of the
@@ -791,6 +801,7 @@ struct AcceptedWord {
     std::optional<LineColors> colors; // absent in legacy/hand-built line-only evidence
     TextQuad sceneQuad; // oriented geometry (before line offset); invalid for rectangles
     std::uint64_t layoutGroupId{}; // typography group; 0 uses the owning line id
+    LetterCover cover;
 };
 
 struct AcceptedLine {
@@ -835,6 +846,7 @@ struct SceneWord {
     TextQuad sceneQuad; // oriented word geometry, offset applied; invalid for rectangles
     std::uint64_t layoutGroupId{}; // independent of reading identity; 0 uses lineId
     QVector<QRectF> carvedSceneRects; // subset of protected spans, offset applied
+    LetterCover cover;
 };
 
 // One token of a screen-reader line projection: a verified glyph word, or a

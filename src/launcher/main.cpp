@@ -1,6 +1,7 @@
 #ifdef _WIN32
 #include "okuflow/app/windows_runtime_contract.hpp"
 #include "launcher_text.hpp"
+#include "update_helper.hpp"
 #include <windows.h>
 #include <shellapi.h>
 #include <commctrl.h>
@@ -98,6 +99,17 @@ bool PrepareWindowsRuntime(const std::wstring& directory) {
 } // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+    {
+        // Update mode runs from a temporary copy and needs no bundled runtime.
+        int count = 0;
+        auto arguments = CommandLineToArgvW(GetCommandLineW(), &count);
+        if (arguments && okuflow::launcher::IsUpdateCommandLine(count, arguments)) {
+            const auto request = okuflow::launcher::ParseUpdateRequest(count, arguments);
+            LocalFree(arguments);
+            return request ? okuflow::launcher::RunUpdate(*request) : okuflow::launcher::kUpdateInvalid;
+        }
+        if (arguments) LocalFree(arguments);
+    }
     const auto directory = okuflow::WindowsExecutableDirectory();
     if (directory.empty()) return 1;
     const auto payload = okuflow::WindowsRuntimePayloadDirectory(directory);

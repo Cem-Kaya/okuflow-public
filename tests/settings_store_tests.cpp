@@ -276,6 +276,9 @@ void SettingsStoreTests::uctModelDefaultsMigrationAndRoundTrip()
     using uct::ModelTier;
     const PersistentSettings defaults;
     QVERIFY(!defaults.ultraClearTextEnabled);
+    QVERIFY(!defaults.ultraClearTextPreserveBackground);
+    QVERIFY(defaults.automaticUpdateChecks);
+    QVERIFY(defaults.lastRunVersion.isEmpty());
     QCOMPARE(defaults.ultraClearTextModels.gpuDetector,ModelTier::Medium);
     QCOMPARE(defaults.ultraClearTextModels.gpuRecognizer,ModelTier::Medium);
     QCOMPARE(defaults.ultraClearTextModels.cpuDetector,ModelTier::Medium);
@@ -283,10 +286,12 @@ void SettingsStoreTests::uctModelDefaultsMigrationAndRoundTrip()
     QTemporaryDir directory;QVERIFY(directory.isValid());const auto path=directory.filePath("settings.json");
     auto root=QJsonDocument::fromJson(Serialize(defaults)).object();root.remove("ultraClearTextModels");
     root.remove("ultraClearTextEnabled");
+    root.remove("ultraClearTextPreserveBackground");
     const auto write=[&]{QFile f(path);if(!f.open(QIODevice::WriteOnly|QIODevice::Truncate))return false;return f.write(QJsonDocument(root).toJson())>0;};
     QVERIFY(write());auto loaded=Load(path);QVERIFY(loaded);
     QVERIFY(loaded->ultraClearTextModels==defaults.ultraClearTextModels);
     QVERIFY(!loaded->ultraClearTextEnabled);
+    QVERIFY(!loaded->ultraClearTextPreserveBackground);
     root["ultraClearTextModels"]=QJsonObject{{"gpuDetector","untrusted.onnx"},{"gpuRecognizer",42},{"cpuDetector","small"},{"cpuRecognizer","tiny"}};
     QVERIFY(write());loaded=Load(path);QVERIFY(loaded);
     QCOMPARE(loaded->ultraClearTextModels.gpuDetector,ModelTier::Medium);
@@ -300,9 +305,11 @@ void SettingsStoreTests::uctModelDefaultsMigrationAndRoundTrip()
     loaded->ultraClearTextModels={ModelTier::Small,ModelTier::Tiny,ModelTier::Medium,ModelTier::Medium};
     loaded->ultraClearTextModels.installMath=true;loaded->ultraClearTextModels.mathModel=uct::formula::Model::PlusM;
     loaded->ultraClearTextEnabled=true;
+    loaded->ultraClearTextPreserveBackground=true;
     QVERIFY(Save(path,*loaded));const auto saved=Load(path);QVERIFY(saved);
     QVERIFY(saved->ultraClearTextModels==loaded->ultraClearTextModels);
     QVERIFY(saved->ultraClearTextEnabled);
+    QVERIFY(saved->ultraClearTextPreserveBackground);
     auto disabled=*saved;disabled.ultraClearTextEnabled=false;
     QVERIFY(Save(path,disabled));QVERIFY(!Load(path)->ultraClearTextEnabled);
     const auto json=QJsonDocument::fromJson(Serialize(*saved)).object()["ultraClearTextModels"].toObject();
@@ -661,6 +668,8 @@ void SettingsStoreTests::roundTripPreservesAdvancedConfig()
     expected.annotationShapeKind = QStringLiteral("ellipse");
     expected.annotationTextSizePixels = 58;
     expected.setupAssistantDeclined = true;
+    expected.automaticUpdateChecks = false;
+    expected.lastRunVersion = QStringLiteral("0.4.3");
     expected.selectedPresetId = QStringLiteral("custom-preset");
     expected.currentConfig = MakePopulatedConfig();
     expected.customColorScheme = expected.currentConfig.colorScheme;
@@ -776,6 +785,8 @@ void SettingsStoreTests::roundTripPreservesAdvancedConfig()
     QCOMPARE(loaded->annotationTextSizePixels,
              expected.annotationTextSizePixels);
     QCOMPARE(loaded->setupAssistantDeclined, expected.setupAssistantDeclined);
+    QCOMPARE(loaded->automaticUpdateChecks, expected.automaticUpdateChecks);
+    QCOMPARE(loaded->lastRunVersion, expected.lastRunVersion);
     QCOMPARE(loaded->selectedPresetId, expected.selectedPresetId);
     QCOMPARE(loaded->currentConfig.id, expected.currentConfig.id);
     QCOMPARE(loaded->currentConfig.name, expected.currentConfig.name);

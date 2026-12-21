@@ -58,6 +58,31 @@ int wmain(int count, wchar_t** arguments) {
         }
         okuflow::FinishWindowsApplication(_wtoi(arguments[3]));
     }
+    // Update-helper fixtures: a process to wait for, then a fake WinGet and a
+    // reopened OkuFlow that each append one receipt line.
+    if (count == 3 && std::wstring(arguments[1]) == L"--sleep") {
+        Sleep(static_cast<DWORD>(_wtoi(arguments[2])));
+        wchar_t sleepReceipt[32768]{};
+        if (GetEnvironmentVariableW(L"OKUFLOW_LAUNCHER_FIXTURE_RECEIPT", sleepReceipt, 32768)) {
+            exitReceipt = sleepReceipt;
+            WriteExitReceipt("sleeper exited\n");
+        }
+        return 0;
+    }
+    wchar_t receipt[32768]{};
+    if (GetEnvironmentVariableW(L"OKUFLOW_LAUNCHER_FIXTURE_RECEIPT", receipt, 32768)) {
+        exitReceipt = receipt;
+        wchar_t module[32768]{};
+        GetModuleFileNameW(nullptr, module, 32768);
+        std::wstring line = module;
+        line = line.substr(line.find_last_of(L"\\/") + 1);
+        for (int i = 1; i < count; ++i) line += L"|" + std::wstring(arguments[i]);
+        WriteExitReceipt((Utf8(line) + "\n").c_str());
+        wchar_t code[32]{};
+        if (GetEnvironmentVariableW(L"OKUFLOW_LAUNCHER_FIXTURE_EXIT", code, 32))
+            return static_cast<int>(std::wcstoul(code, nullptr, 0));
+        return 0;
+    }
     wchar_t directory[32768]{}, environment[256]{};
     GetCurrentDirectoryW(32768, directory);
     GetEnvironmentVariableW(L"OKUFLOW_LAUNCHER_FIXTURE", environment, 256);

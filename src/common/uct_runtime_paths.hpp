@@ -3,6 +3,9 @@
 #include <QFileInfo>
 
 namespace okuflow::uct::runtime_paths {
+inline QString NativeRecognizerCache(const QString& localData) {
+    return QDir(localData).filePath("OkuFlow/model-cache/engines");
+}
 inline QString PaddleRoot(const QString& configured,const QString& application,const QString& localData) {
     if(!configured.isEmpty())return QDir(configured).absolutePath();
     const auto bundled=QDir(application).filePath("ocr");

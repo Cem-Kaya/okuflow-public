@@ -28,6 +28,14 @@
         <translation>Orijinal kamera metnini göster</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Arka plan tonlarını koru</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>Durağan görüntülerde ve duraklatılmış videolarda kontrast yeterliyse özgün harfleri çevredeki renklerle kaplar.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Canlı geri sarma süresi (dakika)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Giriş yapmak için Gelişmiş Asistan sekmesindeki ChatGPT Bağlantısı’nı 
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude kurulamadı. Claude Code sürümünüzü, oturum açıp açmadığınızı ve internet bağlantınızı kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Güncelleme var</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>OkuFlow güncellemelerini otomatik olarak kontrol et</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Günde bir kez WinGet’e daha yeni bir OkuFlow sürümü olup olmadığını sorar.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Güncellemeleri şimdi kontrol et</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>WinGet’e daha yeni bir OkuFlow sürümü olup olmadığını şimdi sorar.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Güncelleme durumu</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Yüklü OkuFlow sürümünü ve son güncelleme kontrolünün sonucunu gösterir.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 kullanılabilir. WinGet ile güncellemek için seçin.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>OkuFlow’u %1 sürümüne güncelle</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow kapanır, WinGet güncellemeyi yükler ve OkuFlow yeniden açılır.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>WinGet ile güncelleme, OkuFlow kendi yükleyicisiyle veya WinGet ile yüklendiyse çalışır.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 yüklü.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Güncellemeler kontrol ediliyor…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 güncel.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 kullanılabilir. Yüklemek için sol üstteki “Güncelleme var” düğmesini seçin.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Güncellemeler kontrol edilemedi. WinGet’in yüklü olduğundan ve bilgisayarın internete bağlı olduğundan emin olun.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>OkuFlow’u güncellemeden önce kaydı durdurun.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>OkuFlow’u güncelle</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 kullanılabilir. Sizdeki sürüm: %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow kapanır, WinGet güncellemeyi indirip yükler ve OkuFlow yeniden açılır. Windows yönetici onayı isteyebilir.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Şimdi güncelle</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Sürüm notları</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Şimdi değil</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>Güncelleme başlatılamadı. Daha sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow güncellendi</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow %1 sürümüne güncellendi.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>Tamam</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Windows bilgisayarınızı koruduğunu bildirirse “Ek bilgi” bağlantısını, ardından “Yine de çalıştır” düğmesini seçin.</translation>
     </message>
 </context>
 </TS>

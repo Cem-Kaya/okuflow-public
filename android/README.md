@@ -250,7 +250,8 @@ remain acceptance work. The Windows GUI gate needs an uncontested desktop.
   would name a class that does not exist. Windows/probe compatibility retains
   older `com.okuflow.camera` debug installations until their owners update them.
 - No INTERNET permission: frames leave the phone only through the adb
-  tunnel to OkuFlow.
+  tunnel to OkuFlow. Update checks go through the Google Play app;
+  ACCESS_NETWORK_STATE only tells whether the phone is online.
 - Camera2 and MediaCodec directly — no CameraX.
 - Keep `values/`, `values-tr/` and `values-de/` strings in exact key parity.
 - Low-vision first: white-on-black text, one large action per screen,

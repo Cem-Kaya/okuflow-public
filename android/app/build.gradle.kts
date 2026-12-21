@@ -39,8 +39,8 @@ android {
         applicationId = "com.okuflow"
         minSdk = 30
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
     }
 
     signingConfigs {
@@ -164,6 +164,12 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // In-app updates through the Google Play app; see the Google Play exception in LICENSE.
+    implementation(libs.google.play.app.update)
+    constraints {
+        // Play services asks for fragment 1.0.0, which drags in the retired legacy-support libraries.
+        implementation(libs.androidx.fragment)
+    }
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }

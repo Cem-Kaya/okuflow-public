@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">अल्ट्रावाइड कैमरा</string>
     <string name="camera_main">मुख्य कैमरा</string>
     <string name="camera_telephoto">टेलीफ़ोटो कैमरा</string>
+    <string name="play_update_title">अपडेट उपलब्ध है</string>
+    <string name="play_update_body">Google Play पर OkuFlow कैमरा का नया वर्शन उपलब्ध है। इसे अपडेट करें ताकि यह आपके PC पर OkuFlow के साथ काम करता रहे।</string>
+    <string name="play_update_action">Google Play पर अपडेट करें</string>
 </resources>

@@ -19,5 +19,5 @@ set_target_properties(uct_merge_replay_tests PROPERTIES
 add_test(NAME uct_merge_replay COMMAND uct_merge_replay_tests)
 set_tests_properties(uct_merge_replay PROPERTIES TIMEOUT 60 LABELS "headless"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}"
-    REQUIRED_FILES "${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_replay.cpp;${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_baseline_bb53.hpp;${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_baseline_bb53.cpp;${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_baseline_bb53_geometry.cpp;${PROJECT_SOURCE_DIR}/src/common/uct_paddle_processing.cpp;${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp")
+    REQUIRED_FILES "${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_replay.cpp;${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_baseline_bb53.hpp;${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_baseline_bb53.cpp;${CMAKE_CURRENT_SOURCE_DIR}/uct_merge_baseline_bb53_geometry.cpp;${PROJECT_SOURCE_DIR}/src/common/uct_paddle_processing.cpp;${PROJECT_SOURCE_DIR}/src/common/uct_paddle_merge.hpp;${PROJECT_SOURCE_DIR}/src/common/ultra_clear_text.cpp")
 # --benchmark is explicit only; ordinary CTest never runs the timing blocks.

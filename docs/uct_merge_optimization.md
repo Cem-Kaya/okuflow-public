@@ -1,5 +1,28 @@
 # Exact host merge candidate (2026-10-23)
 
+## Current job-level reuse
+
+The CPU and TensorRT recognizers keep one `PaddleMergeAccumulator` per job.
+It retains word geometry across arrivals from the whole scene and detail
+tiles. The standalone `PaddleMergeRecognition` entry point still accepts
+one call at a time. Neither path retains recognition data across jobs.
+
+Each cached row encloses every word inserted into it. Removing words may
+leave extra space. The overlap scan and erasure both skip disjoint rows,
+so an old matching bit cannot remove a word from a skipped row. The line
+search projects each envelope onto the perpendicular to the incoming word.
+The two-to-one size limit and the 35% center-distance rule bound the
+perpendicular reach to 70% of the incoming height. Only rows outside that
+reach can be skipped. All surviving pairs go through the original exact
+tests, in order. Oversized or invalid geometry bypasses the shortcuts.
+
+The independent bb53 implementation remains the correctness oracle.
+The release checks include a rejected middle row followed by a wide match
+and lettering at several angles, including vertical. Timings for these
+functions exclude OCR, capture and presentation.
+
+## October 2026 measurements
+
 This development candidate reduces repeated host work in
 `PaddleMergeRecognition`, including its use inside the GPU recognizer pipeline.
 Frozen implementation 66aa4cd passed a scoped three-test CPU gate and matched

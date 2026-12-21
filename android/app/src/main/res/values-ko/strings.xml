@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">초광각 카메라</string>
     <string name="camera_main">메인 카메라</string>
     <string name="camera_telephoto">망원 카메라</string>
+    <string name="play_update_title">업데이트 가능</string>
+    <string name="play_update_body">Google Play에 새 버전의 OkuFlow 카메라가 있습니다. PC의 OkuFlow와 계속 함께 작동하도록 업데이트하세요.</string>
+    <string name="play_update_action">Google Play에서 업데이트</string>
 </resources>

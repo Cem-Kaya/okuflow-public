@@ -1,5 +1,10 @@
 # Narrower UCT recognizer inputs
 
+The [dense label optimization](uct_recognition_performance.md) keeps the
+1,024-pixel canvas. It reuses the existing fixed-width plan and is excluded
+from variable-width and frozen-crop comparisons. No narrower profile or extra
+engine is enabled with it.
+
 Status: opt-in development implementation; measured acceptance is recorded below.
 `OKUFLOW_UCT_TRT_WIDTH=bucketed` selects the experimental TensorRT policy.
 An empty value or `fixed1024` retains the fixed-width path. The separate

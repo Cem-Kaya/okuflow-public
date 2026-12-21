@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">Camera góc siêu rộng</string>
     <string name="camera_main">Camera chính</string>
     <string name="camera_telephoto">Camera tele</string>
+    <string name="play_update_title">Có bản cập nhật</string>
+    <string name="play_update_body">Đã có phiên bản OkuFlow Máy ảnh mới hơn trên Google Play. Hãy cập nhật để ứng dụng tiếp tục hoạt động với OkuFlow trên máy tính của bạn.</string>
+    <string name="play_update_action">Cập nhật trên Google Play</string>
 </resources>

@@ -1,5 +1,6 @@
 #include "okuflow/common/uct_paddle.hpp"
 #include "uct_runtime_precision.hpp"
+#include "uct_paddle_merge.hpp"
 #include "uct_public_bf16_runtime.hpp"
 #include "uct_precision_experiment.hpp"
 #include "uct_bf16_detector.hpp"
@@ -30,6 +31,8 @@ bool TensorRtCropDiagnostic::TryCommit(Plan&& plan) noexcept
 #include "okuflow/cuda/uct_analysis_pool.hpp"
 #include "okuflow/cuda/uct_kernels.hpp"
 #include "uct_tensorrt_profile.hpp"
+#include "uct_inference_graph.hpp"
+#include "uct_recognition_plan.hpp"
 #include "uct_frozen_upload.hpp"
 #include "uct_recognition_groups.hpp"
 #include "uct_recognizer_width.hpp"
@@ -689,8 +692,15 @@ class Network
                role + "PlanCache=" + cacheStatus_ + ";" +
                role + "ContextBytes=" + QString::number(contextBytes_) + "; ";
     }
+    bool CanReplay() const { return !graph_.Rejected(); }
+    void EnableReplay() { replay_ = true; }
+    bool Replaying() const { return replay_ && graph_.Ready(); }
+    void RejectReplay() {
+        if (replay_) graph_.Reject();
+        replay_ = false;
+    }
     nvinfer1::Dims Run(float *input, int width, int height, cudaStream_t stream,
-                       TensorRtProfile &profile, int batch = 1)
+                       TensorRtProfile &profile, int batch = 1, bool allowCapture = false)
     {
         QElapsedTimer host;
         if (profile.Enabled()) host.start();
@@ -699,7 +709,9 @@ class Network
             throw std::runtime_error("Recognizer width is outside the prepared bucket policy.");
         if (batch < 1 || batch > maximumBatch_)
             throw std::runtime_error("TensorRT batch exceeds its prepared profile.");
-        if (batch != batch_ || width != width_ || height != height_)
+        const bool reshape=batch != batch_ || width != width_ || height != height_;
+        if (reshape || input!=boundInput_) graph_.Reset();
+        if (reshape)
         {
             if (!context_->setInputShape(input_.c_str(), nvinfer1::Dims4(batch, 3, height, width)))
                 throw std::runtime_error("TensorRT shape rejected.");
@@ -733,8 +745,11 @@ class Network
             boundOutput_ = output;
             ++addressSets;
         }
-        if (!context_->enqueueV3(stream))
-            throw std::runtime_error("TensorRT OCR enqueue failed.");
+        const bool eligible = replay_ && batch == maximumBatch_ && (allowCapture || graph_.Ready());
+        const auto action=graph_.Run(stream, eligible,
+            [&]() noexcept { return context_->enqueueV3(stream); });
+        if (action!=detail::InferenceGraph::Action::Enqueue)
+            profile.GraphLaunch(action==detail::InferenceGraph::Action::Capture);
         profile.NetworkCall(detection_, batch, profile.Enabled() ? host.nsecsElapsed() / 1e6 : 0,
                             shapeSets, addressSets);
         return shape_;
@@ -763,6 +778,9 @@ class Network
     int batch_{}, width_{}, height_{};
     nvinfer1::Dims shape_{};
     float *boundInput_{}, *boundOutput_{};
+    bool replay_{};
+    inline static std::atomic<bool> replayRejected_{false};
+    detail::InferenceGraph graph_{replayRejected_};
 };
 struct State
 {
@@ -772,7 +790,8 @@ struct State
     QString batchPreparationDetail;
     QString precisionDetail;
     bool detectorBf16{};
-    bool recognizerBf16{};
+    bool recognizerBf16{}, nativeRows{};
+    recognition::Acceleration acceleration;
     QString detectorFallback;
     QJsonArray detectorSmoke;
     std::array<QByteArray,2> ownedAttempts; // only keys this preparation inserted
@@ -825,7 +844,293 @@ struct State
 };
 // The legacy profile queues batch-one calls in the same bounded group. The
 // wider profile executes that group as one neural tensor batch.
-constexpr int kRecognitionSubmissionGroup = 8;
+constexpr int kRecognitionSubmissionGroup = packing::kRows;
+
+// An ordered group owns one pinned slot until its event has fired and all
+// metadata has been consumed. For ordinary N1 plans this is up to eight
+// serial inferences. A packed call has more crops than tensor rows.
+using RecognitionGroup = recognition::Group;
+
+struct GroupResult {
+    RecognitionGroup group;
+    int slot{}, steps{};
+    int* counts{};
+    gpu::Quad* quads{};
+    gpu::Token* tokens{};
+};
+
+GroupResult IssueGroup(State& state, const void* pixels, std::size_t pitch, QSize region,
+                       int classes, RecognitionGroup group, int slot, bool allowCapture)
+{
+    auto& profile = state.profile;
+    const auto stream = state.stream;
+    const int width = group.width;
+    auto& network = *state.recognizer;
+    auto* crop = state.recognizerInput.Reserve(std::size_t(width) * 48 * 3 * state.recognizerBatch);
+    GroupResult result{group, slot};
+    result.counts = state.groupCount[slot].Reserve(group.count);
+    result.quads = state.groupQuad[slot].Reserve(group.count);
+    for (int offset = 0; offset < group.Rows(); offset += state.recognizerBatch) {
+        const int rows = std::min(state.recognizerBatch, group.Rows() - offset);
+        const int first = group.first + offset, crops = group.layout ? group.count : rows;
+        profile.Measure(TensorRtProfile::Rectify, stream, [&] {
+            if (group.layout)
+                gpu::RectifyPacked(pixels, pitch, region.width(), region.height(), state.quads.Get(),
+                                   *group.layout, crop, stream);
+            else
+                gpu::RectifyBatch(pixels, pitch, region.width(), region.height(), state.quads.Get(),
+                                  first, rows, crop, width, stream);
+            Check(cudaGetLastError());
+        });
+        nvinfer1::Dims shape{};
+        profile.Measure(TensorRtProfile::Recognizer, stream, [&] {
+            shape = network.Run(crop, width, 48, stream, profile, rows, allowCapture);
+        });
+        if (shape.nbDims != 3 || shape.d[0] != rows || shape.d[2] != classes ||
+            shape.d[1] <= 0 || (group.layout && shape.d[1] != packing::kSteps))
+            throw std::runtime_error("GPU recognizer dictionary/output mismatch.");
+        if (result.steps && result.steps != shape.d[1])
+            throw std::runtime_error("GPU recognizer step count changed within a group.");
+        const int steps = result.steps = static_cast<int>(shape.d[1]);
+        const std::size_t outputLimit = (state.recognizerBatch == 16 ? 256ull : 64ull) * 1024 * 1024;
+        if (std::size_t(steps) * classes > outputLimit / rows)
+            throw std::runtime_error("GPU recognizer batch output exceeds capacity.");
+        profile.Tensor(rows, width, state.recognizerInput.Capacity() * sizeof(float),
+                       network.OutputCapacityBytes(), outputLimit * sizeof(float));
+        if (!result.tokens)
+            result.tokens = state.groupTokens[slot].Reserve(std::size_t(steps) * group.Rows());
+        const auto capacity = std::size_t(steps) * state.recognizerBatch;
+        auto* ids = state.ids.Reserve(capacity);
+        auto* scores = state.scores.Reserve(capacity);
+        auto* tokens = state.tokens.Reserve(capacity);
+        auto* counts = state.tokenCount.Reserve(packing::kMaxSlots);
+        profile.Measure(TensorRtProfile::Ctc, stream, [&] {
+            if (group.layout)
+                gpu::DecodePacked(network.Output(), classes, *group.layout,
+                                  ids, scores, tokens, counts, stream);
+            else
+                gpu::DecodeBatch(network.Output(), rows, steps, classes, state.quads.Get(),
+                                 first, group.width, ids, scores, tokens, counts, stream, gpu::CtcExtent::Crop);
+            Check(cudaGetLastError());
+        });
+        // Separate per-crop counts/quads from the per-row token storage.
+        const std::size_t tokenBytes = std::size_t(rows) * steps * sizeof(gpu::Token);
+        profile.Measure(TensorRtProfile::Metadata, stream, [&] {
+            Check(cudaMemcpyAsync(result.counts + offset, counts, crops * sizeof(int), cudaMemcpyDeviceToHost, stream));
+            Check(cudaMemcpyAsync(result.quads + offset, state.quads.Get() + first,
+                                  crops * sizeof(gpu::Quad), cudaMemcpyDeviceToHost, stream));
+            Check(cudaMemcpyAsync(result.tokens + std::size_t(offset) * steps, tokens,
+                                  tokenBytes, cudaMemcpyDeviceToHost, stream));
+        });
+        profile.Transfer(crops * (sizeof(int) + sizeof(gpu::Quad)) + tokenBytes);
+        profile.RecognitionHelpers(1, 2, 3);
+    }
+    Check(cudaEventRecord(state.GroupEvent(slot), stream));
+    return result;
+}
+
+RecognizedLine DecodeCrop(const gpu::Quad& quad, const gpu::Token* tokens, int count, int steps,
+                          const QStringList& dictionary)
+{
+    PaddleQuad box{};
+    box.score = quad.score;
+    box.internalEdges = quad.internalEdges;
+    box.ribbon = quad.ribbon;
+    for (int k = 0; k < 4; ++k)
+        box.points[k] = {quad.xy[k * 2], quad.xy[k * 2 + 1]};
+    std::vector<PaddleToken> decoded;
+    decoded.reserve(count);
+    for (int k = 0; k < count; ++k)
+        decoded.push_back({tokens[k].id, tokens[k].first, tokens[k].last, tokens[k].confidence});
+    return PaddleDecodeTokens(decoded, steps, box, dictionary);
+}
+
+// Leave the two pinned slots and all input ownership with the worker.
+// Look ahead by one group only if no tensor shape/binding change is needed.
+template<class Consume, class Cancel>
+bool RunGroups(State& state, const void* pixels, std::size_t pitch, QSize region,
+               int classes, std::span<const RecognitionGroup> work,
+               detail::FrozenUploadRetirement& upload, const std::atomic<bool>& cancelled,
+               Consume&& consume, Cancel&& cancel)
+{
+    const int groups=int(work.size());
+    detail::RecognitionGroups lifetime;
+    const auto issue = [&](int index, int slot) {
+        // A tail legitimately changes the batch shape. Keep its exact
+        // dynamic inference and only recapture for a sustained full run.
+        constexpr int minimumBurst = 4;
+        const bool allowCapture = index + minimumBurst <= groups &&
+            std::all_of(work.begin() + index, work.begin() + index + minimumBurst,
+                        [](const auto& group) { return group.Rows() == packing::kRows; });
+        lifetime.Queue(slot);
+        return IssueGroup(state, pixels, pitch, region, classes, work[index], slot, allowCapture);
+    };
+    const auto abort = [&] {
+        lifetime.Cancel([&] { Check(cudaStreamSynchronize(state.stream)); }, cancel);
+        return false;
+    };
+    std::optional<GroupResult> next;
+    for (int i = 0; i < groups; ++i) {
+        if (cancelled.load()) return abort();
+        const auto current = next ? *next : issue(i, i % 2);
+        next.reset();
+        if (i + 1 < groups && !cancelled.load()) {
+            const auto following = work[i + 1];
+            if (following.width == current.group.width && following.Rows() == current.group.Rows())
+                next = issue(i + 1, 1 - current.slot);
+        }
+        state.profile.Wait(false, [&] { Check(cudaEventSynchronize(state.groupEvents[current.slot])); });
+        lifetime.Completed(current.slot);
+        upload.Completed();
+        if (cancelled.load()) return abort();
+        QElapsedTimer merge;
+        if (state.profile.Enabled()) merge.start();
+        consume(current);
+        state.profile.Merge(state.profile.Enabled() ? merge.nsecsElapsed() / 1e6 : 0);
+        lifetime.Consumed(current.slot);
+    }
+    return true;
+}
+
+
+// One region, one consumer for scalar, packed and isolated replay groups.
+// Only the primary groups contribute crop diagnostics. A speculative line
+// stays private until its entire region has passed the source and CTC checks.
+class RegionReader final {
+public:
+    RegionReader(const QStringList& dictionary, TensorRtProfile& profile, QRect region, QSize source,
+                 detail::PaddleMergeAccumulator& output, TensorRtCropDiagnostic::Plan& captured,
+                 bool& capturing)
+        : dictionary_(dictionary), profile_(profile), region_(region), source_(source),
+          output_(output), captured_(captured), capturing_(capturing) {}
+
+    // Extra detections can fill gaps, never compete with a later
+    // full-resolution tile for a word already recognized normally.
+    struct Supplement { RecognizedLine line; QRect region; };
+
+    template<class Submit>
+    bool Run(std::span<const RecognitionGroup> groups, recognition::LabelScene& scene,
+             std::span<const int> widths, std::span<const int> hints, int extra, bool tiled,
+             std::vector<Supplement>& supplements, Submit submit)
+    {
+        const auto prefix = recognition::RegularGroups(groups, extra);
+        if (!ReadPrefix(prefix, scene, widths, hints, tiled, submit)) return false;
+        if (!extra) return true;
+        const auto overflow = [&](const GroupResult& result) {
+            Consume(result, nullptr, false, &supplements);
+        };
+        if (!submit(groups.subspan(prefix.size()), overflow)) return false;
+        profile_.ExtendedLabels(extra);
+        return true;
+    }
+
+private:
+    template<class Submit>
+    bool ReadPrefix(std::span<const RecognitionGroup> prefix, recognition::LabelScene& scene,
+                    std::span<const int> widths, std::span<const int> hints, bool tiled, Submit& submit)
+    {
+        const auto ordinary = [&](const GroupResult& result) { Consume(result); };
+        recognition::LabelRegion labels(widths, hints);
+        if (!labels.CanProbe()) {
+            scene.Complete(0);
+            return submit(prefix, ordinary);
+        }
+        const auto primary = [&](const GroupResult& result) { Consume(result, &labels); };
+        if (!submit(prefix.first(1), primary)) return false;
+        labels.Plan(scene.Digits(), tiled);
+        if (labels.Packed()) pending_.resize(widths.size());
+        if (!submit(labels.Remaining(prefix), primary)) return false;
+        scene.Complete(labels.ConfirmedDigits());
+
+        if (labels.Packed()) {
+            const auto replays = labels.Replays();
+            int retried = 0;
+            for (const auto& group : replays) retried += group.count;
+            profile_.Packing(labels.PackedCrops(), labels.PackedRows(), retried);
+            const auto replay = [&](const GroupResult& result) { Consume(result, nullptr, true); };
+            if (!replays.empty() && !submit(replays, replay)) return false;
+            QElapsedTimer timer;
+            if (profile_.Enabled()) timer.start();
+            // The isolated probe has already been published. Preserve source
+            // order for the remainder, including retries which read as blank.
+            for (std::size_t i = packing::kRows; i < pending_.size(); ++i)
+                output_.Append(std::move(pending_[i]), region_, source_);
+            profile_.Merge(profile_.Enabled() ? timer.nsecsElapsed() / 1e6 : 0);
+            pending_.clear();
+        }
+        return true;
+    }
+
+    void RecordCrop(const gpu::Quad& quad, int canvas)
+    {
+        if (capturing_) {
+            TensorRtCropDiagnostic::Crop record;
+            std::copy(std::begin(quad.xy), std::end(quad.xy), record.xy.begin());
+            record.score = quad.score;
+            record.validWidth = quad.validWidth;
+            record.internalEdges = quad.internalEdges;
+            record.ribbon = quad.ribbon;
+            try {
+                captured_.regions.back().crops.push_back(record);
+            } catch (const std::bad_alloc&) {
+                capturing_ = false;
+                captured_ = {};
+            }
+        }
+        profile_.CropDescriptor(quad.xy, quad.score, quad.validWidth, quad.internalEdges,
+                                region_, canvas, &quad.ribbon);
+    }
+
+    int LabelLength(const gpu::Token* tokens, int count, int width) const
+    {
+        if (packing::NeedsRetry(tokens, count, width)) return 0;
+        for (int i = 0; i < count; ++i) {
+            const int id = tokens[i].id;
+            if (id <= 0 || id >= dictionary_.size()) return 0;
+            const auto& value = dictionary_.at(id);
+            if (value.size() != 1 || !value[0].isDigit()) return 0;
+        }
+        return count;
+    }
+
+    void Consume(const GroupResult& result, recognition::LabelRegion* labels = nullptr,
+                 bool retry = false, std::vector<Supplement>* supplements = nullptr)
+    {
+        const auto& group = result.group;
+        for (int i = 0; i < group.count; ++i) {
+            const auto& quad = result.quads[i];
+            const int index = group.first + i, count = result.counts[i];
+            profile_.SubmittedCrop(quad.validWidth, group.width);
+            if (!retry) RecordCrop(quad, group.width);
+            int offset = i * result.steps;
+            if (group.layout) {
+                const auto& crop = group.layout->crops[i];
+                // A missing record is always isolated by LabelRegion::Replays.
+                if (quad.validWidth != crop.width) continue;
+                offset = crop.row * result.steps + crop.column / packing::kStride;
+            }
+            const auto* tokens = result.tokens + offset;
+            const int validSteps = std::min(result.steps, int(std::ceil(
+                result.steps * std::min(group.width, quad.validWidth) / double(group.width))));
+            if (count > validSteps)
+                throw std::runtime_error("GPU CTC output exceeds crop capacity.");
+            if (labels) labels->Record(index, LabelLength(tokens, count, quad.validWidth));
+            auto line = count < 0 ? RecognizedLine{} : DecodeCrop(quad, tokens, count, validSteps, dictionary_);
+            if (supplements) supplements->push_back({std::move(line), region_});
+            else if (pending_.empty()) output_.Append(std::move(line), region_, source_);
+            else pending_[index] = std::move(line);
+        }
+    }
+    const QStringList& dictionary_;
+    TensorRtProfile& profile_;
+    QRect region_;
+    QSize source_;
+    detail::PaddleMergeAccumulator& output_;
+    TensorRtCropDiagnostic::Plan& captured_;
+    bool& capturing_;
+    std::vector<RecognizedLine> pending_;
+};
+
 std::shared_ptr<AsyncCleanup> RetireState(std::shared_ptr<State> state)
 {
     if (state)
@@ -878,6 +1183,67 @@ void ConfirmPublicCompletion(State& state,const std::function<bool()>& stop)
     }
     state.publicCompletion.Confirmed();
 }
+// Compare the winning class and probability at every time step. This is
+// execution parity for one prepared context, never model or OCR approval.
+// Use two synthetic patterns in reverse order during capture and replay.
+// Replaying the same bytes would not expose stale output or a stale binding.
+bool CheckReplay(State& state, int classes, const std::function<bool()>& stop)
+{
+    using namespace packing;
+    constexpr int samples = kRows * kSteps;
+    constexpr int elements = kRows * 3 * 48 * kCanvas;
+    auto& network = *state.recognizer;
+    if (!network.CanReplay()) return false;
+    auto* input = state.recognizerInput.Reserve(elements);
+    auto* hostQuads = state.hostQuad.Reserve(kRows);
+    auto* quads = state.quads.Reserve(kRows);
+    auto* ids = state.ids.Reserve(samples);
+    auto* scores = state.scores.Reserve(samples);
+    auto* tokens = state.tokens.Reserve(samples);
+    auto* counts = state.tokenCount.Reserve(kRows);
+    auto* hostIds = state.groupCount[0].Reserve(3 * samples);
+    auto* hostScores = state.detectorSmokeMap.Reserve(3 * samples);
+    for (int i = 0; i < kRows; ++i) {
+        hostQuads[i] = {};
+        hostQuads[i].validWidth = kCanvas;
+    }
+    const auto stream = state.stream;
+    state.publicCompletion.Queued();
+    Check(cudaMemcpyAsync(quads, hostQuads, kRows * sizeof(gpu::Quad), cudaMemcpyHostToDevice, stream));
+    constexpr int rowSize = elements / kRows, period = 64;
+    for (int pass = 0; pass < 4; ++pass) {
+        if (pass == 2) network.EnableReplay();
+        state.publicCompletion.Queued();
+        Check(cudaMemsetAsync(input, 0, elements * sizeof(float), stream));
+        // Bars of two different intensities. Both repeated byte
+        // patterns are finite, in-range normalized input floats.
+        const bool reversed = pass == 1 || pass == 2;
+        for (int i = 0; i < kRows; ++i)
+            Check(cudaMemset2DAsync(input + i * rowSize, period * sizeof(float), reversed ? 0x3e : 0x3f,
+                                    (4 + 3*i) * sizeof(float), rowSize / period, stream));
+        const auto shape = network.Run(input, kCanvas, 48, stream, state.profile, kRows, true);
+        if (shape.nbDims != 3 || shape.d[0] != kRows || shape.d[1] != kSteps || shape.d[2] != classes)
+            throw TensorRtApiFailure("Recognizer shape changed during replay check.");
+        gpu::DecodeBatch(network.Output(), kRows, kSteps, classes, quads, 0, kCanvas,
+                         ids, scores, tokens, counts, stream);
+        Check(cudaGetLastError());
+        const int offset = std::min(pass, 2) * samples;
+        Check(cudaMemcpyAsync(hostIds + offset, ids, samples * sizeof(int), cudaMemcpyDeviceToHost, stream));
+        Check(cudaMemcpyAsync(hostScores + offset, scores, samples * sizeof(float), cudaMemcpyDeviceToHost, stream));
+        ConfirmPublicCompletion(state, stop);
+        const auto sameAs = [&](int start) {
+            return std::equal(hostIds + start, hostIds + start + samples, hostIds + offset) &&
+                   std::equal(hostScores + start, hostScores + start + samples, hostScores + offset);
+        };
+        if (pass >= 2 && !network.Replaying()) return false;
+        if ((pass == 1 && sameAs(0)) || (pass >= 2 && !sameAs(reversed ? samples : 0))) {
+            network.RejectReplay();
+            return false;
+        }
+    }
+    return true;
+}
+
 void ReportPublicPartial(State& state,const public_bf16::AttestationObserver& observer,
                          const char* completion,const char* error="") noexcept
 {
@@ -1036,6 +1402,7 @@ void PrepareRuntimeRecognizer(State& state,const PaddleAssets& assets,const QStr
     ConfirmPublicCompletion(state,stop);
     RefuseStoppedCandidate(state.publicCompletion,stop(),"BF16 recognizer deadline after compatibility check");
     state.recognizerBf16=true;state.recognizerBatch=capacity;state.variableWidth=false;
+    state.nativeRows = native && capacity == packing::kRows && shape.d[1] == packing::kSteps;
     SessionAttempts().Passed(attempt);state.ownedAttempts[1].clear();
     state.precisionDetail=runtime_precision::ActualStatus(true,{},state.detectorBf16,detector)+
         "BF16 model selected; no accuracy or word-agreement startup requirement. Recognizer graphIdentity="+QString::fromLatin1(graphIdentity.toHex())+". "+
@@ -1110,6 +1477,9 @@ class TensorRtRecognizer final : public Recognizer
     {
         // Medium/Small N8 retained text/dispositions under the
         // owner's 10-source-pixel geometry tolerance. Explicit overrides win.
+        acceleration_ = recognition::SelectAcceleration(
+            qgetenv(recognition::kReplay).toStdString(), qgetenv(recognition::kPack).toStdString(),
+            qgetenv(recognition::kExtend).toStdString(), true).value_or(recognition::Acceleration{});
         const auto batch = qEnvironmentVariable("OKUFLOW_UCT_TRT_BATCH");
         invalidBatch_ = !batch.isEmpty() && batch != "1" && batch != "8" && batch != "16";
         recognizerBatch_ = batch.isEmpty() ? DefaultTensorRtBatchCapacity(recognizer)
@@ -1314,7 +1684,12 @@ class TensorRtRecognizer final : public Recognizer
             }
             const double magnification = detail_ ? PaddleDetailMagnification(*detail_) : 1.0;
             if (detail_) output.detailRegionPx = regions.first();
+            detail::PaddleMergeAccumulator accumulator(output.lines);
             int regionIndex = 0;
+            const bool ordinaryJob = !cropDiagnostic_ && !detail_;
+            recognition::LabelScene labels(ordinaryJob && state_->acceleration.pack);
+            recognition::OverflowBudget overflow(ordinaryJob && state_->acceleration.extend);
+            std::vector<RegionReader::Supplement> supplements;
             for (const QRect& region : regions) {
             if (cancelled.load()) {
                 output.cancelled=true;output.lines.clear();cancelOwnedInput();return output;
@@ -1322,9 +1697,15 @@ class TensorRtRecognizer final : public Recognizer
             // A strided subview of the owned image, never a host pixel copy.
             const auto* cropPixels=static_cast<const unsigned char*>(image.Data())+
                 std::size_t(region.y())*image.pitch+std::size_t(region.x())*4;
-            auto *hostCount = state_->hostCount.Reserve(submissionGroup);
+            const bool inspectLabels = labels.Enabled();
+            // Count, then (only on eligible jobs) the extension count, short
+            // crop widths and source hints. All share the original count wait.
+            const bool allowExtra = overflow.Available(regionIndex, regions.size() > 1);
+            const int descriptorWords = inspectLabels ? 2 + 2 * packing::kMaxSlots : (allowExtra ? 2 : 1);
+            auto* hostCount = state_->hostCount.Reserve(descriptorWords);
             const int maximumGroups = (recognizer_width::kMaximumCrops + submissionGroup - 1) / submissionGroup;
-            auto* hostWidths = state_->variableWidth ? state_->hostGroupWidths.Reserve(maximumGroups) : nullptr;
+            auto* hostWidths = state_->variableWidth ?
+                state_->hostGroupWidths.Reserve(maximumGroups) : nullptr;
             int count{};
             if (frozen) {
                 const auto& recorded = frozen->regions[std::size_t(regionIndex)];
@@ -1348,7 +1729,7 @@ class TensorRtRecognizer final : public Recognizer
                     // until the existing first recognition-group wait.
                     auto* upload = state_->hostQuad.Reserve(std::max(submissionGroup, count));
                     std::copy(quads.begin(), quads.end(), upload);
-                    Check(cudaMemcpyAsync(state_->quads.Reserve(128*9), upload,
+                    Check(cudaMemcpyAsync(state_->quads.Reserve(recognizer_width::kMaximumCrops), upload,
                                           quads.size()*sizeof(gpu::Quad), cudaMemcpyHostToDevice, state_->stream));
                     frozenUpload.Queued();
                 }
@@ -1368,30 +1749,37 @@ class TensorRtRecognizer final : public Recognizer
             if (shape.nbDims != 4 || shape.d[0] != 1 || shape.d[1] != 1)
                 throw std::runtime_error("Unexpected GPU detector output.");
             const int w = static_cast<int>(shape.d[3]), h = static_cast<int>(shape.d[2]);
+            const auto limit = allowExtra ?
+                gpu::DetectionLimit::Dense : gpu::DetectionLimit::Standard;
             profile.Measure(TensorRtProfile::Regions, state_->stream, [&] {
                 gpu::Detect(state_->detector->Output(), w, h, region.width(), region.height(),
                             state_->labels.Reserve(w * h), state_->components.Reserve(w * h),
-                            state_->detectedQuads.Reserve(128), state_->count.Reserve(1), state_->stream,
-                            curvedRibbon_ ? state_->ribbonOffsets.Reserve((w*h+255)/256) : nullptr);
+                            state_->detectedQuads.Reserve(int(limit)), state_->count.Reserve(descriptorWords), state_->stream,
+                            curvedRibbon_ ? state_->ribbonOffsets.Reserve((w*h+255)/256) : nullptr, limit);
                 gpu::RecognitionWindows(state_->detectedQuads.Get(),state_->count.Get(),
-                                         state_->quads.Reserve(128*9),state_->stream);
-                if (state_->variableWidth)
+                                         state_->quads.Reserve(recognizer_width::kMaximumCrops),state_->stream,
+                                         inspectLabels ? state_->count.Get() + 2 : nullptr, limit,
+                                         (allowExtra || inspectLabels) ? state_->count.Get() + 1 : nullptr);
+                if (inspectLabels)
+                    gpu::LabelHints(cropPixels, image.pitch, region.width(), region.height(), state_->quads.Get(),
+                                    state_->count.Get(), state_->count.Get()+2+packing::kMaxSlots, state_->stream);
+                if (hostWidths)
                     gpu::RecognitionGroupWidths(state_->quads.Get(),state_->count.Get(),submissionGroup,
                         state_->groupWidths.Reserve(maximumGroups),state_->stream);
                 Check(cudaGetLastError());
             });
             profile.Measure(TensorRtProfile::Metadata, state_->stream, [&] {
-                Check(cudaMemcpyAsync(hostCount, state_->count.Get(), sizeof(int),
+                Check(cudaMemcpyAsync(hostCount, state_->count.Get(), descriptorWords * sizeof(int),
                                       cudaMemcpyDeviceToHost, state_->stream));
                 if (hostWidths)
                     Check(cudaMemcpyAsync(hostWidths,state_->groupWidths.Get(),maximumGroups*sizeof(int),
                                           cudaMemcpyDeviceToHost,state_->stream));
             });
-            profile.Transfer(sizeof(int) + (hostWidths ? maximumGroups*sizeof(int) : 0));
+            profile.Transfer(descriptorWords * sizeof(int) + (hostWidths ? maximumGroups*sizeof(int) : 0));
             profile.Wait(true, [&] { Check(cudaStreamSynchronize(state_->stream)); }); // existing worker-only count wait
             count = *hostCount;
             }
-            if (count < 0 || count > 128*9)
+            if (count < 0 || count > recognizer_width::kMaximumCrops)
                 throw std::runtime_error("GPU detector region count is invalid.");
             if (captureCrops) {
                 // The detector count wait proved completion. Only this optional
@@ -1403,186 +1791,40 @@ class TensorRtRecognizer final : public Recognizer
                     captured = {};
                 }
             }
-            // Recognition groups stay in stream order on one context. The next
-            // group with the identical canvas/batch shape is enqueued before
-            // the host waits on this group's own event, so its inference
-            // overlaps this group's host wait and merge. Merge order, inputs
-            // and per-element arithmetic are unchanged. A shape change, cancellation or
-            // fault never leaves enqueued work behind a released input lease.
-            struct IssuedGroup {
-                int first{}, width{}, size{}, steps{}, slot{};
-                int* counts{}; gpu::Quad* quads{}; gpu::Token* tokens{};
+            const int extra = allowExtra ? hostCount[1] : 0;
+            static_assert(int(gpu::DetectionLimit::Standard) == packing::kMaxSlots);
+            if (extra && (extra < 0 || count > int(gpu::DetectionLimit::Dense) ||
+                          count - extra != packing::kMaxSlots))
+                throw std::runtime_error("Invalid dense detector extension.");
+            std::span<const int> widths, hints;
+            if (inspectLabels && count - extra <= packing::kMaxSlots) {
+                widths = {hostCount + 2, std::size_t(count - extra)};
+                hints = {hostCount + 2 + packing::kMaxSlots, widths.size()};
+            }
+            const auto groups = recognition::Groups(count, submissionGroup, hostWidths);
+            const auto submit = [&](std::span<const RecognitionGroup> work, const auto& consume) {
+                return RunGroups(*state_, cropPixels, image.pitch, region.size(), int(assets_.dictionary.size()),
+                                 work, frozenUpload, cancelled, consume, cancelOwnedInput);
             };
-            detail::RecognitionGroups groupLifetime;
-            const auto groupWidth = [&](int first) {
-                const int width = hostWidths ? hostWidths[first/submissionGroup] : 1024;
-                if (!recognizer_width::IsCanvas(width))
-                    throw std::runtime_error("Invalid ordered-group recognizer canvas.");
-                return width;
-            };
-            const auto issueGroup = [&](int first, int slot) {
-                groupLifetime.Queue(slot);
-                IssuedGroup group;
-                group.first = first;
-                group.slot = slot;
-                group.width = groupWidth(first);
-                group.size = std::min(submissionGroup, count - first);
-                const int width = group.width, groupSize = group.size;
-                const std::size_t samplePixels = static_cast<std::size_t>(width) * 48 * 3;
-                auto *crop = state_->recognizerInput.Reserve(
-                    samplePixels * state_->recognizerBatch);
-                group.counts = state_->groupCount[slot].Reserve(submissionGroup);
-                group.quads = state_->groupQuad[slot].Reserve(submissionGroup);
-                int steps{};
-                for (int batchFirst = 0; batchFirst < groupSize; batchFirst += state_->recognizerBatch)
-                {
-                    const int batchSize = std::min(state_->recognizerBatch, groupSize - batchFirst);
-                    profile.Measure(TensorRtProfile::Rectify, state_->stream, [&] {
-                        gpu::RectifyBatch(cropPixels, image.pitch, region.width(), region.height(),
-                                          state_->quads.Get(), first + batchFirst, batchSize,
-                                          crop, width, state_->stream);
-                        Check(cudaGetLastError());
-                    });
-                    nvinfer1::Dims recShape{};
-                    profile.Measure(TensorRtProfile::Recognizer, state_->stream, [&] {
-                        recShape = state_->recognizer->Run(crop, width, 48, state_->stream,
-                                                          profile, batchSize);
-                    });
-                    if (recShape.nbDims != 3 || recShape.d[0] != batchSize ||
-                        recShape.d[2] != assets_.dictionary.size() || recShape.d[1] <= 0)
-                        throw std::runtime_error("GPU recognizer dictionary/output mismatch.");
-                    if (steps && steps != recShape.d[1])
-                        throw std::runtime_error("GPU recognizer step count changed within a group.");
-                    steps = static_cast<int>(recShape.d[1]);
-                    if (!group.tokens)
-                        group.tokens = state_->groupTokens[slot].Reserve(
-                            static_cast<std::size_t>(steps) * submissionGroup);
-                    const std::size_t sampleOutputs = static_cast<std::size_t>(steps) * recShape.d[2];
-                    const std::size_t outputLimit = (state_->recognizerBatch == 16 ? 256ull : 64ull) * 1024 * 1024;
-                    if (sampleOutputs > outputLimit / batchSize)
-                        throw std::runtime_error("GPU recognizer batch output exceeds capacity.");
-                    profile.Tensor(batchSize, state_->recognizerInput.Capacity() * sizeof(float),
-                                   state_->recognizer->OutputCapacityBytes(), outputLimit * sizeof(float));
-                    auto *ids = state_->ids.Reserve(static_cast<std::size_t>(steps) * state_->recognizerBatch);
-                    auto *scores = state_->scores.Reserve(static_cast<std::size_t>(steps) * state_->recognizerBatch);
-                    auto *tokens = state_->tokens.Reserve(static_cast<std::size_t>(steps) * state_->recognizerBatch);
-                    auto *tokenCounts = state_->tokenCount.Reserve(state_->recognizerBatch);
-                    profile.Measure(TensorRtProfile::Ctc, state_->stream, [&] {
-                        gpu::DecodeBatch(state_->recognizer->Output(), batchSize, steps,
-                                         assets_.dictionary.size(), state_->quads.Get(), first + batchFirst,
-                                         width, ids, scores, tokens, tokenCounts, state_->stream);
-                        Check(cudaGetLastError());
-                    });
-                    profile.Measure(TensorRtProfile::Metadata, state_->stream, [&] {
-                        // Three bulk copies into this slot only. The opposite
-                        // pinned slot may still be in flight; device scratch is
-                        // reused only later on this same stream, after copies.
-                        Check(cudaMemcpyAsync(group.counts + batchFirst, tokenCounts,
-                                              batchSize * sizeof(int), cudaMemcpyDeviceToHost, state_->stream));
-                        Check(cudaMemcpyAsync(group.quads + batchFirst, state_->quads.Get() + first + batchFirst,
-                                              batchSize * sizeof(gpu::Quad), cudaMemcpyDeviceToHost, state_->stream));
-                        Check(cudaMemcpyAsync(group.tokens + static_cast<std::size_t>(batchFirst) * steps, tokens,
-                                              static_cast<std::size_t>(batchSize) * steps * sizeof(gpu::Token),
-                                              cudaMemcpyDeviceToHost, state_->stream));
-                    });
-                    profile.Transfer(static_cast<std::size_t>(batchSize) *
-                        (sizeof(int) + sizeof(gpu::Quad) + steps * sizeof(gpu::Token)));
-                    profile.RecognitionHelpers(1, 2, 3);
-                }
-                group.steps = steps;
-                Check(cudaEventRecord(state_->GroupEvent(slot), state_->stream));
-                return group;
-            };
-            // Drains enqueued look-ahead before an early return releases the
-            // input lease; a failed drain propagates to normal retirement.
-            const auto cancelGroups = [&] {
-                groupLifetime.Cancel([&] { Check(cudaStreamSynchronize(state_->stream)); }, cancelOwnedInput);
+            RegionReader reader(assets_.dictionary, profile, region, {image.width, image.height},
+                                accumulator, captured, captureCrops);
+            if (extra) overflow.Consume();
+            if (!reader.Run(groups, labels, widths, hints, extra, regions.size() > 1, supplements, submit)) {
                 output.cancelled = true;
                 output.lines.clear();
-            };
-            if (count > 0 && cancelled.load())
-            {
-                cancelGroups();
                 return output;
             }
-            std::optional<IssuedGroup> current;
-            if (count > 0) current = issueGroup(0, 0);
-            while (current)
-            {
-                const IssuedGroup group = *current;
-                current.reset();
-                const int next = group.first + submissionGroup;
-                if (next < count && !cancelled.load() && groupWidth(next) == group.width &&
-                    std::min(submissionGroup, count - next) == group.size)
-                {
-                    current = issueGroup(next, 1 - group.slot);
-                }
-                profile.Wait(false, [&] { Check(cudaEventSynchronize(state_->groupEvents[group.slot])); }); // this group's completion
-                groupLifetime.Completed(group.slot);
-                frozenUpload.Completed();
-                if (cancelled.load())
-                {
-                    cancelGroups();
-                    return output;
-                }
+            ++regionIndex;
+            }
+            if (!supplements.empty()) {
                 QElapsedTimer merge;
                 if (profile.Enabled()) merge.start();
-                const int width = group.width, steps = group.steps;
-                for (int slot = 0; slot < group.size; ++slot)
-                {
-                    const int tokenCount = group.counts[slot];
-                    const auto quad = group.quads[slot];
-                    if (captureCrops) {
-                        TensorRtCropDiagnostic::Crop record;
-                        std::copy(std::begin(quad.xy), std::end(quad.xy), record.xy.begin());
-                        record.score = quad.score; record.validWidth = quad.validWidth;
-                        record.internalEdges = quad.internalEdges; record.ribbon=quad.ribbon;
-                        // This group's CUDA completion was already confirmed.
-                        try {
-                            captured.regions.back().crops.push_back(record);
-                        } catch (const std::bad_alloc&) {
-                            captureCrops = false;
-                            captured = {};
-                        }
-                    }
-                    profile.CropDescriptor(quad.xy, quad.score, quad.validWidth,
-                                           quad.internalEdges, region, width, &quad.ribbon);
-                    const auto *tokens = group.tokens + static_cast<std::size_t>(slot) * steps;
-                    if (tokenCount < 0)
-                        continue; // untrustworthy crop, same policy as CPU decoder
-                    if (tokenCount > steps)
-                        throw std::runtime_error("GPU CTC output exceeds capacity.");
-                    PaddleQuad box{};
-                    box.score = quad.score;
-                    box.internalEdges = quad.internalEdges; box.ribbon=quad.ribbon;
-                    for (int k = 0; k < 4; ++k)
-                        box.points[k] = {quad.xy[k * 2], quad.xy[k * 2 + 1]};
-                    std::vector<PaddleToken> decoded;
-                    decoded.reserve(tokenCount);
-                    for (int k = 0; k < tokenCount; ++k)
-                        decoded.push_back(
-                            {tokens[k].id, tokens[k].first, tokens[k].last, tokens[k].confidence});
-                    const int validSteps = std::min(
-                        steps, static_cast<int>(std::ceil(steps * std::min(width, quad.validWidth) /
-                                                          static_cast<double>(width))));
-                    auto line = PaddleDecodeTokens(decoded, validSteps, box, assets_.dictionary);
-                    PaddleMergeRecognition(output.lines, std::move(line), region,
-                                           {image.width, image.height});
+                for (auto& item : supplements) {
+                    if (cancelled.load()) break;
+                    accumulator.Append(std::move(item.line), item.region, {image.width, image.height},
+                                       detail::PaddleMergeAccumulator::Priority::FillGaps);
                 }
                 profile.Merge(profile.Enabled() ? merge.nsecsElapsed() / 1e6 : 0);
-                groupLifetime.Consumed(group.slot);
-                if (!current && next < count)
-                {
-                    // Shape change: the stream is idle, as before this change.
-                    if (cancelled.load())
-                    {
-                        cancelGroups();
-                        return output;
-                    }
-                    current = issueGroup(next, 1 - group.slot);
-                }
-            }
-            ++regionIndex;
             }
             std::sort(output.lines.begin(), output.lines.end(), [](const auto &a, const auto &b) {
                 return a.words[0].boundsPx.top() < b.words[0].boundsPx.top();
@@ -1612,8 +1854,12 @@ class TensorRtRecognizer final : public Recognizer
             // Keep the healthy engines; a bad frame must not rebuild models.
             if (output.inputFault && state_)
                 state_->inFlight.reset();
-            else
+            else {
+                // A launch fault may surface only at a later event wait.
+                if (state_ && state_->recognizer && state_->recognizer->Replaying())
+                    state_->recognizer->RejectReplay();
                 Retire();
+            }
             // Seal resource ownership before fallible diagnostic formatting.
             output.error = QString::fromUtf8(error.what());
             status_.detail = output.error;
@@ -1640,10 +1886,11 @@ class TensorRtRecognizer final : public Recognizer
         const auto experiment = experiment_;
         const auto detectorTier = detectorTier_, recognizerTier = recognizerTier_;
         const int recognizerBatch = recognizerBatch_;
+        const auto acceleration = acceleration_;
         const bool variableWidth = variableWidth_, allowWidthPreparation = allowWidthPreparation_;
         try
         {
-            std::thread([preparation, assets, sdk, recognizerBatch, variableWidth, allowWidthPreparation,
+            std::thread([preparation, assets, sdk, recognizerBatch, variableWidth, allowWidthPreparation, acceleration,
                          precisionRequest, publicRequest, attestationObserver, experiment, detectorTier, recognizerTier] {
                 try
                 {
@@ -1899,6 +2146,13 @@ class TensorRtRecognizer final : public Recognizer
                     }
                     ConfirmPublicCompletion(*state,cancelled);
                     state->detector->ReleaseBuildResources();state->recognizer->ReleaseBuildResources();
+                    if (state->nativeRows && state->recognizerBf16 && state->detectorBf16 &&
+                        detectorTier == ModelTier::Medium && recognizerTier == ModelTier::Medium)
+                        state->acceleration = acceleration;
+                    if (state->acceleration.replay) {
+                        const bool verified = CheckReplay(*state, int(assets.dictionary.size()), cancelled);
+                        state->precisionDetail += verified ? "N8 replay parity verified. " : "N8 replay declined. ";
+                    }
                     state->precisionDetail+=QString("Selected detector=%1/%2; selected recognizer=%3; attempted BF16 detector tensor smoke=%4/4. ")
                         .arg(ModelTierToken(detectorTier),state->detectorBf16 ? "BF16-linear" : "FP32",ModelTierToken(recognizerTier))
                         .arg(state->detectorSmoke.size());
@@ -1912,6 +2166,8 @@ class TensorRtRecognizer final : public Recognizer
                 }
                 catch (const std::exception &error)
                 {
+                    if (!preparation->cancel.load() && preparation->state && preparation->state->recognizer)
+                        preparation->state->recognizer->RejectReplay();
                     // A user abort is not a failed model. Release only this
                     // preparation's latch keys after a fresh bounded drain;
                     // unknown completion or real CUDA/API faults keep them held.
@@ -1984,6 +2240,7 @@ class TensorRtRecognizer final : public Recognizer
     ModelTier detectorTier_,recognizerTier_;
     TensorRtRetirementObserver retirementObserver_;
     int recognizerBatch_{1};
+    recognition::Acceleration acceleration_;
     bool invalidBatch_{}, invalidWidth_{}, variableWidth_{}, allowWidthPreparation_{};
     std::shared_ptr<TensorRtCropDiagnostic> cropDiagnostic_;
     const runtime_precision::Request precisionRequest_;
@@ -2055,7 +2312,7 @@ std::unique_ptr<Recognizer> CreateProductionTensorRtRecognizer(ModelTier detecto
         qEnvironmentVariable("TENSORRT_ROOT"));
     const auto modelRoot=QDir(QCoreApplication::applicationDirPath()).filePath("models");
     const public_bf16::Request publicRequest{modelRoot,{},
-        preparationCache.isEmpty() ? QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath("OkuFlow/model-cache/engines")
+        preparationCache.isEmpty() ? runtime_paths::NativeRecognizerCache(qEnvironmentVariable("LOCALAPPDATA"))
                                    : preparationCache,public_bf16::CatalogUse::Production,true,true,false,true};
     return std::make_unique<TensorRtRecognizer>(DefaultPaddleRoot(), sdk, detector, recognizer,
         std::move(retirementObserver), std::shared_ptr<TensorRtCropDiagnostic>{},

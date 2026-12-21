@@ -824,16 +824,21 @@ inline bool Prepare(const DeviceImage &image, RecognitionResult &result, int dec
                  colorFramesAt = orientedFitsAt + oriented.size() * sizeof(gpu::OrientedFit);
     const size_t surfacesAt=colorFramesAt+colorFrames.size()*sizeof(gpu::OrientedInk),
         surfaceFitsAt=(surfacesAt+surfaces.size()*sizeof(gpu::SurfaceRequest)+7)&~size_t(7);
-    if (surfaceFitsAt + surfaces.size() * sizeof(gpu::SurfaceFit) > c->capacity)
+    const size_t surfaceBytes=surfaces.size()*sizeof(gpu::SurfaceFit);
+    const size_t coversAt=surfaceFitsAt+surfaceBytes;
+    if (coversAt > c->capacity)
     {
         error = "Resident UCT metadata scratch budget exceeded.";
         return false;
     }
     const size_t hostAt = 2 * 1024 * 1024, colorsBytes = rects.size() * sizeof(gpu::Colors),
                  fitsBytes = words.size() * sizeof(gpu::Fit),
-                 orientedBytes = oriented.size() * sizeof(gpu::OrientedFit),
-                 surfaceBytes=surfaces.size()*sizeof(gpu::SurfaceFit);
-    if (hostAt + colorsBytes + fitsBytes + orientedBytes + surfaceBytes > c->capacity)
+                 orientedBytes = oriented.size() * sizeof(gpu::OrientedFit);
+    const size_t hostCoversAt=hostAt+colorsBytes+fitsBytes+orientedBytes+surfaceBytes;
+    const size_t coverBudget=surfaces.size()*sizeof(cover::Evidence);
+    const bool measureCover=CanMeasureCover(result.stamp) && image.kind!=AnalysisKind::TemporallySmoothed &&
+        coverBudget && std::max(hostCoversAt,coversAt)+coverBudget<=c->capacity;
+    if (hostCoversAt > c->capacity)
     {
         error = "Resident UCT metadata result budget exceeded.";
         return false;
@@ -866,7 +871,8 @@ inline bool Prepare(const DeviceImage &image, RecognitionResult &result, int dec
         reinterpret_cast<gpu::SurfaceRequest*>(at(surfacesAt)),surfaces.size(),
         reinterpret_cast<gpu::Colors*>(at(colorsAt)),reinterpret_cast<gpu::Fit*>(at(fitsAt)),
         reinterpret_cast<gpu::OrientedFit*>(at(orientedFitsAt)),
-        reinterpret_cast<gpu::SurfaceFit*>(at(surfaceFitsAt)),c->stream);
+        reinterpret_cast<gpu::SurfaceFit*>(at(surfaceFitsAt)),c->stream,
+        measureCover ? reinterpret_cast<cover::Evidence*>(at(coversAt)) : nullptr);
     // Copy outputs to distinct pinned offsets, leaving H2D staging immutable
     // until its DMA completes. No pageable-vector lifetime races.
     if (cudaMemcpyAsync(static_cast<char *>(c->host) + hostAt, at(colorsAt), colorsBytes,
@@ -877,7 +883,8 @@ inline bool Prepare(const DeviceImage &image, RecognitionResult &result, int dec
                                           at(orientedFitsAt), orientedBytes, cudaMemcpyDeviceToHost,
                                           c->stream) != cudaSuccess) ||
         (surfaceBytes && cudaMemcpyAsync(static_cast<char*>(c->host)+hostAt+colorsBytes+fitsBytes+orientedBytes,
-            at(surfaceFitsAt),surfaceBytes,cudaMemcpyDeviceToHost,c->stream)!=cudaSuccess))
+            at(surfaceFitsAt),surfaceBytes+(measureCover ? coverBudget : 0),
+            cudaMemcpyDeviceToHost,c->stream)!=cudaSuccess))
     {
         Quarantine(c);
         return false;
@@ -926,12 +933,16 @@ inline bool Prepare(const DeviceImage &image, RecognitionResult &result, int dec
             if (word.quadPx.valid) word.quadPx = TextQuad::FromRect(word.boundsPx);
         }
     }
+    const auto* covers=reinterpret_cast<const cover::Evidence*>(static_cast<char*>(c->host)+hostCoversAt);
     int sourceWord=0,surfaceIndex=0;
     for(auto& line:result.output.lines)for(auto& word:line.words){
+        word.cover.reset();
         if(surfaceIndex<surfaceWordIndices.size()&&surfaceWordIndices[surfaceIndex]==sourceWord){
             const auto& fit=surfaceFits[surfaceIndex++];
             if(fit.fitted){for(int j=0;j<4;++j)word.quadPx.points[j]={fit.xy[j*2],fit.xy[j*2+1]};
                 word.quadPx.valid=true;word.boundsPx=word.quadPx.Bounds();}
+            else if (measureCover && word.inkFitted && cover::Valid(covers[surfaceIndex-1]))
+                word.cover=std::make_shared<cover::Evidence>(covers[surfaceIndex-1]);
         }
         ++sourceWord;
     }

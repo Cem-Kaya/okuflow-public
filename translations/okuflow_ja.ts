@@ -28,6 +28,14 @@
         <translation>元のカメラ映像の文字を表示</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>背景の濃淡を保持</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>静止画や一時停止中の動画で、十分なコントラストがある場合に、元の文字を周囲の色で覆います。</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>ライブ映像を見返せる時間（分）</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude を設定できませんでした。Claude Code のバージョン、サインイン状態、インターネット接続を確認してください。</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>アップデートがあります</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>OkuFlow のアップデートを自動的に確認する</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>新しい OkuFlow があるかどうかを 1 日 1 回 WinGet に確認します。</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>今すぐアップデートを確認</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>新しい OkuFlow があるかどうかを今すぐ WinGet に確認します。</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>アップデートの状態</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>インストールされている OkuFlow のバージョンと、前回のアップデート確認の結果を表示します。</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 を利用できます。選択すると WinGet で更新します。</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>OkuFlow を %1 に更新</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow が終了し、WinGet がアップデートをインストールしてから、OkuFlow が再び開きます。</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>WinGet によるアップデートは、OkuFlow を専用のインストーラーまたは WinGet でインストールした場合に利用できます。</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 がインストールされています。</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>アップデートを確認しています…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 は最新です。</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 を利用できます。インストールするには、左上の「アップデートがあります」を選択してください。</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>アップデートを確認できませんでした。WinGet がインストールされていて、PC がインターネットに接続されていることを確認してください。</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>OkuFlow を更新する前に録画を停止してください。</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>OkuFlow の更新</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 を利用できます。現在のバージョンは %2 です。</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow が終了し、WinGet がアップデートをダウンロードしてインストールしてから、OkuFlow が再び開きます。Windows から管理者の承認を求められる場合があります。</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>今すぐ更新</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>リリースノート</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>更新を開始できませんでした。後でもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow を更新しました</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow はバージョン %1 に更新されました。</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>「Windows によって PC が保護されました」と表示された場合は、「詳細情報」、「実行」の順に選択してください。</translation>
     </message>
 </context>
 </TS>

@@ -1,5 +1,6 @@
 #include "okuflow/common/uct_paddle.hpp"
 #include "uct_runtime_precision.hpp"
+#include "uct_paddle_merge.hpp"
 
 #include <QLineF>
 #include <algorithm>
@@ -75,6 +76,7 @@ class PaddleCpuRecognizer final : public Recognizer
             }
             const double magnification = detail_ ? PaddleDetailMagnification(*detail_) : 1.0;
             if (detail_) result.detailRegionPx = regions.first();
+            detail::PaddleMergeAccumulator accumulator(result.lines);
             for (const QRect& region : regions) {
             if (cancelled.load()) { result.cancelled=true; result.lines.clear(); return result; }
             const QImage crop = region.size()==image.size() ? image : image.copy(region);
@@ -118,7 +120,7 @@ class PaddleCpuRecognizer final : public Recognizer
                 auto line = PaddleDecode(
                     std::span(logits.data).first(static_cast<std::size_t>(validSteps) * classes),
                     validSteps, classes, quad, assets_.dictionary);
-                PaddleMergeRecognition(result.lines,std::move(line),region,image.size());
+                accumulator.Append(std::move(line),region,image.size());
             }
             }
             result.ok = !cancelled.load();

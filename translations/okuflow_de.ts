@@ -28,6 +28,14 @@
         <translation>Originalen Text im Kamerabild anzeigen</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Hintergrundschattierungen erhalten</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>Bei ausreichendem Kontrast werden die ursprünglichen Buchstaben in Standbildern und pausierten Videos mit den Farben der Umgebung überdeckt.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Dauer des Live-Rückblicks (Minuten)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Melden Sie sich auf der erweiterten Registerkarte Assistent über ChatGPT verbin
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude konnte nicht eingerichtet werden. Prüfen Sie Ihre Claude Code-Version, Ihre Anmeldung und Ihre Internetverbindung.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Update verfügbar</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>Automatisch nach OkuFlow-Updates suchen</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Fragt WinGet einmal täglich, ob eine neuere OkuFlow-Version verfügbar ist.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Jetzt nach Updates suchen</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>Fragt WinGet sofort, ob eine neuere OkuFlow-Version verfügbar ist.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Update-Status</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Zeigt die installierte OkuFlow-Version und das Ergebnis der letzten Update-Suche.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 ist verfügbar. Auswählen, um mit WinGet zu aktualisieren.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>OkuFlow auf %1 aktualisieren</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow wird geschlossen, WinGet installiert das Update und OkuFlow wird wieder geöffnet.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>Updates über WinGet funktionieren, wenn OkuFlow mit seinem Installationsprogramm oder mit WinGet installiert wurde.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 ist installiert.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Suche nach Updates…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 ist auf dem neuesten Stand.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 ist verfügbar. Wählen Sie oben links „Update verfügbar“, um es zu installieren.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Es konnte nicht nach Updates gesucht werden. Stellen Sie sicher, dass WinGet installiert ist und der PC mit dem Internet verbunden ist.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>Beenden Sie die Aufnahme, bevor Sie OkuFlow aktualisieren.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>OkuFlow aktualisieren</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 ist verfügbar. Sie haben %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow wird geschlossen, WinGet lädt das Update herunter und installiert es, danach wird OkuFlow wieder geöffnet. Windows kann Administratorrechte anfordern.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Jetzt aktualisieren</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Versionshinweise</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Nicht jetzt</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>Das Update konnte nicht gestartet werden. Versuchen Sie es später erneut.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow aktualisiert</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow wurde auf Version %1 aktualisiert.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Wenn Windows meldet, dass der Computer geschützt wurde, wählen Sie „Weitere Informationen“ und dann „Trotzdem ausführen“.</translation>
     </message>
 </context>
 </TS>

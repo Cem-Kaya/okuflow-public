@@ -28,6 +28,14 @@
         <translation>Показать исходный текст с камеры</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Сохранять оттенки фона</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>На неподвижных изображениях и в приостановленных видео при достаточной контрастности закрашивать исходные буквы цветами окружающего фона.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Длительность повтора прямого эфира (минуты)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Не удалось настроить Claude. Проверьте версию Claude Code и подключение к интернету. Убедитесь, что вы вошли в учётную запись.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Доступно обновление</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>Автоматически проверять обновления OkuFlow</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Раз в день спрашивает WinGet, доступна ли новая версия OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Проверить обновления сейчас</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>Сразу спрашивает WinGet, доступна ли новая версия OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Состояние обновления</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Показывает установленную версию OkuFlow и результат последней проверки обновлений.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>Доступна версия OkuFlow %1. Выберите, чтобы обновить через WinGet.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>Обновить OkuFlow до версии %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow закроется, WinGet установит обновление, и OkuFlow откроется снова.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>Обновление через WinGet работает, если OkuFlow был установлен с помощью его установщика или WinGet.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>Установлена версия OkuFlow %1.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Проверка обновлений…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 — актуальная версия.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>Доступна версия OkuFlow %1. Чтобы установить её, выберите «Доступно обновление» в левом верхнем углу.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Не удалось проверить обновления. Убедитесь, что WinGet установлен, а компьютер подключён к интернету.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>Остановите запись перед обновлением OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>Обновить OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>Доступна версия OkuFlow %1. У вас установлена версия %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow закроется, WinGet скачает и установит обновление, и OkuFlow откроется снова. Windows может запросить подтверждение администратора.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Обновить сейчас</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Заметки о выпуске</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Не сейчас</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>Не удалось начать обновление. Повторите попытку позже.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow обновлён</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow обновлён до версии %1.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ОК</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Если Windows сообщит, что защитила компьютер, выберите «Подробнее», а затем «Выполнить в любом случае».</translation>
     </message>
 </context>
 </TS>

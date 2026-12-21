@@ -353,8 +353,9 @@ command and hash are recorded in tests/README.md.
 - License: ISC; several inherited Feather icons also carry the MIT notice in
   the same license file
 - OkuFlow usage: embedded Qt resource icons for camera actions, floating
-  Assistant controls, Advanced section navigation, and keystone history
-  Previous/Stop/Continue/Next actions
+  Assistant controls, Advanced section navigation, keystone history
+  Previous/Stop/Continue/Next actions, and the top-left Update available
+  button (`circle-arrow-up`)
 - Attribution: retain the local license file in source and the third-party
   notice in redistributed builds as `licenses/LUCIDE_LICENSE.txt`
 
@@ -429,6 +430,16 @@ The standalone `android/` Gradle project uses GPL-3.0-compatible Apache-2.0
 runtime libraries: AndroidX Core KTX 1.19.1, Activity Compose 1.13.0,
 Lifecycle Compose 2.11.0, Compose UI/Foundation 1.12.1 (BOM 2026.09.00),
 Material 3 1.4.0, Kotlin standard library and transitive coroutines.
+
+From OkuFlow Camera 0.1.6 the app also links Google Play's in-app update
+library, `com.google.android.play:app-update` 2.1.0, with `core-common` 2.0.3,
+`play-services-basement` 18.1.0 and `play-services-tasks` 18.0.2. These are
+proprietary Google binaries under the Play Core Software Development Kit Terms
+of Service and the Android Software Development Kit License, not open source.
+[LICENSE](../LICENSE) grants a GPL section 7 permission to convey the app
+linked with them. GPL terms still apply to the rest of the app, and the Google
+terms are not waived. The app lists them in a separate section of its notices.
+They also bring in AndroidX Fragment, pinned to 1.8.9 (Apache-2.0).
 Exact direct pins are in `android/gradle/libs.versions.toml`; dependency
 versions and installed tools are recorded in `android/BUILDING.md`.
 Upstreams: [AndroidX](https://android.googlesource.com/platform/frameworks/support/),
@@ -447,7 +458,7 @@ NDK and CMake are separately installed development tools governed by their own
 vendor licenses/notices, not copied into the Windows bundle. The Windows bundle
 does contain the source-built adb runtime and its dependency DLLs; see
 [Android Debug Bridge (source-built runtime)](#android-debug-bridge-source-built-runtime).
-The release gate now checks 65 resolved runtime entries against 64 reviewed
+The release gate now checks 76 resolved runtime entries against 75 reviewed
 unique artifacts and verifies the original license/NOTICE assets in both APK
 and AAB. Official POMs, original notices, artifact hashes and review tools are
 retained in [`android/licenses/`](../android/licenses/README.md). Guava's

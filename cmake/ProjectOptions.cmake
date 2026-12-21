@@ -2,6 +2,7 @@
 
 option(OKUFLOW_ENABLE_CUDA "Enable CUDA interop path" ON)
 option(OKUFLOW_ENABLE_TESTS "Enable building tests" OFF)
+option(OKUFLOW_BUILD_BENCHMARKS "Expose standalone UCT benchmark targets for explicit builds" OFF)
 set(OKUFLOW_USE_PCH "AUTO" CACHE STRING
     "Precompiled header policy: AUTO (disabled when CMAKE_CXX_COMPILER_LAUNCHER is set), ON, or OFF")
 set_property(CACHE OKUFLOW_USE_PCH PROPERTY STRINGS AUTO ON OFF)

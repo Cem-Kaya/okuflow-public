@@ -28,6 +28,14 @@
         <translation>कैमरे का मूल टेक्स्ट दिखाएँ</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>पृष्ठभूमि के रंगों की छटाएँ बनाए रखें</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>स्थिर चित्रों और रोके गए वीडियो में पर्याप्त कंट्रास्ट होने पर मूल अक्षरों को आसपास के रंगों से ढकें।</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>लाइव वीडियो फिर देखने की अवधि (मिनट)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude का सेटअप नहीं हो सका। Claude Code का वर्शन, साइन-इन की स्थिति और इंटरनेट कनेक्शन जाँचें।</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>अपडेट उपलब्ध है</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>OkuFlow के अपडेट अपने-आप जाँचें</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>दिन में एक बार WinGet से पूछता है कि OkuFlow का नया वर्शन उपलब्ध है या नहीं।</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>अभी अपडेट जाँचें</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>अभी WinGet से पूछता है कि OkuFlow का नया वर्शन उपलब्ध है या नहीं।</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>अपडेट की स्थिति</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>इंस्टॉल किया गया OkuFlow वर्शन और पिछली अपडेट जाँच का नतीजा बताता है।</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 उपलब्ध है। WinGet से अपडेट करने के लिए चुनें।</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>OkuFlow को %1 पर अपडेट करें</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow बंद होता है, WinGet अपडेट इंस्टॉल करता है और OkuFlow फिर से खुलता है।</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>WinGet से अपडेट तभी काम करते हैं जब OkuFlow उसके अपने इंस्टॉलर या WinGet से इंस्टॉल किया गया हो।</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 इंस्टॉल है।</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>अपडेट जाँचे जा रहे हैं…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 सबसे नया वर्शन है।</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 उपलब्ध है। इसे इंस्टॉल करने के लिए ऊपर बाईं ओर “अपडेट उपलब्ध है” चुनें।</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>अपडेट नहीं जाँचे जा सके। पक्का करें कि WinGet इंस्टॉल है और PC इंटरनेट से जुड़ा है।</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>OkuFlow अपडेट करने से पहले रिकॉर्डिंग रोकें।</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>OkuFlow अपडेट करें</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 उपलब्ध है। आपके पास %2 है।</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow बंद होता है, WinGet अपडेट डाउनलोड और इंस्टॉल करता है, और OkuFlow फिर से खुलता है। Windows प्रशासक की मंजूरी माँग सकता है।</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>अभी अपडेट करें</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>रिलीज़ नोट्स</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>अभी नहीं</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>अपडेट शुरू नहीं हो सका। बाद में फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow अपडेट हो गया</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow को वर्शन %1 पर अपडेट कर दिया गया।</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ठीक है</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>अगर Windows बताए कि उसने आपके PC को सुरक्षित रखा है, तो “अधिक जानकारी” और फिर “फिर भी चलाएँ” चुनें।</translation>
     </message>
 </context>
 </TS>

@@ -21,6 +21,12 @@ void OkuFlowApp::InitializeUltraClearText()
         [models] { return uct::CreateDefaultRecognizer(models); });
     ultraClearText_->SetTextClarityEnabled(autoTextClarityEnabled_);
     ultraClearText_->SetEnabled(settingsController_->Settings().ultraClearTextEnabled);
+    ultraClearText_->SetPreserveBackground(settingsController_->Settings().ultraClearTextPreserveBackground);
+    connect(mainWindow_->ultraClearTextPanel(), &UltraClearTextPanel::preserveBackgroundChanged,
+            this, [this](bool enabled) {
+                settingsController_->MutableSettings().ultraClearTextPreserveBackground = enabled;
+                SavePersistentSettings();
+            });
     connect(mainWindow_->ultraClearTextPanel(), &UltraClearTextPanel::enabledChanged,
             this, [this](bool enabled) {
                 settingsController_->MutableSettings().ultraClearTextEnabled = enabled;

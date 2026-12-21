@@ -50,6 +50,7 @@ public:
     void SetEnabledByUser(bool enabled);
     void SetTextClarityEnabled(bool enabled);
     bool IsShowingOriginal() const;
+    void SetPreserveBackground(bool enabled);
     // Status is English source text routed through the translation catalog.
     // Visible text and accessible name update together without a timer;
     // important controls announcements, not accessibility-tree freshness.
@@ -67,6 +68,7 @@ public:
 signals:
     void enabledChanged(bool enabled);
     void showOriginalChanged(bool showOriginal);
+    void preserveBackgroundChanged(bool enabled);
     void modelSettingsChanged();
     void installModelsRequested();
     void cancelModelSetupRequested();
@@ -80,6 +82,7 @@ private:
     QCheckBox* enableCheckbox_{};
     QToolButton* advancedToggle_{};
     QCheckBox* showOriginalCheckbox_{};
+    QCheckBox* preserveBackground_{};
     QLabel* statusLabel_{};
     QLabel* backendLabel_{};
     QPlainTextEdit* readingPane_{};

@@ -1,5 +1,27 @@
 # Application languages
 
+In-app updates add 28 Windows source keys (1012 total per catalog), among them
+the SmartScreen hint "If Windows says it protected your PC, select More info,
+then Run anyway."; seven launcher messages for the update helper's progress
+and failure windows, the same hint included; and three Android companion
+strings for the Google Play update banner. All 912 targets in 24 catalogs
+received the per-entry read-only review on 2026-12-20, none unread, by Claude
+Haiku 5.5 in six groups of four languages. 897 were accepted and 15 flagged.
+The coordinating agent checked each flag against the catalogs and applied one:
+Persian "Update now" now uses the formal کنید form that the catalog's other
+short labels use. Fourteen were not applied:
+- Ten asked to keep "OkuFlow Camera" in English. Each companion catalog
+  already names the app in its own language (OkuFlow Kamera, OkuFlow Câmera,
+  OkuFlow Камера and so on), and the banner keeps that name.
+- Spanish and Thai keep "computadora" and "คอมพิวเตอร์", which the companion
+  uses throughout.
+- The Hindi launcher text keeps "विंडोज़", as the launcher's other messages do.
+- Bengali keeps "তবুও চালান" for Run anyway in both SmartScreen hints. The
+  reviewer proposed another label but could not confirm that Windows uses it.
+
+Structural parity passed in all 24 catalogs. Model review is not
+native-speaker or rendered-UI acceptance.
+
 The seventeen phone reconnect sentences (eleven of the first iteration, four
 of iteration 2 including the replaced Allow sentence, two of iteration 3 and
 one of iteration 4) received the per-entry read-only review on 2026-11-17: all

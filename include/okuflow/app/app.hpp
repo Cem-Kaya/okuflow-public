@@ -23,6 +23,7 @@
 #include "okuflow/app/pipeline_orchestrator.hpp"
 #include "okuflow/app/settings_controller.hpp"
 #include "okuflow/app/ultra_clear_text_controller.hpp"
+#include "okuflow/app/update_controller.hpp"
 #include "okuflow/app/suspend_guard.hpp"
 #include "okuflow/app/ui_state_manager.hpp"
 #include "okuflow/app/user_data_paths.hpp"
@@ -366,6 +367,11 @@ private:
     void ToggleChatControl();
     bool ChatPickersAvailable(bool allowVoice=false) const;
     void OpenSetupAssistant();
+    // In-app WinGet updates and the one-time notice after an update.
+    void InitializeUpdates();
+    void RefreshUpdateUi();
+    void RequestUpdate();
+    void AnnounceInstalledUpdate(const QVersionNumber& version);
     void OpenUserDataFolder();
     void ChangeUserDataFolder();
     bool SetUserDataRoot(const QString& path, QString* error = nullptr);
@@ -918,6 +924,10 @@ private:
     QString lastSuperResLogState_;
     QString lastCameraError_;
     std::unique_ptr<SettingsController> settingsController_;
+    // Settings were read from disk (not a first run) when OkuFlow started.
+    bool settingsExistedAtStartup_{false};
+    std::unique_ptr<UpdateController> updateController_;
+    QVersionNumber announcedAvailableUpdate_;
     std::unique_ptr<UserDataPaths> userDataPaths_;
     bool presetSelectionSyncSuspended_{false};
     bool configTrackingSuspended_{false};

@@ -12,10 +12,11 @@
 
 #include "uct_batch_diagnostic.hpp"
 #include "okuflow/common/uct_region_planner.hpp"
-#include "../src/common/uct_recognizer_width.hpp"
+#include "../src/common/uct_recognition_plan.hpp"
 #include "../src/common/uct_tensorrt_identity.hpp"
 #include "../src/common/uct_runtime_precision.hpp"
-#include "../src/common/uct_bf16_detector.hpp"
+#include "../src/common/uct_native_precision.hpp"
+#include "../src/common/uct_runtime_paths.hpp"
 #include "../src/common/uct_precision_experiment.hpp"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -85,6 +86,7 @@ struct Selection {
     quint32 seed{20261020};
     bool profile{true}, media{}, paired{}, frozenCrops{}, shadowPlanner{}, exactN8{}, localBf16{}, productionFactory{}, immutable{}, curvedRibbon{};
     QString sdk, experimentManifest, widthPolicy{QStringLiteral("fixed1024")};
+    recognition::Acceleration acceleration;
     qint64 watchdogMs{};
     QString error;
     int Blocks() const { return int(pairs.size() * capacities.size()) * rounds; }
@@ -105,6 +107,7 @@ struct Selection {
                 {"seed", qint64(seed)}, {"profiling", profile}, {"stamp", media ? "media" : "camera"},
                 {"input", paired ? "pair" : "single"}, {"sdk", sdk}, {"watchdogMs", watchdogMs},
                 {"frozenCrops", frozenCrops}, {"recognizerWidthPolicy", widthPolicy},
+                {"graphReplay",acceleration.replay},{"packedRows",acceleration.pack},{"denseLabels",acceleration.extend},
                 {"immutableSelectedInput",immutable},{"curvedRibbon",curvedRibbon},
                 {"shadowPlanner", shadowPlanner}, {"exactSameCapacityN8", exactN8},
                 {"factory", !experimentManifest.isEmpty() ? "diagnostic-bf16-experiment" : localBf16 ? "application-local-bf16" : productionFactory ? "production" : "direct-fp32"},
@@ -231,7 +234,14 @@ inline Selection ParseSelection(const EnvironmentReader& read)
     if (s.exactN8 && (s.capacities != QVector<int>{8} || !oneMediumDetector ||
         s.widthPolicy != "fixed1024" || (s.profile && !s.productionFactory) || s.frozenCrops || s.shadowPlanner || !s.media || s.paired || s.rounds != 1))
         return refuse("Same-capacity N8 visits require a medium detector and medium/small/tiny recognizer, capacity 8, fixed1024, media/single, one round, "
-                      "and profiling/frozen-crops/shadow disabled.");
+                      "no frozen crops or shadow planning and profiling only with the production factory.");
+    const bool eligible = s.productionFactory && s.exactN8 && s.pairs.front().recognizer == ModelTier::Medium;
+    const auto acceleration = recognition::SelectAcceleration(
+        read(recognition::kReplay).toStdString(), read(recognition::kPack).toStdString(),
+        read(recognition::kExtend).toStdString(), eligible);
+    if (!acceleration || (!eligible && acceleration->Any()))
+        return refuse("Use 0 or 1 for production Medium N8 modes.");
+    s.acceleration = *acceleration;
     if (s.localBf16 && (!s.exactN8 || s.pairs.front().recognizer != ModelTier::Medium))
         return refuse("The private BF16 factory requires the medium:medium same-capacity N8 diagnostic.");
     if (!s.experimentManifest.isEmpty() && (!s.exactN8 || s.localBf16 ||
@@ -814,6 +824,17 @@ inline QString Validate(const Completion& completion, const MeteredImage::Meters
             return "The recognizer width policy differs from the request.";
         if (profile["batchCapacity"].toInt() != capacity || profile["maximumActualBatch"].toInt() > capacity)
             return "The TensorRT profile reports a different batch capacity.";
+        const qint64 canvas = profile["submittedCanvasWidth"].toInteger(-1);
+        const qint64 useful = profile["submittedUsefulWidth"].toInteger(-1);
+        const qint64 samples = profile["recognizerSamples"].toInteger(-1);
+        const int packed = profile["packedCrops"].toInt(-1);
+        const int retries = profile["isolatedRetries"].toInt(-1);
+        const int extra = profile["extendedLabelCrops"].toInt(-1);
+        if (samples < 0 || samples > INT_MAX || canvas < 128 * samples || canvas > 1024 * samples ||
+            (selection.widthPolicy == "fixed1024" && canvas != 1024 * samples) ||
+            useful < 0 || useful > canvas || packed < 0 || retries < 0 || retries > packed ||
+            extra < 0 || extra > 128 || (!selection.acceleration.extend && extra) || (!selection.acceleration.pack && packed))
+            return "Inconsistent recognizer work accounting.";
         if (profile["omittedEventPairs"].toInt() != 0)
             return "The stage trace was truncated; omitted intervals cannot be attributed to host overhead.";
         const auto hash = profile["orderedCropDescriptorSha256"].toString().toLatin1();
@@ -1218,7 +1239,22 @@ inline void SelectionAndComparisonSelfTest()
         production["OKUFLOW_UCT_RESIDENT_STAMP"]="media";
         production["OKUFLOW_UCT_RESIDENT_INPUT"]="single";
         production["OKUFLOW_UCT_RESIDENT_PAIRS"]="medium:medium";
-        QVERIFY(ParseSelection([&](const char* key){return production.value(QByteArray(key));}).error.isEmpty());
+        const auto parse=[&]{return ParseSelection([&](const char* key){return production.value(QByteArray(key));});};
+        QVERIFY(parse().error.isEmpty());
+        const auto baseline=parse().acceleration;
+        QVERIFY(baseline.replay && baseline.pack && baseline.extend);
+        production["OKUFLOW_UCT_TRT_GRAPH"]="invalid";
+        QVERIFY(!parse().error.isEmpty());
+        production["OKUFLOW_UCT_TRT_GRAPH"]="1";
+        QVERIFY(parse().error.isEmpty() && parse().acceleration.replay);
+        production["OKUFLOW_UCT_TRT_PACK"]="0";
+        QVERIFY(parse().error.isEmpty() && !parse().acceleration.pack && parse().acceleration.extend);
+        production["OKUFLOW_UCT_TRT_DENSE"]="0";
+        QVERIFY(parse().error.isEmpty() && !parse().acceleration.extend);
+        production["OKUFLOW_UCT_TRT_DENSE"]="1";
+        QVERIFY(parse().error.isEmpty() && parse().acceleration.extend && !parse().acceleration.pack);
+        production["OKUFLOW_UCT_TRT_PACK"]="1";
+        QVERIFY(parse().error.isEmpty() && parse().acceleration.pack);
     }
     QVERIFY(refused({{"OKUFLOW_UCT_RESIDENT_PRODUCTION_FACTORY", "yes"}}));
     QVERIFY(refused({{"OKUFLOW_UCT_RESIDENT_PRODUCTION_FACTORY", "1"}, {"OKUFLOW_UCT_RESIDENT_FROZEN_CROPS", "1"}}));
@@ -1505,9 +1541,16 @@ inline void SelectionAndComparisonSelfTest()
     const MeteredImage::Meters resident{1, 0, 1, 0, 0.0, 1.0, true};
     const QVector<QJsonObject> profile{QJsonObject{{"batchCapacity", 8}, {"maximumActualBatch", 8},
         {"recognizerWidthPolicy", "fixed1024"},
+        {"submittedCanvasWidth", 8192}, {"submittedUsefulWidth", 980}, {"recognizerSamples", 8},
+        {"packedCrops", 0}, {"isolatedRetries", 0}, {"extendedLabelCrops", 0},
         {"orderedCropDescriptorSha256", QString(64, QLatin1Char('a'))}}};
     QVERIFY2(Validate(valid, resident, profile, 8, selection, {}).isEmpty(),
              qPrintable(Validate(valid, resident, profile, 8, selection, {})));
+    for (const auto& key : {"submittedCanvasWidth", "submittedUsefulWidth", "isolatedRetries", "extendedLabelCrops"}) {
+        auto wrong = profile;
+        wrong.front()[key] = 8193;
+        QVERIFY(!Validate(valid, resident, wrong, 8, selection, {}).isEmpty());
+    }
     QVERIFY(!Validate(valid, resident, profile, 16, selection, {}).isEmpty()); // capacity fallback is refused
     QVERIFY(!Validate(valid, resident, {}, 8, selection, {}).isEmpty());
     auto egress = resident;
@@ -1776,12 +1819,9 @@ inline void ExportPaintSampleAtHeight(const Run& run, const Block& block, int so
     target.show();
     okuflow::UltraClearTextOverlay overlay(&target, &target);
     overlay.SetViewTransform(result.stamp.viewTransform);
-    QVector<okuflow::UltraClearTextOverlay::SceneWord> paint;
-    for (const auto& word : words)
-        paint.push_back({word.text, word.sceneRect, word.colors, word.lineId,
-            word.protectedSceneRects, word.wordIndex, word.sceneQuad,
-            word.layoutGroupId, word.carvedSceneRects});
-    overlay.SetWords(std::move(paint));
+    const bool preserveBackground=qEnvironmentVariable("OKUFLOW_UCT_RESIDENT_PRESERVE_BACKGROUND")=="1";
+    overlay.SetPreserveBackground(preserveBackground);
+    overlay.SetWords(words);
     overlay.SetInkOutlines(model.SceneInkOutlines(result.stamp.timestampMs,result.stamp.frameSeq));
     if (!words.isEmpty()||overlay.InkOutlineCount()) QTRY_VERIFY(overlay.PaintedGeometryCurrent());
     QJsonArray painted;
@@ -1799,6 +1839,7 @@ inline void ExportPaintSampleAtHeight(const Run& run, const Block& block, int so
                 {"preparedDisposition", int(ready[index].disposition)},
                 {"sourceHeightPx", height}, {"confidence", word.confidence},
                 {"inkFitted", word.inkFitted}, {"fromRibbon", word.fromRibbon},
+                {"coverRuns",word.cover ? word.cover->count : 0},
                 {"sourceBounds", uct_batch_test::Rect(word.boundsPx)}});
         }
     }
@@ -1824,6 +1865,7 @@ inline void ExportPaintSampleAtHeight(const Run& run, const Block& block, int so
         const bool shown = geometry.drawn;
         drawn += shown;
         painted.push_back(QJsonObject{{"text", word.text}, {"drawn", shown},
+            {"usedLetterWash",geometry.usedLetterWash},
             {"omission", QString::fromLatin1(omissionCode(geometry.omission))},
             {"sceneBounds", uct_batch_test::Rect(word.sceneRect)}});
     }
@@ -1845,7 +1887,8 @@ inline void ExportPaintSampleAtHeight(const Run& run, const Block& block, int so
             {"bounds",uct_batch_test::Rect(outline.bounds)},{"vertices",outline.vertices},
             {"components",components},{"holes",holes},{"transferBytes",double(outline.transferBytes)}});
     }
-    const QJsonObject receipt{{"schema", 1}, {"source", input.Json()}, {"jobFile", jobFile},
+    const QJsonObject receipt{{"schema", 2}, {"source", input.Json()}, {"jobFile", jobFile},
+        {"preserveBackground",preserveBackground},
         {"jobSha256", FileSha256(jobFile)}, {"backend", completion.backend.name},
         {"ribbon", run.selection.curvedRibbon}, {"candidateWords", CandidateWords(result.output)},
         {"admittedWords", words.size()}, {"paintedWords", drawn}, {"words", painted},
@@ -1883,16 +1926,19 @@ inline void RunBlock(Run& run, const Block& block, ProfileCapture& capture)
     const QString configuration = pair.Token() + QStringLiteral("/n%1").arg(block.capacity);
     uct_batch_test::Environment batch("OKUFLOW_UCT_TRT_BATCH", QByteArray::number(block.capacity));
     uct_batch_test::Environment width("OKUFLOW_UCT_TRT_WIDTH",run.selection.widthPolicy.toLatin1());
+    // Strict capacity / frozen comparisons must keep the original ordered
+    // isolated workload, even when the tested build enables label packing.
+    const auto mode = run.selection.acceleration;
+    uct_batch_test::Environment graph(recognition::kReplay, mode.replay ? "1" : "0");
+    uct_batch_test::Environment pack(recognition::kPack, mode.pack ? "1" : "0");
+    uct_batch_test::Environment dense(recognition::kExtend, mode.extend ? "1" : "0");
     uct_batch_test::RetirementReceipts retirement; // outlives the scheduler, including early assertion exits
     const auto mailbox = std::make_shared<Mailbox>();
     capture.Take();
     const auto constructed = Clock::now();
     const auto matchesPlans = [&](const QString& detail) {
-        // Production plan keys are chosen by the shipped catalog, not the
-        // direct-FP32 cache keys inspected below. Pin the actual recognizer
-        // precision from the backend detail recorded with every job; the
-        // inference-only SDK, startup deadline and unchanged-cache gate
-        // refuse any cold build.
+        // Bind both production roles to the preflighted native BF16 plans.
+        // Direct comparisons keep their independent FP32 keys.
         if (run.selection.productionFactory &&
             (!detail.contains(QStringLiteral("Recognition graph=BF16-linear,")) ||
              !detail.contains(QStringLiteral("detector=BF16-linear,")))) return false;
@@ -2140,18 +2186,21 @@ inline void ResidentBaselineDiagnostic()
                 uuid, detection, capacity, false, 13050)) : QString();
         };
         if(selection.productionFactory) {
-            const auto modelRoot=QDir(QCoreApplication::applicationDirPath()).filePath("models");
-            try {
-                bf16_detector::ReadGraphPath(modelRoot,entry.assets,pair.detector);
-                public_bf16::ReadModel(modelRoot,entry.assets,pair.recognizer);
-            } catch(const runtime_precision::ArtifactError& error) { QFAIL(error.what()); }
-            const auto detHash=QByteArray(bf16_detector::GraphHash(pair.detector));
-            const auto recHash=QByteArray(public_bf16::Model(pair.recognizer).graphSha256);
-            entry.models["bf16DetectorGraphSha256"]=QString::fromLatin1(detHash);
-            entry.models["bf16RecognizerGraphSha256"]=QString::fromLatin1(recHash);
+            // The app converts verified source graphs in memory. Its detector
+            // and recognizer plans live in separate caches. Pin both before
+            // the first submission and verify both inventories at retirement.
+            const auto detHash=native_precision::GraphIdentity(QByteArray::fromHex(entry.assets.detectorSha256)).toHex();
+            const auto recHash=native_precision::GraphIdentity(QByteArray::fromHex(entry.assets.recognizerSha256)).toHex();
+            entry.models["nativeRecipe"]=QString::fromLatin1(native_precision::kRecipe);
+            entry.models["bf16DetectorGraphIdentity"]=QString::fromLatin1(detHash);
+            entry.models["bf16RecognizerGraphIdentity"]=QString::fromLatin1(recHash);
+            if (run.privatePrecisionCache.isEmpty()) {
+                run.privatePrecisionCache=runtime_paths::NativeRecognizerCache(qEnvironmentVariable("LOCALAPPDATA"));
+                run.privatePrecisionCacheBefore=CacheInventory(run.privatePrecisionCache);
+            }
             entry.plans.push_back(InspectBf16CachedPlan(cache,"detector",pair.detector,1,detHash,uuid,trtVersion));
             for(const auto capacity:selection.capacities)
-                entry.plans.push_back(InspectBf16CachedPlan(cache,"recognizer",pair.recognizer,capacity,recHash,uuid,trtVersion));
+                entry.plans.push_back(InspectBf16CachedPlan(run.privatePrecisionCache,"recognizer",pair.recognizer,capacity,recHash,uuid,trtVersion));
         } else entry.plans.push_back(InspectCachedPlan(cache, "detector", pair.detector, 1,
                                               entry.assets.detectorSha256, uuid, trtVersion, false, requiredLegacy(true, 1)));
         if (!selection.experimentManifest.isEmpty()) {
@@ -2252,7 +2301,7 @@ inline void ResidentBaselineDiagnostic()
         {"multiprocessors", properties.multiProcessorCount}, {"pciBusId", properties.pciBusID},
         {"cudaDriverVersion", driver}, {"cudaRuntimeVersion", runtime}};
     QStringList sdkFiles = bin.entryList(QDir::Files, QDir::Name);
-    const QJsonObject manifest{{"startedUtc", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
+    const QJsonObject manifest{{"schema", 2}, {"startedUtc", QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},
         {"selection", selection.Json()}, {"plannedBlocks", planned}, {"pairs", pairs}, {"sources", sources},
         {"tensorRtRuntime", trtRuntime}, {"privatePrecision", run.privatePrecision},
         {"gpu", gpu}, {"sdk", QJsonObject{{"root", selection.sdk}, {"binFiles", QJsonArray::fromStringList(sdkFiles)},
@@ -2408,7 +2457,7 @@ inline void ResidentBaselineDiagnostic()
 
     const auto cacheAfter = CacheInventory(cache);
     const bool cacheUnchanged = cacheAfter == cacheBefore;
-    if (selection.localBf16 || run.experiment) {
+    if (!run.privatePrecisionCache.isEmpty()) {
         const auto after = CacheInventory(run.privatePrecisionCache);
         QVERIFY(uct_batch_test::Save(QDir(run.evidence).filePath("private-precision-cache.json"),
             {{"cache", run.privatePrecisionCache}, {"before", run.privatePrecisionCacheBefore}, {"after", after}}));

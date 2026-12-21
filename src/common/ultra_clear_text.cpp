@@ -1111,7 +1111,11 @@ QVector<PreparedLine> PrepareLines(const RecognitionResult& result, double minim
             const TextQuad registrationQuad = word.inkSearchQuadPx.valid
                 ? ViewQuadToScene(stamp.viewTransform, width, height, word.inkSearchQuadPx) : TextQuad{};
             out.words.push_back({text, scene, disposition, word.confidence, protectedScene, word.colors,
-                                 sceneQuad, registrationQuad});
+                                 sceneQuad, registrationQuad,
+                                 CanMeasureCover(stamp) && word.inkFitted && !sceneQuad.valid &&
+                                     disposition == TokenDisposition::kCandidate && word.cover &&
+                                     QRectF(word.cover->fit.x,word.cover->fit.y,word.cover->fit.width,
+                                            word.cover->fit.height)==word.boundsPx ? word.cover : nullptr});
             if (word.fromRibbon && usableRect(protectedScene)) {
                 const auto point=ViewRectToScene(stamp.viewTransform,width,height,
                     QRectF(word.ribbonReadingPointPx-QPointF(.5,.5),QSizeF(1,1))).center();

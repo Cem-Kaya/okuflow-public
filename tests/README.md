@@ -18,6 +18,37 @@ Native visual checkpoints settle layout/composition regardless of
 `OKUFLOW_UI_TEST_SCREENSHOTS`. Keep hit-test assertions identical with image
 output on or off; enabling diagnostic captures must not change their readiness.
 
+`app_update.*` covers in-app WinGet updates without WinGet or an install: strict
+version parsing, the `winget search` row (captured output and localized
+headings), the installed-copy rule (MSI UpgradeCode plus install location, so
+development builds never offer updates), the one-time "OkuFlow updated" rule,
+helper arguments, controller states through a stand-in search command and the
+`OKUFLOW_TEST_UPDATE_MANIFEST` path, and that the UpgradeCode and package
+identifier match `tools.json` and `generate_winget_manifest.ps1`.
+`windows_runtime_contract` runs the launcher's `--okuflow-update` mode with
+`--no-window` against fixture copies standing in for OkuFlow, WinGet and the
+reopened launcher: it waits for the application to exit, passes the catalog or
+local-manifest install command, maps WinGet results (installed, already
+current, failed, restart required) and reopens OkuFlow except for a restart.
+`main_window_interactions.updateButtonFitsTopLeftChrome` keeps the top-left
+Update button inside the minimum viewport in English, Turkish and German, and
+checks that a newly found update reveals faded Simple-mode chrome.
+`update_acceptance_contract` checks the release cadence rule below. The full
+upgrade itself runs only in Windows Sandbox:
+
+```powershell
+pwsh -NoProfile -File scripts/test_winget_update.ps1 `
+  -OlderInstaller <OkuFlow-0.4.1-x64.msi> -NewerInstaller <OkuFlow-0.4.3-x64.msi> [-Record]
+```
+
+Build both MSIs from one bundle with different `-Version` values. The guest
+installs the older one, lets OkuFlow find the newer one through a local WinGet
+manifest served on loopback, selects **Update available** and **Update now**
+through UI Automation, and checks the WinGet upgrade, the reopened OkuFlow's
+one-time notice and a quiet second start. The sandbox is online so SmartScreen
+checks the unsigned test MSI (`-Offline` disables the network), and its window
+opens on a private Win32 desktop (`-Visible` shows it).
+
 `windows_runtime_contract` also checks final application exit in a private child:
 explicit application cleanup must persist, pending vendor work must not block
 exit, unsafe global teardown must not run, and both success and failure statuses
@@ -2738,6 +2769,14 @@ controls; the GPU variant requires resident samples without pixel/feature egress
 Raw case outputs and false accepts/hides are retained under a unique LocalAppData
 directory. Diagnostic PASS is report completion, not a passing quality gate for
 region reuse. See [character verification](../docs/uct_character_verification.md).
+
+Use [tools/bench](../tools/bench/README.md) to benchmark recognized text,
+reading order, speed and [the rendered image](../tools/bench/RERENDER.md).
+Its two standalone executables, generators and scorer checks stay outside
+CTest and the release matrix. The existing UCT CTest targets exercise
+row-layout bounds, retry routing, isolated versus packed CTC, graph input
+refresh, component connectivity and immutable cover behavior on small
+fixtures without loading OCR models.
 
 `optionalResidentBaseline` is a separate explicit, unregistered SubmitDevice
 benchmark, with cached verified plans, an inference-only SDK, independent owned

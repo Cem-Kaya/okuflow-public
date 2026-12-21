@@ -28,6 +28,14 @@
         <translation>Oorspronkelijke tekst in het camerabeeld tonen</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Achtergrondtinten behouden</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>Bedek de oorspronkelijke letters in stilstaande beelden en gepauzeerde video's met de omringende kleuren als er voldoende contrast is.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Duur van livebeeld terugkijken (minuten)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Gebruik ChatGPT verbinden op het tabblad Assistent in de geavanceerde modus om u
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude kon niet worden ingesteld. Controleer de versie van Claude Code, of u bent aangemeld en of u verbinding hebt met internet.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Update beschikbaar</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>Automatisch controleren op OkuFlow-updates</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Vraagt WinGet één keer per dag of er een nieuwere versie van OkuFlow beschikbaar is.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Nu controleren op updates</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>Vraagt WinGet nu of er een nieuwere versie van OkuFlow beschikbaar is.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Updatestatus</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Toont de geïnstalleerde OkuFlow-versie en het resultaat van de laatste updatecontrole.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 is beschikbaar. Selecteer om bij te werken met WinGet.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>OkuFlow bijwerken naar %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow wordt gesloten, WinGet installeert de update en OkuFlow wordt opnieuw geopend.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>Updates via WinGet werken als OkuFlow is geïnstalleerd met het eigen installatieprogramma of met WinGet.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 is geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Controleren op updates…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 is up-to-date.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 is beschikbaar. Selecteer linksboven ‘Update beschikbaar’ om deze te installeren.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Kan niet controleren op updates. Zorg ervoor dat WinGet is geïnstalleerd en dat de pc verbinding heeft met internet.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>Stop de opname voordat u OkuFlow bijwerkt.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>OkuFlow bijwerken</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 is beschikbaar. U hebt %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow wordt gesloten, WinGet downloadt en installeert de update en OkuFlow wordt opnieuw geopend. Windows kan om goedkeuring van de beheerder vragen.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Nu bijwerken</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Releaseopmerkingen</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Niet nu</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>De update kan niet worden gestart. Probeer het later opnieuw.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow bijgewerkt</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow is bijgewerkt naar versie %1.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Als Windows meldt dat uw pc is beschermd, selecteert u ‘Meer informatie’ en daarna ‘Toch uitvoeren’.</translation>
     </message>
 </context>
 </TS>

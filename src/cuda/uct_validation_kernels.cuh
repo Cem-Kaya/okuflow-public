@@ -3,6 +3,7 @@
 #include <cstdint>
 #include "../common/uct_color_policy.hpp"
 #include "../common/uct_surface_geometry.hpp"
+#include "../common/uct_letter_cover_core.hpp"
 
 namespace okuflow::uct::gpu
 {
@@ -531,7 +532,135 @@ __global__ void colors(const unsigned char *p, size_t pitch, int w, int h, const
         out[index] = measured;
     }
 }
-__device__ bool substantialInkComponent(const unsigned* ink, int columns, int rows, int seed);
+// A 2x2 tile is one 8-connected set even if it contains only a diagonal.
+// Keep its four occupancy bits, the six policy flags and a decreasing parent
+// index together. Once connected components have been filtered, reuse the
+// same storage for the row masses. No scratch or mask leaves the block.
+union InkScratch {
+    unsigned nodes[10240];
+    int rows[4096];
+};
+
+__device__ unsigned inkRoot(unsigned* nodes, unsigned index)
+{
+    for (;;) {
+        const unsigned node = atomicOr(nodes + index, 0u);
+        const unsigned parent = node >> 10;
+        if (parent == index) return index;
+        const unsigned grand = atomicOr(nodes + parent, 0u) >> 10;
+        if (grand == parent) return parent;
+        // Only shorten a path. The low ten bits remain stable during union.
+        atomicMin(nodes + index, (grand << 10) | (node & 1023u));
+        index = grand;
+    }
+}
+
+__device__ void linkInk(unsigned* nodes, unsigned a, unsigned b)
+{
+    for (;;) {
+        a = inkRoot(nodes, a);
+        b = inkRoot(nodes, b);
+        if (a == b) return;
+        const unsigned high = max(a,b), low = min(a,b);
+        const auto prior = atomicOr(nodes + high, 0u);
+        if ((prior >> 10) == high &&
+            atomicCAS(nodes + high, prior, (low << 10) | (prior & 1023u)) == prior) return;
+    }
+}
+
+__device__ unsigned tileBit(int x, int y) { return 1u << ((y & 1) * 2 + (x & 1)); }
+
+__device__ bool substantialInkComponent(const unsigned* tiles, int columns, int rows, int seed)
+{
+    // Match the CPU's existing eight-sample minimum. Isolated AA fragments
+    // cannot veto a fit; a complete unanchored stroke must preserve the word.
+    int nodes[8]; nodes[0] = seed;
+    int count = 1;
+    for (int next = 0; next < count && count < 8; ++next) {
+        const int x = nodes[next] % columns, y = nodes[next] / columns;
+        for (int dy = -1; dy <= 1 && count < 8; ++dy) for (int dx = -1; dx <= 1 && count < 8; ++dx) {
+            const int u = x + dx, v = y + dy;
+            if (u < 0 || v < 0 || u >= columns || v >= rows) continue;
+            const int index = v * columns + u;
+            if (!(tiles[(v/2)*((columns+1)/2) + u/2] & tileBit(u,v))) continue;
+            bool seen = false;
+            for (int i = 0; i < count; ++i) seen = seen || nodes[i] == index;
+            if (!seen) nodes[count++] = index;
+        }
+    }
+    return count == 8;
+}
+
+template<bool oriented, class Sample>
+__device__ bool selectInk(InkScratch& scratch, unsigned* inkBits, int columns, int rows,
+                          int* usable, Sample sample)
+{
+    const int t = threadIdx.x, stride = (columns+1)/2, count = stride*((rows+1)/2);
+    unsigned* nodes = scratch.nodes;
+    // The 32768-cell grid and 8192 side bound imply at most 9885 tiles:
+    // for a shorter side >= 4, ceil(side/2) <= 0.6*side, and the shorter
+    // side is at most 181. A side <= 3 needs at most 2*4096 tiles.
+    if (count > int(sizeof(scratch.nodes)/sizeof(unsigned))) return false;
+    for (int i = t; i < count; i += 256) {
+        const int x0 = (i % stride)*2, y0 = (i / stride)*2;
+        unsigned node = unsigned(i) << 10;
+        for (int y = y0; y < min(y0+2,rows); ++y) for (int x = x0; x < min(x0+2,columns); ++x) {
+            const int flags = sample(x,y);
+            if (flags < 0) continue;
+            const unsigned sides = (!x ? 1u : 0u) | (x == columns-1 ? 2u : 0u) |
+                                   (!y ? 4u : 0u) | (y == rows-1 ? 8u : 0u);
+            node |= tileBit(x,y) | ((sides | unsigned(flags)) << 4);
+        }
+        nodes[i] = node;
+    }
+    __syncthreads();
+    // Test the left and upper borders, including corner-only connections.
+    // During linking all reads are atomic, including reads of immutable bits.
+    for (int i = t; i < count; i += 256) {
+        const unsigned bits = atomicOr(nodes+i,0u) & 15u;
+        if (!bits) continue;
+        const int x = i % stride, up = i - stride;
+        if (x && (bits & 5u) && (atomicOr(nodes+i-1,0u) & 10u)) linkInk(nodes,i,i-1);
+        if (up < 0) continue;
+        if ((bits & 3u) && (atomicOr(nodes+up,0u) & 12u)) linkInk(nodes,i,up);
+        if (x && (bits & 1u) && (atomicOr(nodes+up-1,0u) & 8u)) linkInk(nodes,i,up-1);
+        if (x+1 < stride && (bits & 2u) && (atomicOr(nodes+up+1,0u) & 4u)) linkInk(nodes,i,up+1);
+    }
+    __syncthreads();
+    // Flatten once and combine flags at the final root. Only non-roots
+    // compress and only roots receive flags, so these operations are disjoint.
+    for (int i = t; i < count; i += 256) {
+        const unsigned node = atomicOr(nodes+i,0u);
+        if ((node >> 10) == unsigned(i)) continue;
+        const unsigned root = inkRoot(nodes, i);
+        atomicMin(nodes+i, (root << 10) | (node & 1023u));
+        atomicOr(nodes+root, node & 1008u);
+    }
+    __syncthreads();
+    const int samples = columns * rows;
+    for (int k = t; k < ((samples+31) & ~31); k += 256) {
+        const int x = k % columns, y = k / columns;
+        const auto node = k < samples ? nodes[(y/2)*stride + x/2] : 0u;
+        bool keep = false;
+        if (node & tileBit(x,y)) {
+            const unsigned labels = (nodes[node >> 10] >> 4) & 63u;
+            const unsigned sides = labels & 15u;
+            const bool anchored = labels & 16u, supported = labels & 32u;
+            const bool spanning = (sides & 3u) == 3u || (sides & 12u) == 12u;
+            const bool exterior = spanning || (oriented && !anchored && (sides & (sides-1)));
+            const bool unanchored = !exterior && !anchored && supported && (!oriented || sides);
+            if ((!oriented && spanning && anchored && supported) ||
+                (unanchored && substantialInkComponent(nodes, columns, rows, k)))
+                atomicExch(usable, 0);
+            keep = !spanning && (anchored || (oriented && !sides));
+        }
+        const unsigned mask = __ballot_sync(0xffffffffu, keep);
+        if (!(k & 31)) inkBits[k/32] = mask;
+    }
+    __syncthreads(); // all component reads finish before row scratch reuse
+    return true;
+}
+
 __global__ void ink(const unsigned char *p, size_t pitch, int w, int h, const Ink *words,
                     const int *lines, const Colors *cs, Fit *out)
 {
@@ -539,13 +668,15 @@ __global__ void ink(const unsigned char *p, size_t pitch, int w, int h, const In
     const auto a = words[i];
     const auto b = a.search;
     const auto c = cs[lines[i]];
-    __shared__ unsigned inkBits[1024], reach[6554];
-    __shared__ int rows[4096], total, top, bottom, left, right, threshold, fringeThreshold,
-        polarity, step, usable, changed, complete;
+    __shared__ unsigned inkBits[1024];
+    __shared__ InkScratch scratch;
+    auto* rows = scratch.rows;
+    __shared__ int total, top, bottom, left, right, threshold, fringeThreshold,
+        polarity, step, usable;
     if (!t)
     {
         out[i] = {a.x, a.y, a.w, a.h};
-        total = complete = 0;
+        total = 0;
         top = bottom = 0;
         left = b.x + b.w;
         right = b.x - 1;
@@ -563,15 +694,10 @@ __global__ void ink(const unsigned char *p, size_t pitch, int w, int h, const In
     if (!usable)
         return;
     const int nx = (b.w + step - 1) / step, ny = (b.h + step - 1) / step;
-    for (int k = t; k < 1024; k += 256) inkBits[k] = 0;
-    for (int k = t; k < 6554; k += 256) reach[k] = 0;
-    __syncthreads();
-    for (int k = t; k < nx * ny; k += 256) {
-        const int u = k % nx, v = k / nx;
+    const auto sample = [&](int u, int v) -> int {
         const int x = b.x + u * step, y = b.y + v * step;
         const int value = luma(p + size_t(y) * pitch + size_t(x) * 4);
-        if (polarity ? value >= fringeThreshold : value <= fringeThreshold) continue;
-        atomicOr(inkBits + k / 32, 1u << (k % 32));
+        if (polarity ? value >= fringeThreshold : value <= fringeThreshold) return -1;
         const bool core = polarity ? value < threshold : value > threshold;
         const bool withinX = x + .5 >= a.x && x + .5 < a.x + a.w;
         const bool withinY = y + .5 >= a.y && y + .5 < a.y + a.h;
@@ -580,63 +706,10 @@ __global__ void ink(const unsigned char *p, size_t pitch, int w, int h, const In
             y + .5 >= a.y - margin && y + .5 < a.y + a.h + margin;
         const unsigned anchor = (core && withinX && withinY) || mark ? 16u : 0u;
         const unsigned detectorSupport = withinX && withinY ? 32u : 0u;
-        const unsigned labels = (!u ? 1u : 0u) | (u == nx - 1 ? 2u : 0u) |
-            (!v ? 4u : 0u) | (v == ny - 1 ? 8u : 0u) | anchor | detectorSupport;
-        atomicOr(reach + k / 5, labels << ((k % 5) * 6));
-    }
-    __syncthreads();
-    // Same fixed bound as the oriented path. Incomplete propagation retains
-    // the complete detector, never partially filtered word coordinates.
-    for (int pass = 0; pass < kOrientedInkMaxPropagationPasses; ++pass) {
-        if (!t) changed = 0;
-        __syncthreads();
-        for (int v = t; v < ny; v += 256) {
-            int u = 0;
-            while (u < nx) {
-                const int start = u;
-                unsigned labels = 0;
-                while (u < nx) {
-                    const int k = v * nx + u;
-                    if (!(inkBits[k / 32] & (1u << (k % 32)))) break;
-                    labels |= (atomicOr(reach + k / 5, 0u) >> ((k % 5) * 6)) & 63u;
-                    for (int dy = -1; dy <= 1; dy += 2) for (int dx = -1; dx <= 1; ++dx) {
-                        const int x = u + dx, y = v + dy;
-                        if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
-                        const int n = y * nx + x;
-                        labels |= (atomicOr(reach + n / 5, 0u) >> ((n % 5) * 6)) & 63u;
-                    }
-                    ++u;
-                }
-                if (labels) for (int x = start; x < u; ++x) {
-                    const int k = v * nx + x;
-                    const unsigned bits = labels << ((k % 5) * 6);
-                    if ((atomicOr(reach + k / 5, bits) & bits) != bits) atomicExch(&changed, 1);
-                }
-                ++u;
-            }
-        }
-        __syncthreads();
-        const bool again = changed != 0;
-        __syncthreads();
-        if (!again) { if (!t) complete = 1; break; }
-    }
-    __syncthreads();
-    if (!complete) return;
-    for (int k = t; k < nx * ny; k += 256) {
-        if (!(inkBits[k / 32] & (1u << (k % 32)))) continue;
-        const unsigned labels = (reach[k / 5] >> ((k % 5) * 6)) & 63u;
-        const bool spanning = (labels & 3) == 3 || (labels & 12) == 12;
-        if (spanning && (labels & 16u) && (labels & 32u)) atomicExch(&usable, 0);
-        if (!spanning && !(labels & 16u) && (labels & 32u) &&
-            substantialInkComponent(inkBits, nx, ny, k)) atomicExch(&usable, 0);
-    }
-    __syncthreads();
-    if (!usable) return;
-    const auto inkAt = [&](int k) {
-        const unsigned labels = (reach[k / 5] >> ((k % 5) * 6)) & 63u;
-        return (inkBits[k / 32] & (1u << (k % 32))) && (labels & 16u) &&
-            (labels & 3) != 3 && (labels & 12) != 12;
+        return int(anchor | detectorSupport);
     };
+    if (!selectInk<false>(scratch, inkBits, nx, ny, &usable, sample) || !usable) return;
+    const auto inkAt = [&](int k) { return inkBits[k/32] & (1u << (k%32)); };
 
     for (int y = t; y < b.h; y += 256) rows[y] = 0;
     __syncthreads();
@@ -737,46 +810,18 @@ __global__ void ink(const unsigned char *p, size_t pitch, int w, int h, const In
 // Rotated-frame ink fit. Mirrors FitOrientedWordInk exactly: identical step,
 // grid, nearest-pixel floor sampling (non-fused double arithmetic), run
 // selection, detached-mark rule and bounded shrink guards. One block per word.
-__device__ bool orientedInkAt(const unsigned char *p, size_t pitch, int w, int h,
-                              const OrientedInk &a, int step, int iu, int iv, int threshold, int polarity)
-{
-    const double du = __dmul_rn(double(iu), double(step)), dv = __dmul_rn(double(iv), double(step));
-    const auto* px = orientedPixel(p, pitch, w, h, a, du, dv);
-    if (!px) return false;
-    const int v = luma(px);
-    return polarity ? v < threshold : v > threshold;
-}
-__device__ bool substantialInkComponent(const unsigned* ink, int columns, int rows, int seed)
-{
-    // Match the CPU's existing eight-sample minimum. Isolated AA fragments
-    // cannot veto a fit; a complete unanchored stroke must preserve the word.
-    int nodes[8]; nodes[0] = seed;
-    int count = 1;
-    for (int next = 0; next < count && count < 8; ++next) {
-        const int x = nodes[next] % columns, y = nodes[next] / columns;
-        for (int dy = -1; dy <= 1 && count < 8; ++dy) for (int dx = -1; dx <= 1 && count < 8; ++dx) {
-            const int u = x + dx, v = y + dy;
-            if (u < 0 || v < 0 || u >= columns || v >= rows) continue;
-            const int index = v * columns + u;
-            if (!(ink[index / 32] & (1u << (index % 32)))) continue;
-            bool seen = false;
-            for (int i = 0; i < count; ++i) seen = seen || nodes[i] == index;
-            if (!seen) nodes[count++] = index;
-        }
-    }
-    return count == 8;
-}
 __global__ void orientedInk(const unsigned char *p, size_t pitch, int w, int h, const OrientedInk *words,
                             const int *lines, const Colors *cs, OrientedFit *out)
 {
     const int i = blockIdx.x, t = threadIdx.x;
     const auto a = words[i];
     const auto c = cs[lines[i]];
-    // One ink bit and six reachability bits per cell plus row masses: ~46KiB.
     // Only opposite-edge-spanning components are exterior. Retain legitimate
     // glyphs/dots touching a single search edge or corner.
-    __shared__ unsigned inkBits[1024], reach[6554];
-    __shared__ int rows[4096], changed, total, top, bottom, left, right, threshold, polarity, step, usable, columns, count;
+    __shared__ unsigned inkBits[1024];
+    __shared__ InkScratch scratch;
+    auto* rows = scratch.rows;
+    __shared__ int total, top, bottom, left, right, threshold, polarity, step, usable, columns, count;
     if (!t)
     {
         out[i] = {0, 0, 0, 0, 0};
@@ -802,86 +847,24 @@ __global__ void orientedInk(const unsigned char *p, size_t pitch, int w, int h, 
     __syncthreads();
     if (!usable)
         return;
-    for (int k = t; k < 1024; k += 256) inkBits[k] = 0;
-    for (int k = t; k < 6554; k += 256) reach[k] = 0;
-    __syncthreads();
-    for (int k = t; k < columns * count; k += 256) {
-        const int iu = k % columns, iv = k / columns;
-        if (!orientedInkAt(p, pitch, w, h, a, step, iu, iv, threshold, polarity)) continue;
-        atomicOr(inkBits + k / 32, 1u << (k % 32));
-        const unsigned sides = (!iu ? 1u : 0u) | (iu == columns - 1 ? 2u : 0u) |
-                               (!iv ? 4u : 0u) | (iv == count - 1 ? 8u : 0u);
+    const auto sample = [&](int iu, int iv) -> int {
         const auto* px = orientedPixel(p, pitch, w, h, a, double(iu) * step, double(iv) * step);
+        if (!px || (polarity ? luma(px) >= threshold : luma(px) <= threshold)) return -1;
         const color_policy::Rgb ink{{c.foreground[0], c.foreground[1], c.foreground[2]}};
-        const unsigned labels = sides | (color_policy::Compatible(px, ink) ? 16u : 0u) |
-                                (iu && iv && iu < columns - 1 && iv < count - 1 ? 32u : 0u);
-        atomicOr(reach + k / 5, labels << ((k % 5) * 6));
-    }
-    __syncthreads();
-    // Propagate whole horizontal runs per worker, including diagonal links in
-    // adjacent rows. Every side label advances at least one graph edge per
-    // pass; N cells is the mathematical bound. Enforce a much smaller fixed
-    // work cap; incomplete labels must never supply a partially pruned fit.
+        return (color_policy::Compatible(px, ink) ? 16 : 0) |
+               (iu && iv && iu < columns - 1 && iv < count - 1 ? 32 : 0);
+    };
     if (!t) out[i].reason = OrientedFitReason::Incomplete;
-    for (int pass = 0; pass < kOrientedInkMaxPropagationPasses; ++pass) {
-        if (!t) changed = 0;
-        __syncthreads();
-        for (int iv = t; iv < count; iv += 256) {
-            int iu = 0;
-            while (iu < columns) {
-                const int start = iu;
-                unsigned sides = 0;
-                while (iu < columns) {
-                    const int k = iv * columns + iu;
-                    if (!(inkBits[k / 32] & (1u << (k % 32)))) break;
-                    sides |= (atomicOr(reach + k / 5, 0u) >> ((k % 5) * 6)) & 63u;
-                    for (int dy = -1; dy <= 1; dy += 2) for (int dx = -1; dx <= 1; ++dx) {
-                        const int x = iu + dx, y = iv + dy;
-                        if (x < 0 || y < 0 || x >= columns || y >= count) continue;
-                        const int n = y * columns + x;
-                        sides |= (atomicOr(reach + n / 5, 0u) >> ((n % 5) * 6)) & 63u;
-                    }
-                    ++iu;
-                }
-                if (sides) for (int x = start; x < iu; ++x) {
-                    const int k = iv * columns + x;
-                    const unsigned bits = sides << ((k % 5) * 6);
-                    if ((atomicOr(reach + k / 5, bits) & bits) != bits) atomicExch(&changed, 1);
-                }
-                ++iu;
-            }
-        }
-        __syncthreads();
-        const bool again = changed != 0;
-        __syncthreads(); // Every thread reads before thread zero resets it.
-        if (!t) {
-            out[i].propagationPasses = pass + 1;
-            out[i].propagationComplete = !again;
-        }
-        if (!again) break;
+    if (!selectInk<true>(scratch, inkBits, columns, count, &usable, sample)) return;
+    if (!t) {
+        out[i].propagationPasses = 1;
+        out[i].propagationComplete = 1;
+        out[i].reason = OrientedFitReason::UnanchoredInk;
     }
-    __syncthreads();
-    if (!out[i].propagationComplete) return;
-    if (!t) out[i].reason = OrientedFitReason::UnanchoredInk;
-    for (int k = t; k < columns * count; k += 256) {
-        if (!(inkBits[k / 32] & (1u << (k % 32)))) continue;
-        const unsigned labels = (reach[k / 5] >> ((k % 5) * 6)) & 63u;
-        const unsigned sides = labels & 15u;
-        const bool compatible = labels & 16u;
-        const bool exterior = (sides & 3) == 3 || (sides & 12) == 12 ||
-                              (!compatible && (sides & (sides - 1)) != 0);
-        if (!exterior && !compatible && sides != 0 && (labels & 32u) && substantialInkComponent(inkBits, columns, count, k))
-            atomicExch(&usable, 0);
-    }
-    __syncthreads();
-    if (!usable) return; // An unanchored interior stroke may be a real glyph.
+    if (!usable) return;
     const auto inkAt = [&](int iu, int iv) {
         const int k = iv * columns + iu;
-        const unsigned bit = 1u << (k % 32);
-        const unsigned labels = (reach[k / 5] >> ((k % 5) * 6)) & 63u;
-        const unsigned sides = labels & 15u;
-        return (inkBits[k / 32] & bit) && ((labels & 16u) || sides == 0) &&
-               (sides & 3) != 3 && (sides & 12) != 12;
+        return inkBits[k/32] & (1u << (k%32));
     };
     for (int y = t; y < count; y += 256)
         rows[y] = 0;
@@ -1017,6 +1000,31 @@ __global__ void __launch_bounds__(SurfaceThreads) surfaceFrames(const unsigned c
     for(int k=0;k<4;++k){out[i].xy[k*2]=frame.ox+frame.ux*result.quad[k].x+frame.vx*result.quad[k].y;
         out[i].xy[k*2+1]=frame.oy+frame.uy*result.quad[k].x+frame.vy*result.quad[k].y;}
     out[i].fitted=1;
+}
+
+// A separate launch only for immutable inputs keeps the live surface path's
+// shared memory and occupancy unchanged. The same stream orders fitted boxes.
+__global__ void __launch_bounds__(SurfaceThreads) letterCovers(const unsigned char* pixels,size_t pitch,int w,int h,
+    const SurfaceRequest* requests,const Colors* colors,const Fit* fits,const SurfaceFit* surfaces,
+    cover::Evidence* out)
+{
+    __shared__ cover::Scratch scratch;
+    const int i=blockIdx.x;
+    // Never transfer stale scratch, even for a rejected or partial result.
+    auto* bytes=reinterpret_cast<unsigned char*>(&out[i]);
+    for (int j=threadIdx.x; j<int(sizeof(cover::Evidence)); j+=SurfaceThreads) bytes[j]=0;
+    __syncthreads();
+    const auto request=requests[i];
+    if (request.oriented || surfaces[i].fitted) return;
+    const auto frame=request.frame;
+    const auto f=fits[request.fitIndex];
+    const cover::Pixels source{pixels,pitch,w,h,{f.x,f.y,f.w,f.h}};
+    if (!cover::Changed(source.fit,{frame.ox,frame.oy,frame.width,frame.height})) return;
+    const auto c=colors[request.colorIndex];
+    cover::Analyze(SurfaceTeam{},
+        surface_geometry::Rgb{c.foreground[0],c.foreground[1],c.foreground[2]},
+        surface_geometry::Rgb{c.background[0],c.background[1],c.background[2]},
+        source,scratch,out[i]);
 }
 
 // SHA-256 compression is written here from the published algorithm. Each leaf
@@ -1167,11 +1175,14 @@ void OrientedInkBounds(const void *p, size_t pitch, int w, int h, const Oriented
                                                   lines, cs, out);
 }
 void SurfaceFrames(const void* p,size_t pitch,int w,int h,const SurfaceRequest* requests,int n,
-    const Colors* colors,const Fit* fits,const OrientedFit* oriented,SurfaceFit* out,cudaStream_t stream)
+    const Colors* colors,const Fit* fits,const OrientedFit* oriented,SurfaceFit* out,cudaStream_t stream,
+    cover::Evidence* covers)
 {
     if(n<0||n>surface_geometry::WordLimit)throw std::invalid_argument("UCT surface request budget exceeded");
     if(n)validation::surfaceFrames<<<n,validation::SurfaceThreads,0,stream>>>(static_cast<const unsigned char*>(p),pitch,w,h,
         requests,colors,fits,oriented,out);
+    if(n && covers)validation::letterCovers<<<n,validation::SurfaceThreads,0,stream>>>(
+        static_cast<const unsigned char*>(p),pitch,w,h,requests,colors,fits,out,covers);
 }
 void FingerprintLeaves(const void *p, size_t pitch, int w, int h, unsigned char *out,
                        cudaStream_t s)

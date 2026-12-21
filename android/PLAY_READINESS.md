@@ -127,6 +127,11 @@ preview claim. API 37 exceeds the current API 36 submission floor.
    must not be applied to a closed test. No Internet permission does not prove
    no off-device collection, encryption or ephemeral retention. Evaluate
    collection exceptions separately from user-initiated sharing exceptions.
+   From 0.1.6 (code 7) the app uses Google Play's in-app update library. The
+   Play app handles that data under the Play Terms of Service. [Google lists](https://developer.android.com/guide/playcore/in-app-updates)
+   device metadata, app version and installed modules, encrypted, not
+   transferred and deleted after a fixed period. It leaves the Data Safety
+   answer to the developer, so the owner decides whether to declare it.
    [Data Safety](https://support.google.com/googleplay/android-developer/answer/10787469).
 5. Resolve the **unchanged USB transport's Play-policy applicability**. Google's
    direct User Data policy includes camera data as sensitive and requires secure

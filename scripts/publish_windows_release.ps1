@@ -6,10 +6,14 @@ param(
     [string]$PreviousInstallerPath,
     [string]$OutputDirectory,
     [switch]$AllowUnsignedPreview,
+    # The public repository holds a filtered copy of this source with its own
+    # commits. Name the public commit that matches the commit being built.
+    [ValidatePattern('^[0-9a-f]{40}$')][string]$PublicSourceCommit,
     [switch]$Publish
 )
 . (Join-Path $PSScriptRoot 'windows-installer/common.ps1')
 . (Join-Path $PSScriptRoot 'windows-installer/publication_time.ps1')
+. (Join-Path $PSScriptRoot 'windows-installer/update_acceptance.ps1')
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $notes = (Resolve-Path -LiteralPath $NotesFile).Path
 $tag = "v$Version"
@@ -19,6 +23,22 @@ if ($env:OKUFLOW_AGENT_EXCLUDE_GUI -eq '1' -or $env:OKUFLOW_SKIP_BUNDLE_TESTS -e
 if ($env:OKUFLOW_ENABLE_CUDA -and $env:OKUFLOW_ENABLE_CUDA -ne 'ON') { throw 'Shipping releases require CUDA enabled.' }
 if (-not $AllowUnsignedPreview -and -not $env:OKUFLOW_SIGN_CERT_SHA1) { throw 'Supply a trusted signing identity or explicitly choose -AllowUnsignedPreview.' }
 if ($Publish -and -not $PreviousInstallerPath) { throw 'Publication requires a previous installer for disposable-VM upgrade/uninstall acceptance.' }
+if ($Publish -and -not $PublicSourceCommit) { throw 'Publication requires -PublicSourceCommit, the public commit that matches this source.' }
+$publicRepository = 'Cem-Kaya/okuflow-public'
+$publicUrl = "https://github.com/$publicRepository.git"
+# Paths the public copy may leave out or word differently: notes, plans,
+# private test fixtures, the opt-in benchmarks and documentation that
+# neither the release build nor the bundle reads. Everything else, including
+# the README, COMMERCIAL.md, LICENSE and THIRD_PARTY_LICENSES.md copied into
+# the bundle, must be identical.
+$publicCopyMayDiffer = @(
+    '^(Notes|improvement_ideas|android|tests/data|tools/bench)/',
+    '^docs/(?!THIRD_PARTY_LICENSES\.md$)',
+    '^(agents|CLAUDE|TODO|CHANGELOG)\.md$',
+    '^tests/(README\.md|test_impact\.json)$',
+    '^src/[^/]+/README\.md$',
+    '^scripts/uct/formula-pack-NOTICE\.txt$'
+)
 if ($PreviousInstallerPath) { $PreviousInstallerPath = (Resolve-Path -LiteralPath $PreviousInstallerPath).Path }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $env:LOCALAPPDATA "OkuFlow/releases/$Version" }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
@@ -33,6 +53,22 @@ function Assert-CleanSource {
 }
 $script:sourceCommit = $null
 $script:sourceCommit = Assert-CleanSource
+# In-app updates are accepted in Windows Sandbox once per five releases or
+# whenever the updater changes (scripts/test_winget_update.ps1).
+$updateAcceptance = Assert-OkuFlowUpdateAcceptance $repository $Version
+if ($PublicSourceCommit) {
+    & git -C $repository fetch --quiet --no-tags $publicUrl $PublicSourceCommit
+    if ($LASTEXITCODE -ne 0) { throw "Commit $PublicSourceCommit is not on $publicRepository." }
+    $differing = @(& git -C $repository diff --no-renames --name-only $script:sourceCommit $PublicSourceCommit)
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot compare the public commit with this source.' }
+    $buildInputs = @($differing | Where-Object { $path = $_; -not ($publicCopyMayDiffer | Where-Object { $path -match $_ }) })
+    if ($buildInputs.Count) { throw "Public commit $PublicSourceCommit differs in build or bundle inputs: $($buildInputs -join ', ')" }
+    $publicTag = @(& git -C $repository ls-remote --tags $publicUrl "refs/tags/$tag")
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot check public version immutability.' }
+    if ($publicTag.Count) { throw "Public $tag already exists; choose a new version." }
+    Write-Output "Public commit $PublicSourceCommit matches this source in every build and bundle input ($($differing.Count) documentation or private-only paths differ)."
+}
+Write-Output "In-app update acceptance from $($updateAcceptance.record.testedUtc) covers this release ($($updateAcceptance.releasesSinceAcceptance) of $script:OkuFlowUpdateReleasesPerAcceptance)."
 $remoteTag = @(& git -C $repository ls-remote --tags origin "refs/tags/$tag")
 if ($LASTEXITCODE -ne 0) { throw 'Cannot check remote version immutability.' }
 if ($remoteTag.Count) { throw "Remote $tag already exists; choose a new version." }
@@ -101,23 +137,24 @@ try {
         Set-Content -LiteralPath $checksums -Encoding utf8NoBOM
     $title = "OkuFlow $Version"
     $publishedNotes = Join-Path $work 'release-notes.md'
-    $trust = if ($AllowUnsignedPreview) { $title += ' (unsigned preview)'; 'Unsigned preview: Windows SmartScreen may warn about an unrecognized publisher.' }
+    $trust = if ($AllowUnsignedPreview) { $title += ' (unsigned preview)'; 'Unsigned preview: when the installer starts, Windows SmartScreen may say "Windows protected your PC". Select **More info**, then **Run anyway**. Updates from inside OkuFlow can show the same prompt.' }
         else { 'Application executables and MSI use the configured trusted signing identity.' }
-    @((Get-Content -LiteralPath $notes -Raw), '', $trust, '', "Source: $sourceCommit", '',
+    $publishedSource = if ($PublicSourceCommit) { $PublicSourceCommit } else { $sourceCommit }
+    @((Get-Content -LiteralPath $notes -Raw), '', $trust, '', "Source: $publishedSource", '',
         'Shipping compilation and complete CPU, CUDA and shipping-bundle CTest gates passed.', '', $installerAcceptance) -join "`n" |
         Set-Content -LiteralPath $publishedNotes -Encoding utf8NoBOM
     [void](Assert-CleanSource)
-    $receipt = [ordered]@{version=$Version;sourceCommit=$sourceCommit;bundle=$bundle;workDirectory=$work;installerAcceptance=$installerAcceptance;published=$false}
+    $receipt = [ordered]@{version=$Version;sourceCommit=$sourceCommit;publicSourceCommit=$PublicSourceCommit;bundle=$bundle;workDirectory=$work;installerAcceptance=$installerAcceptance;published=$false}
     if ($Publish) {
-        & gh release create $tag @assets $checksums --repo Cem-Kaya/oku_flow --target $sourceCommit --draft --title $title --notes-file $publishedNotes
+        & gh release create $tag @assets $checksums --repo $publicRepository --target $PublicSourceCommit --draft --title $title --notes-file $publishedNotes
         if ($LASTEXITCODE -ne 0) { throw 'Draft creation/upload failed; do not replace any existing assets.' }
         $download = Join-Path $work 'download-verification'
-        & gh release download $tag --repo Cem-Kaya/oku_flow --dir $download --pattern '*.msi' --pattern '*.zip' --pattern SHA256SUMS.txt
+        & gh release download $tag --repo $publicRepository --dir $download --pattern '*.msi' --pattern '*.zip' --pattern SHA256SUMS.txt
         if ($LASTEXITCODE -ne 0) { throw 'Draft assets could not be verified; release remains a draft.' }
         foreach ($asset in @($assets) + @($checksums)) {
             if ((Get-FileHash -LiteralPath $asset).Hash -ne (Get-FileHash -LiteralPath (Join-Path $download (Split-Path $asset -Leaf))).Hash) { throw 'Uploaded asset hash differs; release remains a draft.' }
         }
-        & gh release edit $tag --repo Cem-Kaya/oku_flow --draft=false --latest
+        & gh release edit $tag --repo $publicRepository --draft=false --latest
         if ($LASTEXITCODE -ne 0) { throw 'Publishing failed; inspect the existing draft before retrying.' }
         $receipt.published = $true
     }

@@ -533,14 +533,80 @@ No Python/ONNX/NumPy, conversion, download or inference is introduced at app sta
 See [behavior and ownership](viewport_zoom_and_resume.md). Background fixtures
 are separate from native desktop, live provider/GPU and release acceptance.
 
-## Exact host UCT merge candidate (CPU replay measured)
+## UCT inference, rendering and measurement
 
-`PaddleMergeRecognition` caches exact word shape/bounds, lazy area and row
-metrics inside one call. Its 8192-word/1024-row cache follows stable word
-compaction and reuses complete first-scan overlap decisions only for usable
-words; oversized/capacity-exhausted inputs retain uncached decisions. First
-target, rejected-word preference, confidence/disposition ties, empty-row and
-final stable-sort semantics are retained.
+- `src/common/uct_recognition_plan.hpp` defines `recognition::SelectAcceleration`,
+  `Groups`, `RegularGroups` and `Retries`. `LabelScene` carries the digit count
+  across regions within a job. `OverflowBudget` independently limits extra
+  detections to two regions. `recognizer_width::Spread` checks short-window
+  width variation on both CPU and GPU. `LabelRegion` holds
+  decisions for its regular prefix only. `packing::UniformWidths`,
+  `PackRows`, `Mixed` and `NeedsRetry` bound row sharing and fallback.
+  `include/okuflow/cuda/uct_row_layout.hpp` owns the common layout and
+  `Valid` checks. The pointer in a recognition group borrows a layout from
+  its region until submissions have drained.
+- `src/common/uct_tensorrt.cpp` uses `RegionReader` to issue work on the
+  existing stream, collect each crop in source order and defer publication
+  until the retry decision. `gpu::LabelHints`, `RectifyPacked` and
+  `DecodePacked` keep sampling and token compaction on the device.
+  `gpu::CtcExtent::Crop` limits ordinary argmax work to useful steps.
+  `uct_tensorrt_profile.hpp` records submitted widths, packed crop and
+  row counts, retries, extra labels and graph use. A crop is no longer
+  necessarily one inference row.
+- `uct_inference_graph.hpp` owns the worker's graph executable.
+  `InferenceGraph::Run` uses ordinary enqueue, capture or replay.
+  `CheckReplay` compares changing inputs to eager output before accepting
+  replay. Rebinding or reshaping discards captured state. A graph failure
+  survives retirement through a process-wide refusal. `NativeRecognizerCache`
+  in `uct_runtime_paths.hpp` supplies the application and diagnostic path.
+- `src/cuda/uct_kernels.cu` connects foreground runs using warp ballots,
+  collects component moments and keeps detector output in deterministic
+  order. `src/cuda/uct_validation_kernels.cuh` groups ink using 2 by 2
+  occupancy tiles and eight-neighbor unions. `selectInk` accumulates flags
+  at component roots after connectivity is final.
+- `cover::Evidence` in `uct_letter_cover.hpp` stores the measured fit, mask
+  and two local paper-color rows. `cover::Analyze` in `uct_letter_cover_core.hpp`
+  is shared by the CUDA worker and `MeasureLetterCover` in
+  `uct_letter_cover_image.hpp`. `CanMeasureCover` restricts sampling to
+  unsmoothed immutable input. `RecognizedWord` and `SceneWord` preserve the
+  evidence for the current fit. `UltraClearTextOverlay::LetterWash` verifies
+  the current colors and geometry. `SetPreserveBackground` and
+  `RefreshLetterWashes` update the existing overlay. The UCT panel and
+  controller save `ultraClearTextPreserveBackground` separately from model
+  configuration. A mask never authorizes recognition or replacement.
+- The manual [OCR](../tools/bench/README.md) and
+  [rendering](../tools/bench/RERENDER.md) tools use `bench::Run` with
+  synthetic inputs. `GpuReader` uses the production CUDA analysis pool,
+  recognition scheduler and standalone immutable admission. `Render` records
+  production paint geometry and snapshot pixels. `fixtures.py` supplies the
+  truth, `ocr_metrics.py` and `rerender_metrics.py` score it, and
+  `bench_report.py` combines matched visits. `export_okuread.py` verifies and
+  exports fixture batches for a separate OkuRead run, retaining screen order
+  and image identities. `tests/uct_resident_diagnostic.hpp`
+  remains an independent low-level diagnostic.
+  See [performance and validation](uct_recognition_performance.md).
+
+## UCT host merge
+
+`detail::PaddleMergeAccumulator::Append` in `uct_paddle_processing.cpp`
+shares exact word shapes, bounds, lazy areas and row metrics for one OCR
+job. `uct_paddle_merge.hpp` defines its private storage. Both Paddle
+backends use it. The standalone `PaddleMergeRecognition` wrapper creates a
+fresh accumulator when the caller provides existing lines. Callers must
+leave the lines unchanged between appends. The 8192-word and 1024-row
+limits include spare vector capacity for words. Exhausting the cache
+falls back to the same decisions without cached geometry.
+
+`Row::Include` maintains a conservative envelope. `MayOverlap` uses the same
+rejection during comparison and erasure. `BeyondBaseline` projects the
+envelope across the incoming text to reject rows outside the maximum
+center distance. A row is sorted again when its membership or sort axis
+changes. Candidate order, rejected-word preference, confidence ties, ribbon
+protection and empty-row reuse still follow the original merge rules.
+`RegionReader::ReadPrefix` handles normal work. Only after all regular
+regions are complete does the worker merge `RegionReader::Supplement`
+entries with `Priority::FillGaps`. These additional reads cannot win
+an overlap against an existing word.
 
 `PolygonArea(std::span<const QPointF>)` retains directed summation order;
 `QuadArea` no longer constructs a vector. `QuadIntersectionArea` keeps the
@@ -1746,7 +1812,9 @@ Bare ICO data with an extensionless name produced blank/non-resolving links.
 The VM fixture checks the installed resource path and rendered star/ring pixels.
 `test_msi_package.ps1` checks database policy and compares extracted payload
 hash multiplicities to the verified source without installation or UAC.
-`test_msi_sandbox.ps1` creates an owned, network-disabled disposable guest;
+`test_msi_sandbox.ps1` creates an owned, network-disabled disposable guest
+whose window `windows-installer/sandbox_session.ps1` opens on a private Win32
+desktop;
 `windows-installer/sandbox_acceptance.ps1` requires its WDAG account. It first
 clean-installs the candidate, verifies every installed byte and both shortcuts,
 then uninstalls while preserving fixture user data. It separately installs the
@@ -3266,6 +3334,33 @@ Namespace `okuflow::settings`
     representable UI precision so applied presets remain selected after
     control quantization. Legacy `rotationQuarterTurns` is excluded because
     orientation is a shared camera setting, not part of a quick mode.
+
+### `include/okuflow/app/app_update.hpp`, `include/okuflow/app/update_controller.hpp`
+`okuflow::app_update`, `okuflow::UpdateController`
+- In-app updates for the MSI-installed copy through WinGet package
+  `OkuFlow.OkuFlow`. `DetectInstalledCopy` matches the running bundle root
+  against the Windows Installer products of the shared UpgradeCode; development
+  builds, ZIP extractions and Store packages return nullopt and never offer an
+  update. `ParseCatalogVersion` reads only the `winget search` row that names
+  the identifier, because column headings are localized.
+- `UpdateController` runs the daily check (first one after start-up settles) or
+  `CheckNow`, and reports `Unsupported`, `Checking`, `UpToDate`, `Available` or
+  `Failed`. `LaunchUpdate` copies `oku_flow.exe` to a private `%TEMP%` folder
+  and starts its `--okuflow-update` mode; it never installs anything itself.
+  `OKUFLOW_TEST_UPDATE_MANIFEST` replaces the catalog with a local manifest for
+  validation only.
+- `src/app/app_updates.cpp`: `OkuFlowApp::InitializeUpdates`,
+  `RefreshUpdateUi`, `RequestUpdate` (confirmation with the SmartScreen hint;
+  refused while recording) and `AnnounceInstalledUpdate` (the one-time notice
+  on the first start of a newer version, from `ShouldAnnounceUpdate`).
+- `src/launcher/update_helper.cpp`: the launcher's update mode waits for
+  OkuFlow to close, refuses while processes still run from the installation
+  folder, runs WinGet behind a translated progress window whose footer repeats
+  the SmartScreen hint, and opens OkuFlow again. Exit codes are `UpdateExit`.
+- `scripts/windows-installer/update_acceptance.ps1` hashes the updater files.
+  The release script requires a recorded Sandbox update test
+  (`update_acceptance.json`) for the current digest and at most five releases
+  since it. See [Windows distribution](windows_distribution.md).
 
 ### `include/okuflow/app/app_language.hpp`
 
@@ -5154,7 +5249,7 @@ arrows follow `LocalLayoutDirection`; centered/justified setup text is preserved
 binding/retirement, so old-host cleanup invalidates capture before a new host
 can claim the slot. Cleanup callback failures cannot escape the socket worker.
 `CameraStreamService` ignores queued thermal callbacks after destruction.
-The manifest declares CAMERA and camera foreground-service permissions without INTERNET, disables backup, and uses
+The manifest declares CAMERA, camera foreground-service and ACCESS_NETWORK_STATE permissions without INTERNET, disables backup, and uses
 `res/xml/data_extraction_rules.xml` to exclude device-specific setup history.
 
 `SetupSettingsTarget` / `primarySetupSettingsTarget` are pure onboarding
@@ -5202,8 +5297,16 @@ translated app strings; it is an HTML draft, not a native-device screenshot.
   host commands, retries and restarts. `SetupStep.Paused` and
   `ui/StreamingIntentControl.kt` expose deliberate Resume. Notification and
   Advanced settings use the same intent, without adding a frame-path write.
+- `update/PlayUpdatePolicy.kt` is the pure rule for Google Play updates: hide
+  without a report, resume an update already in progress, show the banner only
+  when an update is available and the phone is online (INTERNET and VALIDATED
+  capabilities). `update/PlayUpdateController.kt` asks Play's
+  `AppUpdateManager` on each resume and starts the immediate in-app flow, or
+  opens the Play listing (`market://`, then HTTPS) when Play cannot update in
+  place. `ui/PlayUpdateBanner.kt` shows the banner below the streaming control.
 - `ui/PrivacyPanel.kt` and `ui/LicensesPanel.kt` present translated privacy
-  information and retained original notices offline. External public/contact
+  information and retained original notices offline. The notices are shown
+  as a lazy list of paragraphs because the Google Play texts make them large. External public/contact
   links delegate to the owner's browser. Notification permission is optional;
   the monochrome notification icon and text reflect actual service state.
 - The immutable application id is `com.okuflow`; explicit manifest component
@@ -8193,12 +8296,14 @@ unchanged.
 `FitOrientedWordInk` and `validation::orientedInk` remove eight-connected ink
 components spanning opposite padded search edges before dominant-row fitting.
 This separates glyphs from an identically colored panel and nearby edges. CPU
-uses a queue of at most 32768 cells; CUDA packs one ink bit plus six
-component reachability bits per cell and 4096 row masses (about 46 KiB shared
-scratch). Monotone whole-run propagation has the CPU queue's fixed point when
-complete. `gpu::kOrientedInkMaxPropagationPasses` caps it at 64 scans; an
-incomplete result keeps detector geometry. `OrientedFit::propagationPasses` and
-`propagationComplete` retain compact diagnostic evidence. Contrast and
+uses a queue of at most 32768 cells. CUDA `validation::selectInk` packs
+four occupancy bits, six component flags and a decreasing parent index
+per 2 by 2 tile in `InkScratch`. Every occupied pair in a tile is
+eight-connected. Cross-tile unions check horizontal, vertical and both
+diagonal neighbors. After root compression and flag reduction, warp ballots
+write the surviving ink bits. A block barrier precedes reuse of that memory
+for row masses. A completed classification sets `propagationPasses` to one
+and `propagationComplete` to true. Contrast and
 detached-mark rules remain. Fitted width must retain 35% of the detected span;
 fitted height must retain 25% of the padded search height and at least four
 source pixels. The previous 35% height guard rejected readable small print
@@ -8211,8 +8316,8 @@ marks a padded, unfitted single Unicode scalar as high-risk when its baseline
 is predominantly vertical (absolute cosine below 0.5). The original symbol
 remains visible instead of a stretched close-button X/4. Fitted scalars,
 ordinary multi-letter words and horizontal scalars retain their prior policy.
-`OrientedFitReason`/`OrientedFit::reason` distinguish invalid input, propagation
-cap, unanchored ink, too few samples, ambiguous row bands, the shrink guard and
+`OrientedFitReason`/`OrientedFit::reason` distinguish invalid input, incomplete
+classification, unanchored ink, too few samples, ambiguous row bands, the shrink guard and
 a completed fit. This uses the result struct's existing alignment space.
 `color_policy::Compatible` anchors entire components to measured ink; all raw
 luma-ink pixels of anchored glyphs remain, preserving darker/lighter cores and
@@ -8228,8 +8333,8 @@ CPU queue's component-size decision without additional shared image storage.
 button fixtures through CPU and resident schedulers. It checks source polarity,
 glyph rather than button bounds, all four corners, spacing/protection and exact
 GPU parity with guarded zero image egress, including dotted/descending glyphs
-touching search edges. `GpuWindingInkWorkCap` requires bounded incomplete GPU
-fallback rather than a partially pruned fit. Existing `CpuGeometry`/`GpuGeometry`
+touching search edges. `GpuWindingInkMatchesCpu` checks
+the entire winding component against the CPU fit. Existing `CpuGeometry`/`GpuGeometry`
 slots include it in `uct_paddle_processing`/`uct_paddle_cuda`. Diagnostic
 `uct_batch_test::Output` includes raw per-word foreground/background colors
 alongside fitted quads in private image-proof JSON. See

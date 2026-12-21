@@ -211,7 +211,7 @@ Microsoft Store submission and automatic updates remain future work. Current enh
 
 ## Free and open source
 
-OkuFlow is free under [GPL-3.0-only](LICENSE), with an additional permission described in the license. [Commercial licensing](COMMERCIAL.md) is also available. We do not make money from OkuFlow yet. To support the project or discuss commercial use, contact [info@okuflow.com](mailto:info@okuflow.com).
+OkuFlow is free under [GPL-3.0-only](LICENSE), with two additional permissions described in the license: for NVIDIA's GPU libraries on Windows and Google Play's update library in the Android app. [Commercial licensing](COMMERCIAL.md) is also available. We do not make money from OkuFlow yet. To support the project or discuss commercial use, contact [info@okuflow.com](mailto:info@okuflow.com).
 
 Found a problem or have an idea? [Open a GitHub issue](https://github.com/Cem-Kaya/oku_flow/issues).
 

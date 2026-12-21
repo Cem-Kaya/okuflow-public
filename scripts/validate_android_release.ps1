@@ -413,8 +413,12 @@ try {
     # XML's android:name attribute shadows PowerShell's adapted .Name property.
     $permissions = @($manifest.manifest.ChildNodes | Where-Object { $_.LocalName -match '^uses-permission' } |
         ForEach-Object { $_.GetAttribute('name', $ns) })
+    # ACCESS_NETWORK_STATE gates the Google Play update banner on being online;
+    # Google Play does the update's network work, so INTERNET stays absent.
     $expected = @('android.permission.CAMERA', 'android.permission.FOREGROUND_SERVICE',
-        'android.permission.FOREGROUND_SERVICE_CAMERA', 'android.permission.POST_NOTIFICATIONS')
+        'android.permission.FOREGROUND_SERVICE_CAMERA', 'android.permission.POST_NOTIFICATIONS',
+        'android.permission.ACCESS_NETWORK_STATE')
+    if ('android.permission.INTERNET' -in $permissions) { throw 'OkuFlow Camera must not declare INTERNET.' }
     foreach ($required in $expected) { if ($required -notin $permissions) { throw "Required release permission missing: $required" } }
     foreach ($permission in $permissions) {
         if ($permission -notin $expected -and $permission -ne 'com.okuflow.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION') {
@@ -430,6 +434,13 @@ try {
     if ($service.Count -ne 1 -or $service[0].GetAttribute('exported', $ns) -ne 'false' -or
         $service[0].GetAttribute('foregroundServiceType', $ns) -notin @('camera', '0x40', '0x00000040', '64')) {
         throw 'Camera foreground service declaration failed.'
+    }
+
+    # Library activities merged into the app (Google Play's update dialog host) stay private.
+    $exportedActivities = @($manifest.manifest.application.activity | Where-Object { $_.GetAttribute('exported', $ns) -eq 'true' } |
+        ForEach-Object { $_.GetAttribute('name', $ns) })
+    if ($exportedActivities.Count -ne 1 -or $exportedActivities[0] -notmatch '(^|\.)MainActivity$') {
+        throw "Only MainActivity may be exported: $($exportedActivities -join ', ')"
     }
 
     $pauseReceiver = @($manifest.manifest.application.receiver | Where-Object { $_.GetAttribute('name', $ns) -match '(^|\.)StreamingPauseReceiver$' })

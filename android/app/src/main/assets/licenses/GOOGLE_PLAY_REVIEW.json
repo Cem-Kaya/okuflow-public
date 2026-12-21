@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "review": "proprietary-binary-only-google-play-libraries",
+  "permission": "LICENSE: Additional permission under GNU GPL version 3 section 7 (Google Play libraries linking exception)",
+  "purpose": "In-app updates through the Google Play app on the phone (com.google.android.play:app-update) and the Google libraries it requires.",
+  "conclusion": "Google publishes these artifacts as binaries only, under the terms named in their official POMs; no source archive exists. They are not covered by the GPL. The project licensor grants the additional permission in LICENSE to convey OkuFlow Camera combined with them. Their original embedded license texts are retained verbatim.",
+  "components": [
+    {
+      "module": "com.google.android.play:app-update:2.1.0",
+      "declaredLicenses": ["Play Core Software Development Kit Terms of Service"],
+      "termsUrl": "https://developer.android.com/guide/playcore/license"
+    },
+    {
+      "module": "com.google.android.play:core-common:2.0.3",
+      "declaredLicenses": ["Play Core Software Development Kit Terms of Service"],
+      "termsUrl": "https://developer.android.com/guide/playcore/license"
+    },
+    {
+      "module": "com.google.android.gms:play-services-basement:18.1.0",
+      "declaredLicenses": ["Android Software Development Kit License"],
+      "termsUrl": "https://developer.android.com/studio/terms.html"
+    },
+    {
+      "module": "com.google.android.gms:play-services-tasks:18.0.2",
+      "declaredLicenses": ["Android Software Development Kit License"],
+      "termsUrl": "https://developer.android.com/studio/terms.html"
+    }
+  ],
+  "limits": [
+    "Exact module versions only; a version change needs a new review of the declared terms",
+    "Not a legal opinion; the Google terms bind whoever distributes the app"
+  ]
+}

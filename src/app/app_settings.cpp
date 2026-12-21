@@ -224,7 +224,11 @@ void OkuFlowApp::OnPresetSelectionChanged(QListWidgetItem* current, QListWidgetI
 
 void OkuFlowApp::ApplyPersistentSettings(const settings::PersistentSettings settings) {
     settingsController_->MutableSettings().ultraClearTextEnabled = settings.ultraClearTextEnabled;
-    if (ultraClearText_) ultraClearText_->SetEnabled(settings.ultraClearTextEnabled);
+    settingsController_->MutableSettings().ultraClearTextPreserveBackground = settings.ultraClearTextPreserveBackground;
+    if (ultraClearText_) {
+        ultraClearText_->SetEnabled(settings.ultraClearTextEnabled);
+        ultraClearText_->SetPreserveBackground(settings.ultraClearTextPreserveBackground);
+    }
     if(mainWindow_ && mainWindow_->ultraClearTextPanel())
         mainWindow_->ultraClearTextPanel()->SetModelSettings(settings.ultraClearTextModels);
     // Callers can pass the controller's mutable settings. Applying controls

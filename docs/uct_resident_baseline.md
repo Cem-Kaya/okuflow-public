@@ -52,7 +52,7 @@ All selectors are private test inputs, not application settings.
 | `OKUFLOW_UCT_RESIDENT_DIAGNOSTIC=1` | Required gate; otherwise the slot skips |
 | `OKUFLOW_UCT_RESIDENT_PRECHECK_ONLY=1` | Validate identities and stop before model loading or uploads |
 | `OKUFLOW_UCT_RESIDENT_PAIRS` | Required, e.g. `medium:small,medium:medium` (detector:recognizer, up to four) |
-| `OKUFLOW_UCT_RESIDENT_CAPACITIES` | Default `1,8,16`; must include `1` |
+| `OKUFLOW_UCT_RESIDENT_CAPACITIES` | Default `1,8,16`. Include `1` for capacity comparisons. Exact-N8 visits require only `8`. |
 | `OKUFLOW_UCT_RESIDENT_IMAGES` | Semicolon-separated private sources (up to four); else `OKUFLOW_UCT_TEST_IMAGE` |
 | `OKUFLOW_UCT_RESIDENT_ROUNDS` | 1–10, default 3 |
 | `OKUFLOW_UCT_RESIDENT_PASSES` | Timed passes per source per block, 1–20, default 5 |
@@ -400,15 +400,38 @@ model preparation or precision change. The default direct diagnostic factory
 remains FP32, and existing strict diagnostics remain separate from application
 startup. See [the serial A/B recipe and limitations](uct_ribbon_and_current_ink.md).
 
-`OKUFLOW_UCT_RESIDENT_PRODUCTION_FACTORY=1` instead creates the recognizer
-through the shipped production factory, whose BF16-preference catalog chooses
-each role with same-tier FP32 fallback. It is exclusive of the private local
-BF16 artifact, experiment manifests, exact-N8 and frozen/shadow modes, and it
-has no crop diagnostic. Direct-FP32 plan-key preflight does not apply to
-catalog-chosen BF16 graphs and is skipped; cold caches are refused by the
-inference-only SDK requirement, the ordinary cached-startup deadline and the
-unchanged plan-cache inventory gate. No engine is built. Actual per-role
-precision is pinned from the backend detail recorded in every job file, and
-validation requires the recognizer BF16 marker; the direct factory must never
-be labelled BF16. Ribbon fit cost is inside the existing Regions profile
-stage; ribbon sampling cost is inside Rectify.
+## Production Medium measurements
+
+For repeatable model and render scores on generated screens, use the
+[standalone benchmark commands](../tools/bench/README.md). The resident
+diagnostic here is intended for lower-level cache, profile, input and
+scheduler investigations. No normal test invokes a model benchmark.
+
+`OKUFLOW_UCT_RESIDENT_PRODUCTION_FACTORY=1` selects the shipped factory.
+The application allows same-tier fallback. This comparison requires the
+actual BF16 detector and recognizer, the requested capacity and matching
+plan receipts. It excludes local artifacts, experimental manifests,
+frozen-crop replay and shadow planning. It does not emit raw CTC tokens.
+
+Combine the production selector with `OKUFLOW_UCT_RESIDENT_EXACT_N8=1`,
+one `medium:medium` pair, `OKUFLOW_UCT_RESIDENT_CAPACITIES=8`, media/single input, fixed1024 and
+one round to exercise current acceleration defaults.
+This combination permits `OKUFLOW_UCT_RESIDENT_PROFILE=1` to measure
+submission counts, packing, retries, extra detections and real padding
+after packing. Use `0` for latency measurements. Other comparisons keep
+the acceleration modes off. See [recognition performance](uct_recognition_performance.md)
+for controls and interpretation. A same-capacity repeatability check cannot
+establish accuracy against a different build or a reference transcript.
+
+The schema-2 manifest records the recipe and computed graph identities
+separately from the verified source hashes. Preflight inspects the detector
+and recognizer plans in their respective caches. Startup binds both plan keys
+and payload hashes to the native loader receipts. A missing plan, a changed
+inventory, a stale receipt or a backend fallback invalidates the measurement.
+
+For an opt-in local rendering sample, select immutable media,
+`OKUFLOW_UCT_RESIDENT_PAINT_SAMPLES=1` and optionally
+`OKUFLOW_UCT_RESIDENT_PRESERVE_BACKGROUND=1`. This exports the supplied
+fixture and snapshot to the private evidence folder. It does not read
+source pixels back from the GPU. Ribbon fitting is included in the Regions
+stage and ribbon sampling is included in Rectify.

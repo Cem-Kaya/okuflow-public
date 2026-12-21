@@ -28,6 +28,14 @@
         <translation>ক্যামেরার মূল লেখা দেখান</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>পটভূমির রঙের তারতম্য বজায় রাখুন</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>স্থির ছবি ও বিরতি দেওয়া ভিডিওতে বৈসাদৃশ্য যথেষ্ট হলে আশপাশের রং দিয়ে মূল অক্ষর ঢেকে দিন।</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>আবার দেখা যাবে এমন ভিডিওর দৈর্ঘ্য (মিনিট)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude সেট আপ করা যায়নি। Claude Code-এর সংস্করণ, সাইন-ইন এবং ইন্টারনেট সংযোগ পরীক্ষা করুন।</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>আপডেট উপলব্ধ</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>স্বয়ংক্রিয়ভাবে OkuFlow-এর আপডেট পরীক্ষা করুন</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>দিনে একবার WinGet-কে জিজ্ঞাসা করে OkuFlow-এর নতুন সংস্করণ আছে কি না।</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>এখনই আপডেট পরীক্ষা করুন</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>এখনই WinGet-কে জিজ্ঞাসা করে OkuFlow-এর নতুন সংস্করণ আছে কি না।</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>আপডেটের অবস্থা</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>ইনস্টল করা OkuFlow সংস্করণ এবং শেষ আপডেট পরীক্ষার ফলাফল দেখায়।</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 উপলব্ধ। WinGet দিয়ে আপডেট করতে নির্বাচন করুন।</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>OkuFlow %1-এ আপডেট করুন</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow বন্ধ হয়, WinGet আপডেট ইনস্টল করে এবং OkuFlow আবার খোলে।</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>OkuFlow তার নিজস্ব ইনস্টলার বা WinGet দিয়ে ইনস্টল করা থাকলে WinGet-এর মাধ্যমে আপডেট কাজ করে।</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 ইনস্টল করা আছে।</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>আপডেট পরীক্ষা করা হচ্ছে…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 সর্বশেষ সংস্করণ।</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 উপলব্ধ। এটি ইনস্টল করতে উপরে বাঁদিকে “আপডেট উপলব্ধ” নির্বাচন করুন।</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>আপডেট পরীক্ষা করা যায়নি। WinGet ইনস্টল করা আছে এবং PC ইন্টারনেটে সংযুক্ত আছে কি না নিশ্চিত করুন।</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>OkuFlow আপডেট করার আগে রেকর্ডিং বন্ধ করুন।</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>OkuFlow আপডেট করুন</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 উপলব্ধ। আপনার কাছে আছে %2।</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow বন্ধ হয়, WinGet আপডেট ডাউনলোড করে ইনস্টল করে এবং OkuFlow আবার খোলে। Windows প্রশাসকের অনুমোদন চাইতে পারে।</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>এখনই আপডেট করুন</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>রিলিজ নোট</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>এখন নয়</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>আপডেট শুরু করা যায়নি। পরে আবার চেষ্টা করুন।</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow আপডেট হয়েছে</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow সংস্করণ %1-এ আপডেট হয়েছে।</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ঠিক আছে</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Windows যদি জানায় যে এটি আপনার PC সুরক্ষিত করেছে, তাহলে “আরও তথ্য” এবং তারপর “তবুও চালান” নির্বাচন করুন।</translation>
     </message>
 </context>
 </TS>

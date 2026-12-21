@@ -278,6 +278,10 @@ captures, then shuts down itself. It refuses an existing Sandbox session and
 does not enable Windows features or request elevation on the owner PC.
 Detached Sandbox launcher exit is not treated as completion; the host waits
 for the guest result. An existing guest or remote session is never reused.
+Both Sandbox acceptance scripts start the Sandbox window on a private Win32
+desktop through `scripts/windows-installer/sandbox_session.ps1`, so it never
+appears on screen; `-Visible` opens it on the current desktop for watching.
+Only the session the run started is closed afterwards.
 When the Store Sandbox server remains idle after shutdown, the host queries
 its guest inventory and proceeds only when it is empty; it never stops the server.
 Cold guest installer startup can be slow; `-TimeoutSeconds` controls the host
@@ -349,8 +353,82 @@ acceptance and publication of the exact installer, submit the three manifests
 under `manifests/o/OkuFlow/OkuFlow/<version>` to `microsoft/winget-pkgs`.
 Generation is not catalog acceptance. Once accepted, users can install with
 `winget install --id OkuFlow.OkuFlow --exact` and request updates using
-`winget upgrade --id OkuFlow.OkuFlow --exact`. This is an explicit update
-command, not a background auto-update service.
+`winget upgrade --id OkuFlow.OkuFlow --exact`, or from inside OkuFlow as
+described below. Neither is a background auto-update service.
+
+## In-app updates through WinGet
+
+An OkuFlow installed by its MSI (directly or through WinGet) can update itself.
+Development builds, ZIP extractions and Store packages never offer updates.
+
+- **Installed version.** OkuFlow has no compiled-in version. At start it asks
+  Windows Installer for products with the UpgradeCode from
+  `scripts/windows-installer/tools.json` and uses the one whose install
+  location (or the default `Program Files\OkuFlow`) is the folder it runs
+  from. One bundle can therefore be packaged as any version.
+- **Detection.** A minute after start and then daily, and on **Check for
+  updates now** (Settings, *AI and downloads*), OkuFlow runs
+  `winget search --id OkuFlow.OkuFlow --exact --source winget` without a
+  window and reads the version on the row naming the package, because column
+  headings are localized. **Check for OkuFlow updates automatically** turns
+  the daily check off. OkuFlow itself sends nothing; WinGet contacts its own
+  source as it does for any search.
+- **Update.** A newer catalog version shows **Update available** at the top
+  left (top right in right-to-left languages). In Simple mode the controls
+  fade while the pointer rests, so a newly found version reveals them once;
+  they fade again as usual. After confirmation, OkuFlow
+  copies `oku_flow.exe` to `%TEMP%\OkuFlowUpdate-<id>\OkuFlowUpdate.exe`,
+  starts it with `--okuflow-update` and quits. That helper is the static
+  launcher, so it needs nothing from the installation the MSI replaces. It
+  shows a translated progress window, waits for OkuFlow and for every other
+  program started from the installation folder (a second window,
+  `okuflow_mcp.exe`, the bundled `adb.exe`) to exit, runs
+  `winget install --id OkuFlow.OkuFlow --exact --source winget` without a
+  console and writes WinGet's output to `Debug\update.log` in OkuFlow's data
+  folder. The MSI's major upgrade replaces the files; Windows may ask for
+  administrator approval. WinGet marks the downloaded MSI as coming from the
+  internet, so SmartScreen checks it first: until releases are signed (or a
+  release has earned reputation), users see *Windows protected your PC*
+  (**More info**, then **Run anyway**). The confirmation and the helper's
+  progress window both say this in the app language. Choosing **Don't run** counts as a
+  WinGet failure. The helper then opens OkuFlow again. A WinGet
+  failure reopens the current version and names the WinGet code; cancelling
+  administrator approval reopens it quietly. A required restart is reported
+  and OkuFlow is not reopened. Leftover helper folders are removed at a later
+  start.
+- **Notice.** `settings.json` keeps `ui.lastRunVersion`. The first start of a
+  higher version shows *OkuFlow updated* once, with a link to the release
+  notes. A fresh installation shows no notice; settings saved by a version
+  before this feature count as an update.
+
+### Acceptance cadence
+
+The full path is tested in Windows Sandbox, never on the owner PC. Build two
+MSIs from one bundle with different `-Version` values and run:
+
+```powershell
+pwsh -NoProfile -File scripts/test_winget_update.ps1 `
+  -OlderInstaller <older.msi> -NewerInstaller <newer.msi> -Record
+```
+
+The script installs WinGet from the official `microsoft/winget-cli` release
+packages (downloaded once into `%LOCALAPPDATA%\OkuFlow\winget-offline` and
+checked against the release's SHA-256 values). It serves the newer MSI on
+loopback through a local manifest, selected by `OKUFLOW_TEST_UPDATE_MANIFEST`
+for both detection and installation. UI Automation then selects the buttons as
+a user would. The sandbox is online so that SmartScreen judges the test MSI as
+it would on a user's PC; the guest answers its prompt as a user would and
+`result.json` lists the buttons it took. `-Offline` disables the sandbox
+network instead (SmartScreen then asks *Run* or *Don't Run*). The Sandbox
+window opens on a private Win32 desktop, so nothing appears on screen during
+the run; `-Visible` shows it for watching. Evidence, with
+screenshots, OkuFlow's Debug folder and WinGet's logs, is written under
+`%LOCALAPPDATA%\OkuFlow\update-sandbox`.
+`-Record` writes `scripts/windows-installer/update_acceptance.json`; commit it.
+One accepted run covers five releases. `publish_windows_release.ps1` refuses
+the sixth, or any release after a change to the updater files listed in
+`scripts/windows-installer/update_acceptance.ps1`, until the test is run
+again.
 
 ## Brand assets
 

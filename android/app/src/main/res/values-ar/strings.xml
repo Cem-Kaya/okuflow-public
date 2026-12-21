@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">الكاميرا فائقة الاتساع</string>
     <string name="camera_main">الكاميرا الرئيسية</string>
     <string name="camera_telephoto">الكاميرا المقرِّبة</string>
+    <string name="play_update_title">يتوفر تحديث</string>
+    <string name="play_update_body">يتوفر إصدار أحدث من كاميرا OkuFlow على Google Play. حدّث التطبيق ليواصل العمل مع OkuFlow على جهاز الكمبيوتر.</string>
+    <string name="play_update_action">التحديث على Google Play</string>
 </resources>

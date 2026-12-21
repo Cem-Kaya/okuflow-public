@@ -108,4 +108,7 @@
     <string name="camera_ultrawide">Ultra geniş açılı kamera</string>
     <string name="camera_main">Ana kamera</string>
     <string name="camera_telephoto">Telefoto kamera</string>
+    <string name="play_update_title">Güncelleme var</string>
+    <string name="play_update_body">Google Play’de daha yeni bir OkuFlow Kamera sürümü var. Bilgisayarınızdaki OkuFlow ile çalışmaya devam etmesi için güncelleyin.</string>
+    <string name="play_update_action">Google Play’de güncelle</string>
 </resources>

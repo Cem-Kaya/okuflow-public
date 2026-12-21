@@ -681,6 +681,7 @@ std::optional<PersistentSettings> ParseSettingsRoot(const QJsonObject& root)
 {
     PersistentSettings settings;
     settings.ultraClearTextEnabled = root.value(QStringLiteral("ultraClearTextEnabled")).toBool(false);
+    settings.ultraClearTextPreserveBackground = root.value(QStringLiteral("ultraClearTextPreserveBackground")).toBool(false);
     const auto models = root.value(QStringLiteral("ultraClearTextModels")).toObject();
     const auto loadTier = [&](const char* key, uct::ModelTier fallback) {
         return uct::ParseModelTier(models.value(QLatin1String(key)).toString()).value_or(fallback);
@@ -792,6 +793,10 @@ std::optional<PersistentSettings> ParseSettingsRoot(const QJsonObject& root)
     settings.selectedPresetId = ui.value(QStringLiteral("selectedPresetId")).toString();
     settings.setupAssistantDeclined =
         ui.value(QStringLiteral("setupAssistantDeclined")).toBool(settings.setupAssistantDeclined);
+    settings.automaticUpdateChecks =
+        ui.value(QStringLiteral("automaticUpdateChecks")).toBool(settings.automaticUpdateChecks);
+    // Bounded display string; anything else is ignored by the update notice.
+    settings.lastRunVersion = ui.value(QStringLiteral("lastRunVersion")).toString().left(32);
     const QString dockPosition =
         ui.value(QStringLiteral("assistiveOverlayDockPosition")).toString();
     if (dockPosition == QStringLiteral("left") || dockPosition == QStringLiteral("right")) {
@@ -1017,6 +1022,7 @@ QByteArray Serialize(const PersistentSettings& settings)
 {
     QJsonObject root;
     root.insert(QStringLiteral("ultraClearTextEnabled"), settings.ultraClearTextEnabled);
+    root.insert(QStringLiteral("ultraClearTextPreserveBackground"), settings.ultraClearTextPreserveBackground);
     const auto& models=settings.ultraClearTextModels;
     root.insert(QStringLiteral("ultraClearTextModels"),QJsonObject{
         {QStringLiteral("gpuDetector"),uct::ModelTierToken(models.gpuDetector)},
@@ -1094,6 +1100,9 @@ QByteArray Serialize(const PersistentSettings& settings)
     ui.insert(QStringLiteral("sectionStates"), sectionStates);
     ui.insert(QStringLiteral("selectedPresetId"), settings.selectedPresetId);
     ui.insert(QStringLiteral("setupAssistantDeclined"), settings.setupAssistantDeclined);
+    ui.insert(QStringLiteral("automaticUpdateChecks"), settings.automaticUpdateChecks);
+    if (!settings.lastRunVersion.isEmpty())
+        ui.insert(QStringLiteral("lastRunVersion"), settings.lastRunVersion);
     ui.insert(QStringLiteral("assistiveOverlayDockPosition"),
               settings.assistiveOverlayDockPosition);
     if (settings.assistiveOverlayGeometry.isValid()) {

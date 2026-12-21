@@ -453,6 +453,8 @@ private slots:
     void chromeFollowsNativeOwnerMove();
     void minimumViewportChromeFits_data();
     void minimumViewportChromeFits();
+    void updateButtonFitsTopLeftChrome_data();
+    void updateButtonFitsTopLeftChrome();
     void bottomChromeFormsRectangularGroups_data();
     void bottomChromeFormsRectangularGroups();
     void bottomChromeRetainsNativeSizeDuringRefresh_data();
@@ -2144,6 +2146,118 @@ void MainWindowTests::minimumViewportChromeFits()
     imageScroll->ensureWidgetVisible(posterize);
     SaveScreenshot(window, code + QStringLiteral("-colors-minimum"));
     QVERIFY(translations.SetLanguage(AppLanguage::English, false));
+}
+
+void MainWindowTests::updateButtonFitsTopLeftChrome_data()
+{
+    QTest::addColumn<int>("language");
+    QTest::addColumn<QString>("code");
+    QTest::newRow("english") << int(AppLanguage::English) << QStringLiteral("en");
+    QTest::newRow("turkish") << int(AppLanguage::Turkish) << QStringLiteral("tr");
+    QTest::newRow("german") << int(AppLanguage::German) << QStringLiteral("de");
+}
+
+// A newer OkuFlow on WinGet shows a top-left Update button; it must stay
+// inside the minimum viewport next to the other chrome in every layout.
+void MainWindowTests::updateButtonFitsTopLeftChrome()
+{
+    QFETCH(int, language);
+    QFETCH(QString, code);
+    auto* application = qobject_cast<QApplication*>(QCoreApplication::instance());
+    QVERIFY(application);
+    LanguageManager translations(*application);
+    QVERIFY(translations.SetLanguage(static_cast<AppLanguage>(language), false));
+    MainWindow window;
+    AddQuickModes(window);
+    SyncScreenshotState(window, code);
+    window.resize(720, 720);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto* button = window.updateButton();
+    auto* top = Named<QWidget>(window, "topLeftPanel");
+    auto* bottomLeft = Named<QWidget>(window, "bottomLeftPanel");
+    auto* bottomRight = Named<QWidget>(window, "bottomRightPanel");
+    QVERIFY(button && top && bottomLeft && bottomRight);
+    QVERIFY(top->isAncestorOf(button));
+    QVERIFY(button->isHidden());
+    QCOMPARE(button->objectName(), QStringLiteral("updateAvailableButton"));
+
+    QSignalSpy requested(&window, &MainWindow::updateRequested);
+    // A found update must be seen even when the Simple chrome has faded
+    // because the pointer is resting.
+    auto* idle = Named<QTimer>(window, "simpleChromeIdleTimer");
+    QVERIFY(idle);
+    QTRY_VERIFY(top->isVisible());
+    QCoreApplication::processEvents();
+    QTest::qWait(100);
+    idle->stop();
+    QVERIFY(QMetaObject::invokeMethod(idle, "timeout", Qt::DirectConnection));
+    QTRY_VERIFY(!top->isVisible());
+    window.setAvailableUpdate(QStringLiteral("0.4.3"));
+    QTRY_VERIFY(top->isVisible());
+    QTRY_VERIFY(button->isVisible());
+    QCOMPARE(window.availableUpdate(), QStringLiteral("0.4.3"));
+    QVERIFY2(button->accessibleName().contains(QStringLiteral("0.4.3")), qPrintable(button->accessibleName()));
+    QVERIFY2(button->toolTip().contains(QStringLiteral("0.4.3")), qPrintable(button->toolTip()));
+    if (code != QStringLiteral("en")) {
+        QVERIFY2(button->text() != QStringLiteral("Update available"), qPrintable(button->text()));
+        QVERIFY2(!button->accessibleName().startsWith(QStringLiteral("Update OkuFlow")),
+                 qPrintable(button->accessibleName()));
+    }
+    QVERIFY(!button->icon().isNull());
+    QVERIFY(button->height() >= 44);
+
+    const auto globalRect = [](QWidget* widget) { return QRect(widget->mapToGlobal(QPoint(0, 0)), widget->size()); };
+    const auto checkLayout = [&](const QString& layout) -> QString {
+        auto* render = window.renderWidget();
+        const QRect viewport = globalRect(render);
+        const QRect topRect = globalRect(top);
+        if (button->isVisible() && !topRect.contains(globalRect(button)))
+            return layout + QStringLiteral(": button outside its panel");
+        if (!viewport.contains(topRect))
+            return layout + QStringLiteral(": top chrome [%1,%2 %3x%4] exceeds viewport [%5,%6 %7x%8]")
+                .arg(topRect.x()).arg(topRect.y()).arg(topRect.width()).arg(topRect.height())
+                .arg(viewport.x()).arg(viewport.y()).arg(viewport.width()).arg(viewport.height());
+        if (topRect.intersects(globalRect(bottomLeft)) || topRect.intersects(globalRect(bottomRight)))
+            return layout + QStringLiteral(": top chrome overlaps bottom chrome");
+        return {};
+    };
+    QTRY_VERIFY(top->isVisible());
+    QTRY_COMPARE(checkLayout(QStringLiteral("simple")), QString());
+    SaveScreenshot(window, code + QStringLiteral("-update-simple"));
+    window.advancedModeButton()->click();
+    QTRY_VERIFY(!window.isSimpleMode());
+    window.setAdvancedPanelWidth(360);
+    QTRY_VERIFY_WITH_TIMEOUT(window.advancedPanelWidth() <= 380, 1000);
+    QTRY_VERIFY(window.renderWidget()->width() >= 320 && window.renderWidget()->width() <= 400);
+    QTRY_VERIFY(top->isVisible() && button->isVisible());
+    QTRY_COMPARE(checkLayout(QStringLiteral("minimum viewport")), QString());
+    SaveScreenshot(window, code + QStringLiteral("-update-minimum-viewport"));
+
+    button->click();
+    QCOMPARE(requested.size(), 1);
+    window.setAvailableUpdate(QString());
+    QTRY_VERIFY(button->isHidden());
+    QTRY_COMPARE(checkLayout(QStringLiteral("hidden")), QString());
+
+    // Settings: unavailable for development builds until the app enables it.
+    auto* automatic = window.automaticUpdatesCheckbox();
+    auto* checkNow = window.checkForUpdatesButton();
+    auto* status = window.updateStatusLabel();
+    QVERIFY(automatic && checkNow && status);
+    QVERIFY(!checkNow->isEnabled() && !automatic->isEnabled());
+    QSignalSpy checkRequested(&window, &MainWindow::checkForUpdatesRequested);
+    QSignalSpy automaticChanged(&window, &MainWindow::automaticUpdateChecksChanged);
+    window.setUpdateStatus(QStringLiteral("OkuFlow %1 is up to date.").arg(QStringLiteral("0.4.2")), true);
+    QVERIFY(checkNow->isEnabled() && automatic->isEnabled());
+    QVERIFY(status->text().contains(QStringLiteral("0.4.2")));
+    if (code != QStringLiteral("en"))
+        QVERIFY2(!status->text().startsWith(QStringLiteral("OkuFlow 0.4.2 is up")), qPrintable(status->text()));
+    checkNow->click();
+    QCOMPARE(checkRequested.size(), 1);
+    automatic->click();
+    QCOMPARE(automaticChanged.size(), 1);
+    QCOMPARE(automaticChanged.first().first().toBool(), automatic->isChecked());
 }
 
 void MainWindowTests::bottomChromeFormsRectangularGroups_data()

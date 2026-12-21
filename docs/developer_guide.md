@@ -592,6 +592,25 @@ portable OBS copy and downloads the sample. See
 [`docs/lecture_camera.md`](../docs/lecture_camera.md) for source selection,
 replacement videos, status, and limitations.
 
+## Standalone Ultra Clear Text benchmarks
+
+Run these workflows when you want to measure a change. Both use synthetic
+screens under the configured work area. The standard app build, CTest, CI
+and release packaging have no dependency on either executable or on Pillow.
+
+- [OCR accuracy and performance](../tools/bench/README.md) compares located
+  cells, text in reading order and warm GPU worker times. The optional stress
+  suite covers 96 screens and 18,240 labeled cells.
+- [Rendering accuracy](../tools/bench/RERENDER.md) isolates placement, ink,
+  spacing and background colors with supplied layouts or real GPU reads.
+- [GPU implementation and evidence](uct_recognition_performance.md) explains
+  the measured changes, fallback decisions and comparison limits.
+
+```powershell
+python -B tools/bench/ocr_accuracy.py --prepare-missing
+python -B tools/bench/rerender_accuracy.py --mode known --suite shading --paired
+```
+
 ## Startup And Latency Profiling
 
 With OkuFlow closed and a camera available, run the tracked profiler from

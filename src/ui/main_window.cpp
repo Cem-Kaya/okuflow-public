@@ -1207,6 +1207,27 @@ MainWindow::MainWindow()
         QStringLiteral("Set up Codex CLI and NVIDIA Video Effects"));
     aiDownloadsLayout->addWidget(aiSettingsButton_);
     aiDownloadsLayout->addWidget(setupAssistantButton_);
+    automaticUpdatesCheckbox_ =
+        new QCheckBox(QStringLiteral("Check for OkuFlow updates automatically"));
+    automaticUpdatesCheckbox_->setObjectName(QStringLiteral("automaticUpdateChecks"));
+    automaticUpdatesCheckbox_->setChecked(true);
+    automaticUpdatesCheckbox_->setToolTip(
+        QStringLiteral("Asks WinGet once a day whether a newer OkuFlow is available."));
+    checkForUpdatesButton_ = new QPushButton(QStringLiteral("Check for updates now"));
+    checkForUpdatesButton_->setObjectName(QStringLiteral("checkForUpdatesButton"));
+    checkForUpdatesButton_->setMinimumHeight(44);
+    updateStatusLabel_ = new QLabel();
+    updateStatusLabel_->setObjectName(QStringLiteral("scopeSubtitle"));
+    updateStatusLabel_->setWordWrap(true);
+    aiDownloadsLayout->addWidget(automaticUpdatesCheckbox_);
+    aiDownloadsLayout->addWidget(checkForUpdatesButton_);
+    aiDownloadsLayout->addWidget(updateStatusLabel_);
+    connect(automaticUpdatesCheckbox_, &QCheckBox::toggled, this,
+            &MainWindow::automaticUpdateChecksChanged);
+    connect(checkForUpdatesButton_, &QPushButton::clicked, this,
+            &MainWindow::checkForUpdatesRequested);
+    setUpdateStatus(QStringLiteral("Updates through WinGet work when OkuFlow was installed "
+                                   "with its installer or WinGet."), false);
 
     // ---- 7. Troubleshooting --------------------------------------------
     troubleshootingSection_ = makeSection(QStringLiteral("Troubleshooting"),
@@ -1490,6 +1511,16 @@ MainWindow::MainWindow()
     simpleTextClarityCheckbox_->setObjectName(QStringLiteral("simpleTextClarityToggle"));
     simpleTextClarityCheckbox_->setToolTip("Automatically clarify text in the camera view");
     topLeftLayout->addWidget(simpleTextClarityCheckbox_, 0, 2);
+    // Shown only while WinGet offers a newer OkuFlow; it takes its own row so
+    // the mode buttons keep their place.
+    updateButton_ = new QPushButton(QStringLiteral("Update available"));
+    updateButton_->setObjectName(QStringLiteral("updateAvailableButton"));
+    SetThemedIcon(updateButton_, QStringLiteral(":/okuflow/icons/update.svg"));
+    updateButton_->setIconSize(QSize(26, 26));
+    updateButton_->setMinimumHeight(44);
+    updateButton_->hide();
+    topLeftLayout->addWidget(updateButton_, 1, 0, 1, 3);
+    connect(updateButton_, &QPushButton::clicked, this, &MainWindow::updateRequested);
 
     keystoneTrackingPanel_ = new QWidget(this, chromeFlags);
     keystoneTrackingPanel_->setObjectName("keystoneTrackingPanel");
@@ -1942,6 +1973,12 @@ MainWindow::MainWindow()
             "Choose where OkuFlow saves new photos, recordings, notes, and analysis files");
     setA11y(setupAssistantButton_, "Setup and Downloads",
             "Set up Codex CLI and NVIDIA Video Effects");
+    setA11y(automaticUpdatesCheckbox_, "Check for OkuFlow updates automatically",
+            "Asks WinGet once a day whether a newer OkuFlow is available.");
+    setA11y(checkForUpdatesButton_, "Check for updates now",
+            "Asks WinGet now whether a newer OkuFlow is available.");
+    setA11y(updateStatusLabel_, "Update status",
+            "Reports the installed OkuFlow version and the result of the last update check.");
     setA11y(assistantConnectionLabel_, "Codex Connection Status",
             "Current Codex app-server and ChatGPT account status");
     setA11y(assistantUsageLabel_, "Codex Usage",

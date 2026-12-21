@@ -28,6 +28,14 @@
         <translation>Zobrazit původní text z kamery</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Zachovat stínování pozadí</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>Na snímcích a v pozastaveném videu se při dostatečném kontrastu překryjí původní písmena okolními barvami.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Délka zpětného přehrávání živého obrazu (minuty)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Přihlaste se přes Connect ChatGPT na kartě Asistent v režimu Upřesnit.</tra
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Claude se nepodařilo nastavit. Zkontrolujte verzi Claude Code, přihlášení a připojení k internetu.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>K dispozici je aktualizace</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>Automaticky kontrolovat aktualizace OkuFlow</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Jednou denně se zeptá WinGet, zda je k dispozici novější verze OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Zkontrolovat aktualizace nyní</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>Hned se zeptá WinGet, zda je k dispozici novější verze OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Stav aktualizace</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Zobrazuje nainstalovanou verzi OkuFlow a výsledek poslední kontroly aktualizací.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>Je k dispozici OkuFlow %1. Výběrem tohoto tlačítka provedete aktualizaci pomocí WinGet.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>Aktualizovat OkuFlow na verzi %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow se zavře, WinGet nainstaluje aktualizaci a OkuFlow se znovu otevře.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>Aktualizace přes WinGet fungují, pokud byl OkuFlow nainstalován vlastním instalačním programem nebo pomocí WinGet.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 je nainstalován.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Kontrola aktualizací…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 je aktuální.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>Je k dispozici OkuFlow %1. Nainstalujete ho výběrem tlačítka „K dispozici je aktualizace“ vlevo nahoře.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Aktualizace nelze zkontrolovat. Ujistěte se, že je WinGet nainstalovaný a počítač je připojený k internetu.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>Před aktualizací OkuFlow zastavte nahrávání.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>Aktualizace OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>Je k dispozici OkuFlow %1. Máte verzi %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow se zavře, WinGet stáhne a nainstaluje aktualizaci a OkuFlow se znovu otevře. Systém Windows může požádat o schválení správce.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Aktualizovat nyní</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Poznámky k verzi</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Teď ne</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>Aktualizaci nelze spustit. Zkuste to znovu později.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow aktualizován</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow byl aktualizován na verzi %1.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Pokud systém Windows oznámí, že ochránil váš počítač, vyberte „Další informace“ a potom „Přesto spustit“.</translation>
     </message>
 </context>
 </TS>

@@ -28,6 +28,14 @@
         <translation>הצג את הטקסט המקורי בתמונת המצלמה</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>שמירה על גוני הרקע</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>בתמונות סטטיות ובסרטונים מושהים, כשהניגודיות מספיקה, האותיות המקוריות יכוסו בצבעים שסביבן.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>משך הצפייה החוזרת בווידאו החי (דקות)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>לא ניתן היה להגדיר את Claude. יש לבדוק את גרסת Claude Code, את מצב הכניסה לחשבון ואת החיבור לאינטרנט.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>עדכון זמין</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>בדיקה אוטומטית של עדכוני OkuFlow</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>שואל את WinGet פעם ביום אם יש גרסה חדשה יותר של OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>בדיקת עדכונים עכשיו</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>שואל את WinGet עכשיו אם יש גרסה חדשה יותר של OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>מצב העדכון</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>מציג את גרסת OkuFlow המותקנת ואת תוצאת בדיקת העדכונים האחרונה.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 זמין. יש לבחור כדי לעדכן באמצעות WinGet.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>עדכון OkuFlow לגרסה %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow ייסגר, WinGet יתקין את העדכון ו־OkuFlow ייפתח מחדש.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>עדכונים דרך WinGet פועלים כאשר OkuFlow הותקן באמצעות תוכנית ההתקנה שלו או באמצעות WinGet.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 מותקן.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>בודק אם יש עדכונים…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 מעודכן.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 זמין. כדי להתקין אותו, יש לבחור „עדכון זמין” בפינה הימנית העליונה.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>לא ניתן היה לבדוק אם יש עדכונים. יש לוודא ש־WinGet מותקן ושהמחשב מחובר לאינטרנט.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>יש לעצור את ההקלטה לפני עדכון OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>עדכון OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 זמין. הגרסה שלך היא %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow ייסגר, WinGet יוריד ויתקין את העדכון ו־OkuFlow ייפתח מחדש. ייתכן ש־Windows יבקש אישור של מנהל מערכת.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>עדכון עכשיו</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>הערות גרסה</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>לא עכשיו</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>לא ניתן היה להתחיל את העדכון. יש לנסות שוב מאוחר יותר.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow עודכן</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow עודכן לגרסה %1.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>אישור</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>אם Windows מודיע שהוא הגן על המחשב, יש לבחור „מידע נוסף” ולאחר מכן „הפעל בכל זאת”.</translation>
     </message>
 </context>
 </TS>

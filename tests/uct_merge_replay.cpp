@@ -1,4 +1,5 @@
 #include "uct_merge_baseline_bb53.hpp"
+#include "../src/common/uct_paddle_merge.hpp"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -392,6 +393,80 @@ void GeometryControls()
             Require(std::bit_cast<quint64>(QuadIntersectionArea(a,b))==std::bit_cast<quint64>(merge_replay::FrozenQuadIntersectionArea(a,b)),"Quad intersection bit mismatch");
     }
 }
+void AccumulatorControls()
+{
+    {
+        // The rejected middle match leaves an overlap bit behind. A later
+        // word spans rows 0 and 2, but the row between them is far away.
+        // Skipping row 1 in the scan must also skip it during erasure.
+        Lines actual{{{Word("left",20,50)}}, {{Word("keep",800,800)}}, {{Word("right",90,50)}}};
+        Lines reference=actual;
+        detail::PaddleMergeAccumulator rowCache(actual);
+        const auto compare=[&](RecognizedLine line) {
+            rowCache.Append(line,QRect(QPoint(),scene),scene);
+            merge_replay::FrozenPaddleMergeRecognition(reference,line,QRect(QPoint(),scene),scene);
+            Require(Snapshot(actual)==Snapshot(reference),"Row envelope changed a merge decision");
+        };
+        compare({{Word("loser",800,800,24,12,.1)}});
+        compare({{Word("combined",15,50,110,12,.99)}});
+        Require(actual.size()==2 && actual[1].words[0].text=="keep","Stale overlap erased a skipped row");
+        // Exercise projection onto both tilted and vertical baselines,
+        // including new rows, reordering and later duplicate replacements.
+        for (const double a : {0., .18, -.4, std::numbers::pi/2, std::numbers::pi-.01}) {
+            for (int visit=0; visit<2; ++visit)
+                for (int i=0; i<10; ++i) {
+                    const double offset=(visit ? 9-i : i)*38.;
+                    compare({{Word(QString::number(i),500+std::cos(a)*offset,500+std::sin(a)*offset,
+                                   24,12,.8+visit*.1,a)}});
+                }
+        }
+    }
+    // Exercise changing row axes, erasing two old rows with one match,
+    // empty-row recycling and a later refused ribbon. The frozen historical
+    // serializer predates the ribbon fields and immutable appearance stamp.
+    auto a=Word("a",70,60,15,10,.8,.06);
+    auto b=Word("b",24,60,18,10,.8,.11);
+    auto c=Word("c",40,150,15,10,.9);
+    auto refused=Word("refused",40,150,15,10,.1);
+    refused.fromRibbon=true;
+    refused.ribbonErrorPx=-1;
+    refused.disposition=TokenDisposition::kInvalidGeometry;
+    refused.protectedBoundsPx={23,130,52,48};
+    a.cover=std::make_shared<cover::Evidence>();
+    Lines accumulated{{{a,b}},{{c}},{{Word("d",70,150)}},{}};
+    Lines single=accumulated;
+    detail::PaddleMergeAccumulator merge(accumulated);
+    const QVector<RecognizedLine> input{
+        {}, {{refused}}, {{Word("ab",16,60,92,12,.99)}},
+        {{Word("cd",36,150,70,12,.99)}}, {{Word("next",112,150)}}, {},
+    };
+    for (const auto& line : input) {
+        merge.Append(line,QRect(QPoint(),scene),scene);
+        PaddleMergeRecognition(single,line,QRect(QPoint(),scene),scene);
+        Require(Snapshot(single)==Snapshot(accumulated),"Incremental merge diverged from single-call merge");
+        for (qsizetype i=0; i<single.size(); ++i)
+            for (qsizetype j=0; j<single[i].words.size(); ++j) {
+                const auto& left=single[i].words[j];
+                const auto& right=accumulated[i].words[j];
+                Require(left.fromRibbon==right.fromRibbon && left.ribbonErrorPx==right.ribbonErrorPx &&
+                        left.ribbonReadingPointPx==right.ribbonReadingPointPx && left.cover==right.cover,
+                        "Incremental merge lost word metadata");
+            }
+    }
+    Require(accumulated.size()==2 && accumulated.last().words.first().text=="cd" &&
+            accumulated.last().words.first().protectedBoundsPx.contains(refused.protectedBoundsPx) &&
+            accumulated.last().words.first().ribbonErrorPx<0,"Merged protection did not survive row compaction");
+
+    // A late overflow read may add a cell, never displace a regular
+    // answer, even if the extra read has greater confidence.
+    Lines rows{{{Word("kept", 16, 60, 32, 12, .85)}}};
+    detail::PaddleMergeAccumulator late(rows);
+    late.Append({{Word("other", 16, 60, 32, 12, .99), Word("new", 88, 60, 30, 12, .99)}},
+                QRect(QPoint(), scene), scene, detail::PaddleMergeAccumulator::Priority::FillGaps);
+    Require(rows.size()==1 && rows[0].words.size()==2 && rows[0].words[0].text=="kept" &&
+            rows[0].words[1].text=="new", "Overflow did not preserve earlier answers");
+}
+
 QVector<QByteArray> Expected(const Case& c)
 {
     Lines lines=c.initial; QVector<QByteArray> expected;
@@ -442,10 +517,12 @@ QJsonObject Visit(const Case& c, const QVector<QByteArray>& expected, Merge merg
                   const QString& arm, int block, int position, QElapsedTimer& deadline)
 {
     Lines lines=c.initial; QJsonArray times; qint64 total=0;
+    detail::PaddleMergeAccumulator accumulator(lines);
     for(qsizetype i=0;i<c.calls.size();++i) {
         Require(deadline.elapsed()<240000,"CPU replay exceeded four-minute execution budget");
         const auto& call=c.calls[i]; QElapsedTimer timer; timer.start();
-        merge(lines,call.line,call.region,call.source);
+        if (merge==PaddleMergeRecognition) accumulator.Append(call.line,call.region,call.source);
+        else merge(lines,call.line,call.region,call.source);
         const auto ns=timer.nsecsElapsed(); total+=ns; times.push_back(double(ns));
         Require(Snapshot(lines)==expected[i],c.name+" "+arm+" bit mismatch after call "+QString::number(i));
     }
@@ -472,7 +549,7 @@ int main(int argc,char** argv)
             else throw std::runtime_error("Unknown/incomplete argument");
         }
         Require(!benchmark || !output.isEmpty(),"Benchmark requires an explicit output path");
-        QElapsedTimer deadline; deadline.start(); GeometryControls();
+        QElapsedTimer deadline; deadline.start(); GeometryControls(); AccumulatorControls();
         Require(frozenPath.isEmpty() || archive.isEmpty(),"Select frozen inputs or archive regrouping");
         auto cases=frozenPath.isEmpty() ? GeneratedCases() : LoadFrozen(frozenPath);
         if(!archive.isEmpty()) AddArchive(cases,archive);

@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">Надширококутна камера</string>
     <string name="camera_main">Основна камера</string>
     <string name="camera_telephoto">Телефотокамера</string>
+    <string name="play_update_title">Доступне оновлення</string>
+    <string name="play_update_body">У Google Play є новіша версія OkuFlow Камера. Оновіть застосунок, щоб він і далі працював з OkuFlow на вашому комп’ютері.</string>
+    <string name="play_update_action">Оновити в Google Play</string>
 </resources>

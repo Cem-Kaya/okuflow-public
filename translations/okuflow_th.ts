@@ -28,6 +28,14 @@
         <translation>แสดงข้อความต้นฉบับจากกล้อง</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>คงเฉดสีพื้นหลัง</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>ในภาพนิ่งและวิดีโอที่หยุดชั่วคราว ให้ใช้สีรอบข้างปิดทับตัวอักษรเดิมเมื่อมีคอนทราสต์เพียงพอ</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>ระยะเวลาย้อนดูภาพสด (นาที)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>ตั้งค่า Claude ไม่สำเร็จ โปรดตรวจสอบเวอร์ชันของ Claude Code สถานะการลงชื่อเข้าใช้ และการเชื่อมต่ออินเทอร์เน็ต</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>มีอัปเดต</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>ตรวจหาอัปเดต OkuFlow โดยอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>สอบถาม WinGet วันละครั้งว่ามี OkuFlow เวอร์ชันใหม่กว่าหรือไม่</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>ตรวจหาอัปเดตตอนนี้</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>สอบถาม WinGet ทันทีว่ามี OkuFlow เวอร์ชันใหม่กว่าหรือไม่</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>สถานะการอัปเดต</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>แสดงเวอร์ชัน OkuFlow ที่ติดตั้งอยู่และผลการตรวจหาอัปเดตครั้งล่าสุด</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 พร้อมให้ใช้งานแล้ว เลือกเพื่ออัปเดตด้วย WinGet</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>อัปเดต OkuFlow เป็น %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow จะปิดลง WinGet จะติดตั้งอัปเดต แล้ว OkuFlow จะเปิดขึ้นอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>การอัปเดตผ่าน WinGet ใช้ได้เมื่อติดตั้ง OkuFlow ด้วยตัวติดตั้งของ OkuFlow เองหรือด้วย WinGet</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>ติดตั้ง OkuFlow %1 แล้ว</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>กำลังตรวจหาอัปเดต…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 เป็นเวอร์ชันล่าสุดแล้ว</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 พร้อมให้ใช้งานแล้ว เลือก “มีอัปเดต” ที่มุมซ้ายบนเพื่อติดตั้ง</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>ตรวจหาอัปเดตไม่ได้ ตรวจสอบว่าติดตั้ง WinGet แล้วและพีซีเชื่อมต่ออินเทอร์เน็ตอยู่</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>หยุดการบันทึกก่อนอัปเดต OkuFlow</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>อัปเดต OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 พร้อมให้ใช้งานแล้ว คุณมีเวอร์ชัน %2</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow จะปิดลง WinGet จะดาวน์โหลดและติดตั้งอัปเดต แล้ว OkuFlow จะเปิดขึ้นอีกครั้ง Windows อาจขอการอนุมัติจากผู้ดูแลระบบ</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>อัปเดตเลย</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>บันทึกประจำรุ่น</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>ไว้ทีหลัง</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>เริ่มการอัปเดตไม่ได้ ลองอีกครั้งในภายหลัง</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>อัปเดต OkuFlow แล้ว</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>อัปเดต OkuFlow เป็นเวอร์ชัน %1 แล้ว</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ตกลง</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>หาก Windows แจ้งว่าได้ป้องกันพีซีของคุณ ให้เลือก “ข้อมูลเพิ่มเติม” แล้วเลือก “เรียกใช้ต่อไป”</translation>
     </message>
 </context>
 </TS>

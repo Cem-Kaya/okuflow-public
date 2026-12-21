@@ -255,6 +255,16 @@ public:
     bool isUiHidden() const { return uiHidden_; }
     bool isModeGridOpen() const { return modeGridPopup_ && modeGridPopup_->isVisible(); }
     QToolButton* uiVisibilityButton() const { return uiVisibilityButton_; }
+    // In-app updates. A non-empty version shows the top-left Update button.
+    void setAvailableUpdate(const QString& version);
+    QString availableUpdate() const { return availableUpdate_; }
+    QPushButton* updateButton() const { return updateButton_; }
+    QCheckBox* automaticUpdatesCheckbox() const { return automaticUpdatesCheckbox_; }
+    QPushButton* checkForUpdatesButton() const { return checkForUpdatesButton_; }
+    QLabel* updateStatusLabel() const { return updateStatusLabel_; }
+    // English source text, translated like the rest of the window. Checks are
+    // offered only for an installed copy that WinGet can update.
+    void setUpdateStatus(const QString& sourceText, bool canCheck);
 
 signals:
     void phoneUsbArrived();
@@ -288,6 +298,9 @@ signals:
     void openVideoRequested();
     void videoFileDropped(const QString& path);
     void liveRecapMinutesChanged(int minutes);
+    void updateRequested();
+    void checkForUpdatesRequested();
+    void automaticUpdateChecksChanged(bool enabled);
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -496,6 +509,11 @@ private:
     bool modeBeforeUiHiddenSimple_{true};
     QWidget* uiVisibilityPanel_{};
     QToolButton* uiVisibilityButton_{};
+    QPushButton* updateButton_{};
+    QString availableUpdate_;
+    QCheckBox* automaticUpdatesCheckbox_{};
+    QPushButton* checkForUpdatesButton_{};
+    QLabel* updateStatusLabel_{};
     bool keystoneTrackingActive_{};
     bool keystonePaused_{};
     bool applyingThemeContrast_{};

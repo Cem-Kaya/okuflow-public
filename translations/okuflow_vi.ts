@@ -28,6 +28,14 @@
         <translation>Hiển thị văn bản gốc từ camera</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>Giữ sắc độ của nền</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>Trên ảnh tĩnh và video đã tạm dừng, che chữ gốc bằng màu xung quanh khi độ tương phản đủ cao.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>Thời lượng xem lại video trực tiếp (phút)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Chọn Kết nối ChatGPT trong tab Trợ lý của chế độ Nâng cao để
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>Không thể thiết lập Claude. Hãy kiểm tra phiên bản Claude Code, trạng thái đăng nhập và kết nối Internet.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>Có bản cập nhật</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>Tự động kiểm tra bản cập nhật OkuFlow</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>Hỏi WinGet mỗi ngày một lần xem có phiên bản OkuFlow mới hơn không.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Kiểm tra bản cập nhật ngay</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>Hỏi WinGet ngay bây giờ xem có phiên bản OkuFlow mới hơn không.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>Trạng thái cập nhật</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>Cho biết phiên bản OkuFlow đã cài đặt và kết quả của lần kiểm tra cập nhật gần nhất.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>Đã có OkuFlow %1. Chọn để cập nhật bằng WinGet.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>Cập nhật OkuFlow lên %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow đóng lại, WinGet cài đặt bản cập nhật và OkuFlow mở lại.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>Cập nhật qua WinGet hoạt động khi OkuFlow được cài đặt bằng trình cài đặt riêng của OkuFlow hoặc bằng WinGet.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>Đã cài đặt OkuFlow %1.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>Đang kiểm tra bản cập nhật…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 là phiên bản mới nhất.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>Đã có OkuFlow %1. Chọn “Có bản cập nhật” ở góc trên bên trái để cài đặt.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>Không thể kiểm tra bản cập nhật. Hãy đảm bảo WinGet đã được cài đặt và máy tính đang kết nối Internet.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>Hãy dừng ghi hình trước khi cập nhật OkuFlow.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>Cập nhật OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>Đã có OkuFlow %1. Bạn đang dùng phiên bản %2.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow đóng lại, WinGet tải xuống và cài đặt bản cập nhật, sau đó OkuFlow mở lại. Windows có thể yêu cầu sự chấp thuận của quản trị viên.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>Cập nhật ngay</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>Ghi chú phát hành</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Để sau</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>Không thể bắt đầu cập nhật. Vui lòng thử lại sau.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>Đã cập nhật OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow đã được cập nhật lên phiên bản %1.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>Nếu Windows báo đã bảo vệ PC của bạn, hãy chọn “Thông tin khác”, rồi chọn “Vẫn chạy”.</translation>
     </message>
 </context>
 </TS>

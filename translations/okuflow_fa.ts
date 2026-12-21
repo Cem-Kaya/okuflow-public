@@ -28,6 +28,14 @@
         <translation>متن اصلی تصویر دوربین را نشان دهید</translation>
     </message>
     <message>
+        <source>Preserve background shading</source>
+        <translation>حفظ سایه‌روشن پس‌زمینه</translation>
+    </message>
+    <message>
+        <source>On still images and paused video, cover original letters with nearby colors when contrast allows.</source>
+        <translation>در تصاویر ثابت و ویدیوهای مکث‌شده، اگر تضاد کافی باشد حروف اصلی با رنگ‌های اطراف پوشانده می‌شوند.</translation>
+    </message>
+    <message>
         <source>Live recap duration (minutes)</source>
         <translation>مدت تماشای دوبارهٔ ویدیوی زنده (دقیقه)</translation>
     </message>
@@ -3952,6 +3960,118 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
     <message>
         <source>Could not set up Claude. Check your Claude Code version, sign-in and internet connection.</source>
         <translation>راه‌اندازی Claude انجام نشد. نسخهٔ Claude Code، وضعیت ورود به حساب و اتصال اینترنت را بررسی کنید.</translation>
+    </message>
+    <message>
+        <source>Update available</source>
+        <translation>به‌روزرسانی موجود است</translation>
+    </message>
+    <message>
+        <source>Check for OkuFlow updates automatically</source>
+        <translation>بررسی خودکار به‌روزرسانی‌های OkuFlow</translation>
+    </message>
+    <message>
+        <source>Asks WinGet once a day whether a newer OkuFlow is available.</source>
+        <translation>روزی یک بار از WinGet می‌پرسد که آیا نسخهٔ جدیدتری از OkuFlow موجود است.</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>بررسی فوری به‌روزرسانی‌ها</translation>
+    </message>
+    <message>
+        <source>Asks WinGet now whether a newer OkuFlow is available.</source>
+        <translation>همین حالا از WinGet می‌پرسد که آیا نسخهٔ جدیدتری از OkuFlow موجود است.</translation>
+    </message>
+    <message>
+        <source>Update status</source>
+        <translation>وضعیت به‌روزرسانی</translation>
+    </message>
+    <message>
+        <source>Reports the installed OkuFlow version and the result of the last update check.</source>
+        <translation>نسخهٔ نصب‌شدهٔ OkuFlow و نتیجهٔ آخرین بررسی به‌روزرسانی را نشان می‌دهد.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select to update with WinGet.</source>
+        <translation>OkuFlow %1 موجود است. برای به‌روزرسانی با WinGet انتخاب کنید.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow to %1</source>
+        <translation>به‌روزرسانی OkuFlow به %1</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet installs the update and OkuFlow opens again.</source>
+        <translation>OkuFlow بسته می‌شود، WinGet به‌روزرسانی را نصب می‌کند و OkuFlow دوباره باز می‌شود.</translation>
+    </message>
+    <message>
+        <source>Updates through WinGet work when OkuFlow was installed with its installer or WinGet.</source>
+        <translation>به‌روزرسانی از طریق WinGet زمانی کار می‌کند که OkuFlow با نصب‌کنندهٔ خودش یا با WinGet نصب شده باشد.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is installed.</source>
+        <translation>OkuFlow %1 نصب شده است.</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>در حال بررسی به‌روزرسانی‌ها…</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is up to date.</source>
+        <translation>OkuFlow %1 به‌روز است.</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. Select Update available at the top left to install it.</source>
+        <translation>OkuFlow %1 موجود است. برای نصب آن، «به‌روزرسانی موجود است» را در بالا سمت راست انتخاب کنید.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates. Make sure WinGet is installed and the PC is online.</source>
+        <translation>بررسی به‌روزرسانی‌ها ممکن نشد. مطمئن شوید WinGet نصب است و رایانه به اینترنت وصل است.</translation>
+    </message>
+    <message>
+        <source>Stop the recording before updating OkuFlow.</source>
+        <translation>پیش از به‌روزرسانی OkuFlow، ضبط را متوقف کنید.</translation>
+    </message>
+    <message>
+        <source>Update OkuFlow</source>
+        <translation>به‌روزرسانی OkuFlow</translation>
+    </message>
+    <message>
+        <source>OkuFlow %1 is available. You have %2.</source>
+        <translation>OkuFlow %1 موجود است. نسخهٔ شما %2 است.</translation>
+    </message>
+    <message>
+        <source>OkuFlow closes, WinGet downloads and installs the update, and OkuFlow opens again. Windows may ask for administrator approval.</source>
+        <translation>OkuFlow بسته می‌شود، WinGet به‌روزرسانی را دانلود و نصب می‌کند و OkuFlow دوباره باز می‌شود. ممکن است Windows تأیید مدیر را بخواهد.</translation>
+    </message>
+    <message>
+        <source>Update now</source>
+        <translation>اکنون به‌روزرسانی کنید</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>یادداشت‌های انتشار</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>حالا نه</translation>
+    </message>
+    <message>
+        <source>The update could not start. Try again later.</source>
+        <translation>به‌روزرسانی شروع نشد. بعداً دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <source>OkuFlow updated</source>
+        <translation>OkuFlow به‌روزرسانی شد</translation>
+    </message>
+    <message>
+        <source>OkuFlow was updated to version %1.</source>
+        <translation>OkuFlow به نسخهٔ %1 به‌روزرسانی شد.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>تأیید</translation>
+    </message>
+    <message>
+        <source>If Windows says it protected your PC, select More info, then Run anyway.</source>
+        <translation>اگر Windows اعلام کرد که از رایانه شما محافظت کرده است، «اطلاعات بیشتر» و سپس «در هر صورت اجرا شود» را انتخاب کنید.</translation>
     </message>
 </context>
 </TS>

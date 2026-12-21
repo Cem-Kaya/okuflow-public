@@ -361,7 +361,7 @@ inline void PaintGeometry()
     QCOMPARE(image,before); // ambiguous conflict leaves all original pixels
 }
 #if OKUFLOW_ENABLE_CUDA
-inline void GpuWindingInkWorkCap()
+inline void GpuWindingInkMatchesCpu()
 {
     QImage image(160,160,QImage::Format_ARGB32);image.fill(Qt::white);
     const auto q=TextQuad::FromRect({10,10,128,128});
@@ -386,18 +386,17 @@ inline void GpuWindingInkWorkCap()
     gpu::OrientedInkBounds(pixels.data,image.bytesPerLine(),image.width(),image.height(),desc.data,index.data,1,colors.data,result.data,stream.value);
     gpu::OrientedFit f{};QCOMPARE(cudaMemcpyAsync(&f,result.data,sizeof(f),cudaMemcpyDeviceToHost,stream.value),cudaSuccess);
     QCOMPARE(cudaStreamSynchronize(stream.value),cudaSuccess);
-    QCOMPARE(f.propagationPasses,gpu::kOrientedInkMaxPropagationPasses);
-    QVERIFY(!f.propagationComplete);QVERIFY(!f.fitted);
-    QCOMPARE(f.reason,gpu::OrientedFitReason::Incomplete);
-    QCOMPARE(f.u0,0.);QCOMPARE(f.u1,0.);QCOMPARE(f.v0,0.);QCOMPARE(f.v1,0.);
-    qInfo()<<"Winding ink: bounded incomplete GPU fit after"<<f.propagationPasses<<"passes; CPU exact fit retained.";
+    QCOMPARE(f.propagationPasses,1);
+    QVERIFY(f.propagationComplete);QVERIFY(f.fitted);
+    QCOMPARE(f.reason,gpu::OrientedFitReason::Fitted);
+    QCOMPARE(QRectF(10+f.u0,10+f.v0,f.u1-f.u0,f.v1-f.v0),cpu.Bounds());
 }
 inline void GpuGeometry()
 {
     uct_small_ink_test::Run(true);
     TiltedButtonColors(true);
     LooseInkPadding(true);
-    GpuWindingInkWorkCap();
+    GpuWindingInkMatchesCpu();
     for(const double angle : {-.35,.2,.65}) for(const bool perspective:{false,true}) {
         const auto q=Quad({80,80},angle,perspective); const auto image=Ink(q); auto word=Word(q);
         bool fitted{}; const auto cpu=FitOrientedWordInk(image,word,{Qt::black,Qt::white},&fitted); QVERIFY(fitted);
@@ -416,7 +415,7 @@ inline void GpuGeometry()
         gpu::OrientedFit f{};
         QCOMPARE(cudaMemcpyAsync(&f,result.data,sizeof(f),cudaMemcpyDeviceToHost,stream.value),cudaSuccess);
         QCOMPARE(cudaStreamSynchronize(stream.value),cudaSuccess); QVERIFY(f.fitted);
-        QVERIFY(f.propagationComplete);QVERIFY(f.propagationPasses<=gpu::kOrientedInkMaxPropagationPasses);
+        QVERIFY(f.propagationComplete);QCOMPARE(f.propagationPasses,1);
         QCOMPARE(f.reason,gpu::OrientedFitReason::Fitted);
         const auto at=[&](double x,double y){return q.points[0]+u*x+v*y+warp*((x/d.width)*(y/d.height));};
         const std::array<QPointF,4> gpuPoints{at(f.u0,f.v0),at(f.u1,f.v0),at(f.u1,f.v1),at(f.u0,f.v1)};

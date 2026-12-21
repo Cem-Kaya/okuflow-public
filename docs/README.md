@@ -87,6 +87,14 @@ records the captured-handoff baseline and exact new 6-second source identity.
 records the removal of ASCII lookalike vetoes, unchanged proof/notation limits
 and the CPU/GPU fixture scope.
 
+Run the [OCR measurement workflow](../tools/bench/README.md) or the
+[independent overlay workflow](../tools/bench/RERENDER.md) on demand. Both
+build outside the release and test matrix.
+
+[UCT recognition speed and accuracy](uct_recognition_performance.md) describes
+how the GPU processes dense labels, when it repeats uncertain reads and how to
+compare cached engines and rendered text on the same sources.
+
 [UCT coverage and stable placement](uct_coverage_stability_repair.md) documents
 file-path filtering, column/type-size separation, crop-fragment suppression,
 stable validated geometry, regional detector-omission continuity and actual

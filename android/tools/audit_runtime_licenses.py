@@ -28,7 +28,8 @@ def sha(data):
 
 def official_url(module, suffix):
     group, artifact, version = module.split(":")
-    host = "https://dl.google.com/dl/android/maven2" if group.startswith("androidx.") else "https://repo.maven.apache.org/maven2"
+    google = group.startswith(("androidx.", "com.google.android."))
+    host = "https://dl.google.com/dl/android/maven2" if google else "https://repo.maven.apache.org/maven2"
     return f"{host}/{group.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}{suffix}"
 
 
@@ -53,7 +54,7 @@ def embedded_notices(data, prefix="", depth=0):
             name = entry.filename
             if entry.is_dir():
                 continue
-            if re.search(r"(^|/)(license|notice|copying|copyright)[^/]*(/|$)", name, re.I):
+            if re.search(r"(^|/)(license|notice|copying|copyright|third_party_licenses\.txt)[^/]*(/|$)", name, re.I):
                 if entry.file_size > 1024 * 1024:
                     raise ValueError("Unexpected large notice")
                 result.append((prefix + name, archive.read(entry)))
@@ -90,6 +91,12 @@ def main():
     native_path = ANDROID / "licenses/graphics-path-native-review.json"
     native_bytes = native_path.read_bytes()
     native_review = json.loads(native_bytes)
+    # Binary-only Google Play libraries, accepted only at the reviewed versions
+    # and declared terms under the Google Play exception in LICENSE.
+    play_path = ANDROID / "licenses/google-play-review.json"
+    play_bytes = play_path.read_bytes()
+    play_review = json.loads(play_bytes)
+    proprietary = {entry["module"]: entry for entry in play_review["components"]}
 
     def review(item):
         module = item["module"]
@@ -112,9 +119,16 @@ def main():
             parent_pom = fetch(parent_url, cache, args.refresh)
             licenses, _ = pom_licenses(parent_pom)
             poms.append((parent, parent_url, parent_pom))
+        notices = embedded_notices(data)
+        if module in proprietary:
+            reviewed_terms = proprietary[module]["declaredLicenses"]
+            if sorted(value["name"] for value in licenses) != sorted(reviewed_terms):
+                raise ValueError("Google Play library terms differ from the review: " + module)
+            if not notices:
+                raise ValueError("Google Play library has no embedded license text: " + module)
+            return item, licenses, poms, notices, [], None, None
         if not licenses or any("apache" not in value["name"].lower() or "2.0" not in value["name"] for value in licenses):
             raise ValueError("License declaration requires independent review: " + module)
-        notices = embedded_notices(data)
         # Matching published sources are evidence for original copyright/NOTICE material,
         # rather than guessing attribution from artifact names or family descriptions.
         source_url = official_url(module, "-sources.jar")
@@ -132,6 +146,9 @@ def main():
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         reviewed = list(pool.map(review, entries))
+    resolved_play = {item["module"] for item, *_ in reviewed if item["module"] in proprietary}
+    if resolved_play != set(proprietary):
+        raise ValueError("Google Play review lists modules the release does not resolve: " + ", ".join(sorted(set(proprietary) - resolved_play)))
     ASSETS.mkdir(parents=True, exist_ok=True)
     (ASSETS / "texts").mkdir(exist_ok=True)
     EVIDENCE.mkdir(parents=True, exist_ok=True)
@@ -141,7 +158,9 @@ def main():
     lines = ["OkuFlow Camera — Open-source runtime licenses and attributions", "",
              "Exact release runtime artifacts are listed below. Original notices are retained verbatim.",
              "Source: https://github.com/Cem-Kaya/oku_flow", "",
-             "The application is available under the repository's GPL-3.0-only and commercial licensing terms.", ""]
+             "The application is available under the repository's GPL-3.0-only and commercial licensing terms,",
+             "with the additional permissions stated in its LICENSE.", ""]
+    open_lines, play_lines = [], []
     for item, licenses, poms, notices, copyrights, source_url, source_sha in reviewed:
         refs = []
         for module, url, content in poms:
@@ -154,12 +173,24 @@ def main():
             digest = sha(content)
             texts[digest] = content
             retained.append({"entry": original, "asset": f"texts/{digest}.txt", "sha256": digest})
-        components.append(dict(item, declaredLicenses=licenses, pomEvidence=refs,
-                               sourceEvidence={"url": source_url, "sha256": source_sha},
-                               retainedNotices=retained, copyrights=copyrights))
-        lines += [item["module"], "Artifact SHA-256: " + item["sha256"], "Declared license: " + "; ".join(x["name"] for x in licenses)]
-        lines += ["POM: " + value[1] for value in poms]
-        lines += copyrights + [""]
+        play = item["module"] in proprietary
+        component = dict(item, declaredLicenses=licenses, pomEvidence=refs, retainedNotices=retained, copyrights=copyrights)
+        if play:
+            component.update(licenseCategory="proprietary-google-play", sourceEvidence=None,
+                             permission=play_review["permission"], termsUrl=proprietary[item["module"]]["termsUrl"])
+        else:
+            component.update(sourceEvidence={"url": source_url, "sha256": source_sha})
+        components.append(component)
+        block = [item["module"], "Artifact SHA-256: " + item["sha256"], "Declared license: " + "; ".join(x["name"] for x in licenses)]
+        if play:
+            block += ["Terms: " + proprietary[item["module"]]["termsUrl"]]
+        block += ["POM: " + value[1] for value in poms]
+        block += copyrights + [""]
+        (play_lines if play else open_lines).extend(block)
+    lines += open_lines
+    if play_lines:
+        lines += ["Google Play libraries (proprietary, not open source)", "",
+                  play_review["conclusion"], "", *play_lines]
     if not texts:
         raise ValueError("No original license texts found")
     for digest, content in sorted(texts.items()):
@@ -169,6 +200,7 @@ def main():
     (ASSETS / "OKUFLOW_LICENSE.txt").write_bytes(project_license)
     lines += ["OkuFlow application license", project_license.decode("utf-8"), ""]
     (ASSETS / "GRAPHICS_PATH_NATIVE_REVIEW.json").write_bytes(native_bytes)
+    (ASSETS / "GOOGLE_PLAY_REVIEW.json").write_bytes(play_bytes)
     lines += ["AndroidX graphics-path native source/build and binary closure", native_review["module"],
               "Source commit: " + native_review["sourceCommit"], native_review["runtimeLink"],
               native_review["licenseConclusion"], *native_review["copyrights"], ""]
@@ -179,8 +211,10 @@ def main():
                 "components": components, "pomEvidence": evidence,
                 "assetFiles": {"OPEN_SOURCE_NOTICES.txt": sha(notice_bytes), "OKUFLOW_LICENSE.txt": sha(project_license),
                                "GRAPHICS_PATH_NATIVE_REVIEW.json": sha(native_bytes),
+                               "GOOGLE_PLAY_REVIEW.json": sha(play_bytes),
                                **{f"texts/{digest}.txt": digest for digest in sorted(texts)}},
                 "limits": ["Official artifact declarations and retained original material; not a legal opinion",
+                           "Google Play libraries are binary-only proprietary components under the LICENSE exception",
                            "Build tools/test-only dependencies are outside the APK runtime inventory",
                            "New artifact hashes or graph changes require a new review"]}
     (ASSETS / "runtime-review.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

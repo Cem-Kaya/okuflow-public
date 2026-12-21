@@ -1,5 +1,10 @@
 # UCT GPU recognition batches (development)
 
+The [current Medium path](uct_recognition_performance.md) can place multiple
+short labels in an N8 row. A **crop** is one source region to read. A **row**
+is one recognizer input. A **batch** is one network call. The original
+one-crop-per-row controls and historical results below remain separate.
+
 An additional [opt-in width policy](uct_recognizer_width.md) reduces padding
 within the same contiguous groups. It changes no model tier or default and
 requires its own prepared dynamic-width plans and cross-width quality evidence.

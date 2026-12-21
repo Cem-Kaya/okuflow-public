@@ -264,15 +264,20 @@ void MainWindow::UpdateSimpleChromeGeometry()
     }
     // Measurement above never resizes a visible peer. Commit only the selected
     // topology, retaining the real layouts/buttons while it stays unchanged.
+    // A pending update adds one full-width row below the mode controls.
+    const bool updateShown = updateButton_ && !updateButton_->isHidden();
+    const int topTopology = topRows * 2 + (updateShown ? 1 : 0);
     if (auto* top = qobject_cast<QGridLayout*>(topLeftPanel_->layout());
-        topLeftPanel_->property("topRows").toInt() != topRows) {
-        for (QWidget* widget : std::array<QWidget*, 3>{simpleModeButton_, advancedModeButton_,
-                                                       simpleTextClarityCheckbox_}) top->removeWidget(widget);
+        topLeftPanel_->property("topRows").toInt() != topTopology) {
+        for (QWidget* widget : std::array<QWidget*, 4>{simpleModeButton_, advancedModeButton_,
+                                                       simpleTextClarityCheckbox_, updateButton_})
+            if (widget) top->removeWidget(widget);
         top->addWidget(simpleModeButton_, 0, 0);
         top->addWidget(advancedModeButton_, topRows == 3 ? 1 : 0, topRows == 3 ? 0 : 1);
         top->addWidget(simpleTextClarityCheckbox_, topRows - 1, topRows == 1 ? 2 : 0,
                        1, topRows == 2 ? 2 : 1);
-        topLeftPanel_->setProperty("topRows", topRows);
+        if (updateButton_) top->addWidget(updateButton_, topRows, 0, 1, topRows == 1 ? 3 : topRows == 2 ? 2 : 1);
+        topLeftPanel_->setProperty("topRows", topTopology);
     }
     currentModeButton_->setMaximumWidth(modeRows == 1 ? QWIDGETSIZE_MAX : 220);
     currentModeButton_->setMinimumWidth(modeRows == 1 ? 220 : 120);

@@ -181,7 +181,9 @@ struct FixtureStream
 } // namespace
 #include "uct_geometry_test_cases.hpp"
 #include "uct_surface_test_cases.hpp"
+#include "uct_letter_cover_cases.hpp"
 #include "uct_ink_outline_cuda_cases.hpp"
+#include "uct_packing_cases.hpp"
 
 class PaddleTests final : public QObject
 {
@@ -1077,6 +1079,41 @@ class PaddleTests final : public QObject
         auto backend = CreatePaddleCpuRecognizer(directory.path());
         QCOMPARE(backend->Initialize().state, BackendState::kUnavailable);
     }
+    void immutableLetterCoversKeepLocalPaper() { uct_cover_test::Cpu(); uct_cover_test::Paint(); }
+    void gpuImmutableLetterCoversMatchCpu()
+    {
+#if OKUFLOW_ENABLE_CUDA
+        uct_cover_test::Gpu();
+#else
+        QSKIP("CUDA build required.");
+#endif
+    }
+    void packedRecognitionPreservesCropOrderAndBounds() { uct_packing_test::Planner(); }
+    void denseLabelsRequireWholeRegionAgreement() { uct_packing_test::LabelPolicy(); }
+    void gpuLabelMetadataDistinguishesSeamsAndSeparators()
+    {
+#if OKUFLOW_ENABLE_CUDA
+        uct_packing_test::LabelMetadata();
+#else
+        QSKIP("CUDA build required.");
+#endif
+    }
+    void gpuInferenceReplayReadsNewInputAndResets()
+    {
+#if OKUFLOW_ENABLE_CUDA
+        uct_packing_test::InferenceReplay();
+#else
+        QSKIP("CUDA build required.");
+#endif
+    }
+    void gpuPackedRecognitionSeparatesCropsAndTokens()
+    {
+#if OKUFLOW_ENABLE_CUDA
+        uct_packing_test::Kernels();
+#else
+        QSKIP("CUDA build required.");
+#endif
+    }
     void recognizerWidthPolicyKeepsBoundsAndOrderedGroups()
     {
         namespace width = recognizer_width;
@@ -1443,6 +1480,34 @@ class PaddleTests final : public QObject
             QCOMPARE(std::memcmp(countsA.data(), countsB.data(), countsA.size() * sizeof(int)), 0);
             // Seeded unwritten capacity is compared too; only active tokens
             // have semantic meaning, including partial failure's discarded data.
+            QCOMPARE(std::memcmp(tokensA.data(), tokensB.data(), bufferElementCount * sizeof(gpu::Token)), 0);
+            // Production CTC skips the padded suffix. Poison all previous
+            // results so stale state cannot pass a partial-width comparison.
+            QCOMPARE(upload(idB.data, resetIds), cudaSuccess);
+            QCOMPARE(upload(scoreB.data, resetScores), cudaSuccess);
+            QCOMPARE(upload(tokenB.data, resetTokens), cudaSuccess);
+            QCOMPARE(upload(countB.data, resetCounts), cudaSuccess);
+            gpu::DecodeBatch(logits.data, samples, steps, classes, boxes.data, first, canvas,
+                             idB.data+guard, scoreB.data+guard, tokenB.data+guard, countB.data+guard,
+                             stream.value, gpu::CtcExtent::Crop);
+            QCOMPARE(cudaGetLastError(), cudaSuccess);
+            QCOMPARE(download(idB.data, idsB), cudaSuccess);
+            QCOMPARE(download(scoreB.data, scoresB), cudaSuccess);
+            QCOMPARE(download(tokenB.data, tokensB), cudaSuccess);
+            QCOMPARE(download(countB.data, countsB), cudaSuccess);
+            QCOMPARE(cudaStreamSynchronize(stream.value), cudaSuccess);
+            for (int n = 0; n < samples; ++n) {
+                const int width = std::clamp(quads[first+n].validWidth, 0, canvas);
+                const int used = (steps * width + canvas - 1) / canvas;
+                for (int t = used; t < steps; ++t) {
+                    const int index = guard + n * steps + t;
+                    idsA[index] = resetIds[index];
+                    scoresA[index] = resetScores[index];
+                }
+            }
+            QCOMPARE(std::memcmp(idsA.data(), idsB.data(), bufferElementCount * sizeof(int)), 0);
+            QCOMPARE(std::memcmp(scoresA.data(), scoresB.data(), bufferElementCount * sizeof(float)), 0);
+            QCOMPARE(std::memcmp(countsA.data(), countsB.data(), countsA.size() * sizeof(int)), 0);
             QCOMPARE(std::memcmp(tokensA.data(), tokensB.data(), bufferElementCount * sizeof(gpu::Token)), 0);
             const int remainderTokens[]{0,1,1,1,2,3,3,3};
             const int expected = classes == 1 ? 0 : 4 * (steps/8) + remainderTokens[steps%8];
@@ -3097,6 +3162,14 @@ class PaddleTests final : public QObject
         QCOMPARE(reduced.pixelColor(100, 100), QColor(20, 40, 60));
 #else
         QSKIP("CUDA-only algorithm acceptance.");
+#endif
+    }
+    void gpuDetectorRunsMatchPixelConnectivity()
+    {
+#if OKUFLOW_ENABLE_CUDA
+        uct_packing_test::DetectorConnectivity();
+#else
+        QSKIP("CUDA build required.");
 #endif
     }
     void gpuDenseRegionSelectionIsDeterministic()

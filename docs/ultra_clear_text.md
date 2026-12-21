@@ -10,6 +10,12 @@ current owned inputs between baseline full reads when
 pixel/temporal admission and the separate paused selected/neighbour pair.
 Default is off; shadow observation alone executes no regional OCR.
 
+The [current GPU recognition path](uct_recognition_performance.md) keeps the
+selected models, skips unused decoding steps and can read several short
+numeric labels in one row. Each label retains its own geometry. An uncertain
+read can trigger one independent retry. These changes use the existing
+worker, with no additional model installation.
+
 See [GPU batch execution and measurement](uct_gpu_batching.md) for the wider
 recognizer profiles and their separate memory and latency evidence.
 
@@ -17,6 +23,21 @@ See [coverage and stable placement](uct_coverage_stability_repair.md) for the
 headline/file-path repair, independent column grouping and geometry retention
 through small OCR corrections. These are postprocessing/validation fixes;
 recognition-width experiments remain independently opt-in.
+
+## Preserve background shading
+
+Open **UCT advanced settings** and turn on **Preserve background shading**
+to keep the shading between letters on still images and paused video. The
+setting is saved, starts off, and changes the current overlay immediately.
+It does not start another read. **Show original** still hides all replacements.
+
+Where a word has a reliable upright fit, OkuFlow estimates the background
+above and below the letters. It covers the old strokes in those local colors
+and draws the replacement text. The usual solid background stays in use for
+flat paper, complex textures, uncertain fits, insufficient contrast and
+Windows high contrast. Live camera frames and temporally smoothed images keep
+the solid background. The setting does not affect the reading pane, screen
+reader text, word eligibility, document order or formula layout.
 
 ## Selected-video and held-frame authority (development)
 

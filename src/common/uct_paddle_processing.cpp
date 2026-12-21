@@ -1,6 +1,7 @@
 #include "okuflow/common/uct_paddle.hpp"
 #include "okuflow/common/uct_model_pins.hpp"
 #include "uct_runtime_paths.hpp"
+#include "uct_paddle_merge.hpp"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -208,19 +209,37 @@ double PaddleRecognitionHeight(const PaddleQuad& line) {
 void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line,
                              QRect region, QSize source)
 {
-    const bool detail = region.size() != source;
+    detail::PaddleMergeAccumulator(output).Append(std::move(line),region,source);
+}
+
+void detail::PaddleMergeAccumulator::Row::Include(const QRectF& rect)
+{
+    // Do not use this rejection for invalid geometry or coordinates far
+    // outside the source domain. Leave those to the exact word tests.
+    if (!(rect.isValid() && rect.left() > -1e6 && rect.top() > -1e6 &&
+          rect.right() < 1e6 && rect.bottom() < 1e6)) {
+        bounded = false;
+        return;
+    }
+    bounds = bounds.united(rect.adjusted(-.5, -.5, .5, .5));
+}
+
+bool detail::PaddleMergeAccumulator::Row::BeyondBaseline(
+    QPointF center, QPointF across, double distance) const
+{
+    if (!bounded) return false;
+    const auto radius = .5 * (bounds.width() * std::abs(across.x()) +
+                              bounds.height() * std::abs(across.y()));
+    return std::abs(QPointF::dotProduct(bounds.center() - center, across)) > radius + distance;
+}
+
+void detail::PaddleMergeAccumulator::Append(RecognizedLine line, QRect region, QSize source, Priority priority)
+{
+    const bool detailRegion = region.size() != source;
     // Rotated words compare their detector shapes. Bounding boxes of
     // neighbouring tilted lines overlap even where the text does not.
     const auto geometry = [](const RecognizedWord& word) {
         return word.quadPx.valid ? word.quadPx : TextQuad::FromRect(word.boundsPx);
-    };
-    struct WordGeometry {
-        TextQuad shape;
-        QRectF bounds;
-        std::optional<double> area;
-        double angle{}, height{};
-        QPointF center;
-        bool rowReady{}, overlap{};
     };
     const auto makeGeometry = [&](const RecognizedWord& word) {
         WordGeometry result;
@@ -239,30 +258,33 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
         value.center = value.shape.Center();
         value.rowReady = true;
     };
-    // The cache belongs to this call and follows the original line/word
-    // indices until the final prune/sort. Oversize caller-supplied output
-    // keeps the uncached decisions rather than acquiring an unbounded cache.
+    // Bound both live words and spare allocation. Oversize callers use the
+    // same geometry decisions without caching, including subsequent crops.
     constexpr std::size_t maximumCachedWords = 8192;
-    std::size_t cachedWords = 0;
-    std::size_t cachedCapacity = 0;
-    bool cached = output.size() <= 1024;
-    for (const auto& row : output) {
-        if (!cached || std::size_t(row.words.size()) > maximumCachedWords - cachedWords) {
-            cached = false;
-            break;
+    if (!initialized) {
+        initialized=true;
+        cached=output.size()<=1024;
+        for (const auto& row : std::as_const(output)) {
+            if (!cached || std::size_t(row.words.size()) > maximumCachedWords-cachedWords) {
+                cached=false;
+                break;
+            }
+            cachedWords+=std::size_t(row.words.size());
         }
-        cachedWords += std::size_t(row.words.size());
-    }
-    std::vector<std::vector<WordGeometry>> cache;
-    if (cached) {
-        cache.resize(std::size_t(output.size()));
-        for (qsizetype index = 0; index < output.size(); ++index) {
-            auto& row = cache[std::size_t(index)];
-            row.reserve(std::size_t(output[index].words.size()));
-            cachedCapacity += row.capacity();
-            for (const auto& old : output[index].words) row.push_back(makeGeometry(old));
+        if (cached) {
+            cache.resize(std::size_t(output.size()));
+            for (qsizetype index=0; index<output.size(); ++index) {
+                const auto& words=std::as_const(output)[index].words;
+                auto& row=cache[std::size_t(index)].words;
+                row.reserve(std::size_t(words.size()));
+                cachedCapacity+=row.capacity();
+                for (const auto& old : words) {
+                    row.push_back(makeGeometry(old));
+                    cache[std::size_t(index)].Include(row.back().bounds);
+                }
+            }
+            if (cachedCapacity>maximumCachedWords) { cached=false; cache.clear(); }
         }
-        if (cachedCapacity > maximumCachedWords) { cached = false; cache.clear(); }
     }
     const auto overlaps = [&](const RecognizedWord& a, const RecognizedWord& b,
                               WordGeometry& ga, WordGeometry& gb) {
@@ -285,45 +307,6 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
             (longText.startsWith(shortText) || longText.endsWith(shortText));
         return fragment;
     };
-    const auto rowDistance = [&](qsizetype index, WordGeometry& wordGeometry) {
-        double best = std::numeric_limits<double>::max();
-        prepareRow(wordGeometry);
-        const TextQuad& wordShape = wordGeometry.shape;
-        const double angle = wordGeometry.angle;
-        const QPointF along(std::cos(angle), std::sin(angle)), across(-along.y(), along.x());
-        const auto extent = [&](const TextQuad& quad) {
-            double low = std::numeric_limits<double>::max(), high = std::numeric_limits<double>::lowest();
-            for (const QPointF& point : quad.points) {
-                const double t = QPointF::dotProduct(point, along);
-                low = std::min(low, t); high = std::max(high, t);
-            }
-            return std::pair{low, high};
-        };
-        const auto [wordLow, wordHigh] = extent(wordShape);
-        const auto& row = output[index];
-        for (qsizetype wi = 0; wi < row.words.size(); ++wi) {
-            WordGeometry local;
-            auto& oldGeometry = cached ? cache[std::size_t(index)][std::size_t(wi)] :
-                (local = makeGeometry(row.words[wi]));
-            prepareRow(oldGeometry);
-            const TextQuad& oldShape = oldGeometry.shape;
-            // Differently tilted text is a different line even when the
-            // bounding boxes of the two rotated rows interleave.
-            double turn = std::abs(oldGeometry.angle - angle);
-            turn = std::fmod(turn, std::numbers::pi);
-            if (std::min(turn, std::numbers::pi - turn) > .175) continue;
-            const double small = std::min(oldGeometry.height, wordGeometry.height);
-            const double large = std::max(oldGeometry.height, wordGeometry.height);
-            const double dy = std::abs(QPointF::dotProduct(oldGeometry.center - wordGeometry.center, across));
-            const auto [oldLow, oldHigh] = extent(oldShape);
-            const double gap = std::max({0.0, oldLow - wordHigh, wordLow - oldHigh});
-            // Match a nearby word of comparable type size. A row's union
-            // must not bridge another column or pull a title into code text.
-            if (small > 0 && small >= .5 * large && dy <= .35 * large && gap <= 4 * small)
-                best = std::min(best, gap + 4 * dy);
-        }
-        return best;
-    };
     // Only refused ribbon geometry carries a hard envelope. Ordinary padded
     // rectangle words may also have larger protection: that is not evidence
     // of a curve. A replacement carrying an unresolved ribbon mask remains
@@ -338,7 +321,7 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
     for (auto word : line.words) {
         // Overlapping crops supply complete words instead of cut-edge fragments.
         constexpr double margin = kDetailCropEdgeMarginPx;
-        if (detail && ((region.left() > 0 && word.boundsPx.left() < margin) ||
+        if (detailRegion && ((region.left() > 0 && word.boundsPx.left() < margin) ||
             (region.top() > 0 && word.boundsPx.top() < margin) ||
             (region.x() + region.width() < source.width() && word.boundsPx.right() > region.width() - margin) ||
             (region.y() + region.height() < source.height() && word.boundsPx.bottom() > region.height() - margin))) continue;
@@ -352,18 +335,20 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
         bool use = true;
         qsizetype dropLine = -1, dropWord = -1;
         QRectF inheritedProtection;
-        qsizetype target = -1;
+        qsizetype target = -1, lastOverlap = -1;
         for (qsizetype index = 0; index < output.size(); ++index) {
+            if (cached && !cache[std::size_t(index)].MayOverlap(wordGeometry.bounds)) continue;
             const auto& words = std::as_const(output)[index].words;
             for (qsizetype wi = 0; wi < words.size(); ++wi) {
                 const auto& old = words[wi];
                 WordGeometry local;
-                auto& oldGeometry = cached ? cache[std::size_t(index)][std::size_t(wi)] :
+                auto& oldGeometry = cached ? cache[std::size_t(index)].words[std::size_t(wi)] :
                     (local = makeGeometry(old));
                 oldGeometry.overlap = overlaps(word, old, wordGeometry, oldGeometry);
                 if (!oldGeometry.overlap) continue;
                 if (target < 0) target = index;
-                if (word.confidence < old.confidence ||
+                lastOverlap=index;
+                if (priority == Priority::FillGaps || word.confidence < old.confidence ||
                     (word.disposition != TokenDisposition::kCandidate && old.disposition == TokenDisposition::kCandidate)) {
                     use = false;
                     dropLine = index;
@@ -385,19 +370,69 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
             }
             continue;
         }
-        if (target < 0 && preferredLine >= 0 &&
-            rowDistance(preferredLine, wordGeometry) < std::numeric_limits<double>::max())
-            target = preferredLine;
         qsizetype emptyLine = -1;
         if (target < 0) {
-            double best = std::numeric_limits<double>::max();
-            for (qsizetype index = 0; index < output.size(); ++index) {
-                const auto& words = output[index].words;
-                if (words.isEmpty()) { emptyLine = index; continue; }
-                const double distance = rowDistance(index, wordGeometry);
-                if (distance < best) {
-                    best = distance;
-                    target = index;
+            // All old words are projected onto this same baseline. Form its
+            // axes and extent once, even when the page has hundreds of rows.
+            prepareRow(wordGeometry);
+            const TextQuad& wordShape = wordGeometry.shape;
+            const double angle = wordGeometry.angle;
+            const QPointF along(std::cos(angle), std::sin(angle)), across(-along.y(), along.x());
+            const auto extent = [&](const TextQuad& quad) {
+                double low = std::numeric_limits<double>::max(), high = std::numeric_limits<double>::lowest();
+                for (const QPointF& point : quad.points) {
+                    const double t = QPointF::dotProduct(point, along);
+                    low = std::min(low, t); high = std::max(high, t);
+                }
+                return std::pair{low, high};
+            };
+            const auto [wordLow, wordHigh] = extent(wordShape);
+            constexpr double sizeRatio = .5, maxOffset = .35;
+            // A qualifying old height cannot exceed newHeight / sizeRatio.
+            // Project the whole row onto this word's perpendicular first.
+            const double reach = maxOffset * wordGeometry.height / sizeRatio;
+            const auto rowDistance = [&](qsizetype index) {
+                double best = std::numeric_limits<double>::max();
+                if (cached && cache[std::size_t(index)].BeyondBaseline(wordGeometry.center, across, reach))
+                    return best;
+                const auto& row = output[index];
+                for (qsizetype wi = 0; wi < row.words.size(); ++wi) {
+                    WordGeometry local;
+                    auto& oldGeometry = cached ? cache[std::size_t(index)].words[std::size_t(wi)] :
+                        (local = makeGeometry(row.words[wi]));
+                    prepareRow(oldGeometry);
+                    const TextQuad& oldShape = oldGeometry.shape;
+                    // Differently tilted text is a different line even when the
+                    // bounding boxes of the two rotated rows interleave.
+                    double turn = std::abs(oldGeometry.angle - angle);
+                    if (turn>=std::numbers::pi) turn=std::fmod(turn,std::numbers::pi);
+                    if (std::min(turn, std::numbers::pi - turn) > .175) continue;
+                    const double small = std::min(oldGeometry.height, wordGeometry.height);
+                    const double large = std::max(oldGeometry.height, wordGeometry.height);
+                    const double dy = std::abs(QPointF::dotProduct(oldGeometry.center - wordGeometry.center, across));
+                    if (!(small > 0 && small >= sizeRatio * large && dy <= maxOffset * large)) continue;
+                    const auto [oldLow, oldHigh] = extent(oldShape);
+                    const double gap = std::max({0.0, oldLow - wordHigh, wordLow - oldHigh});
+                    // Match a nearby word of comparable type size. A row's union
+                    // must not bridge another column or pull a title into code text.
+                    if (gap <= 4 * small)
+                        best = std::min(best, gap + 4 * dy);
+                }
+                return best;
+            };
+            if (preferredLine >= 0 &&
+                rowDistance(preferredLine) < std::numeric_limits<double>::max())
+                target = preferredLine;
+            if (target < 0) {
+                double best = std::numeric_limits<double>::max();
+                for (qsizetype index = 0; index < output.size(); ++index) {
+                    const auto& words = output[index].words;
+                    if (words.isEmpty()) { emptyLine = index; continue; }
+                    const double distance = rowDistance(index);
+                    if (distance < best) {
+                        best = distance;
+                        target = index;
+                    }
                 }
             }
         }
@@ -412,13 +447,18 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
                 if (cached) cache.emplace_back();
             }
         }
-        for (qsizetype index = 0; index < output.size(); ++index) {
+        // With no overlaps this loop is empty. A matching target is
+        // always the first overlap, unchanged by the row-distance scan.
+        for (qsizetype index = target; index <= lastOverlap; ++index) {
+            // Skip exactly the rows skipped in the first scan. Their saved
+            // overlap bits can still belong to a previous, rejected word.
+            if (cached && !cache[std::size_t(index)].MayOverlap(wordGeometry.bounds)) continue;
             auto& words = output[index].words;
             if (cached) {
                 // A usable word completed the entire first scan with no
                 // output mutations. Reuse exactly those decisions; empty
                 // rows keep their indices until the end of this call.
-                auto& row = cache[std::size_t(index)];
+                auto& row = cache[std::size_t(index)].words;
                 qsizetype kept = 0;
                 for (qsizetype wi = 0; wi < words.size(); ++wi) {
                     if (row[std::size_t(wi)].overlap) {
@@ -434,6 +474,8 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
                     }
                     ++kept;
                 }
+                if (kept==words.size()) continue;
+                cache[std::size_t(index)].sorted=false;
                 words.erase(words.begin() + kept, words.end());
                 row.resize(std::size_t(kept));
             } else {
@@ -457,13 +499,15 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
         }
         output[target].words.push_back(std::move(word));
         if (cached) {
-            auto& row = cache[std::size_t(target)];
+            cache[std::size_t(target)].sorted=false;
+            auto& row = cache[std::size_t(target)].words;
             // Deleted rows may retain spare vector capacity. Account for that
             // too, so repeatedly moving words between rows cannot grow the
-            // call-local cache past the limit.
+            // job-local cache past the limit.
             if (row.size() == row.capacity() && cachedCapacity < maximumCachedWords) {
                 const auto oldCapacity = row.capacity();
-                row.reserve(row.size() + 1);
+                const auto remaining=maximumCachedWords-cachedCapacity;
+                row.reserve(row.size()+std::min(remaining,std::max<std::size_t>(1,row.size())));
                 cachedCapacity += row.capacity() - oldCapacity;
             }
             if (cachedWords == maximumCachedWords || cachedCapacity > maximumCachedWords ||
@@ -471,25 +515,49 @@ void PaddleMergeRecognition(QVector<RecognizedLine>& output, RecognizedLine line
                 cached = false;
                 cache.clear();
             } else {
+                cache[std::size_t(target)].Include(wordGeometry.bounds);
                 row.push_back(std::move(wordGeometry));
                 ++cachedWords;
             }
         }
         preferredLine = target;
     }
-    output.erase(std::remove_if(output.begin(), output.end(), [](const auto& l) {
-        return l.words.isEmpty();
-    }), output.end());
-    // Reading order along the row's own baseline (left edge when upright).
-    for (auto& row : output) {
-        const double angle = QuadAngle(geometry(row.words.first()));
-        const QPointF along(std::cos(angle), std::sin(angle));
-        std::stable_sort(row.words.begin(), row.words.end(), [&](const auto& a, const auto& b) {
-            if (!a.quadPx.valid && !b.quadPx.valid) return a.boundsPx.left() < b.boundsPx.left();
-            return QPointF::dotProduct(geometry(a).points[0], along) <
-                   QPointF::dotProduct(geometry(b).points[0], along);
-        });
+    // Compact empty rows without losing their parallel geometry. A new
+    // first word can change the next sort's axis, even on a later append
+    // that leaves this row otherwise untouched.
+    qsizetype kept=0;
+    for (qsizetype index=0; index<output.size(); ++index) {
+        auto& row=output[index];
+        Row* saved=cached ? &cache[std::size_t(index)] : nullptr;
+        if (row.words.isEmpty()) {
+            if (saved) cachedCapacity-=saved->words.capacity();
+            continue;
+        }
+        if (row.words.size()>1 && (!saved || !saved->sorted)) {
+            const double angle=QuadAngle(geometry(row.words.first()));
+            const QPointF along(std::cos(angle),std::sin(angle));
+            std::stable_sort(row.words.begin(),row.words.end(),[&](const auto& a,const auto& b) {
+                if (!a.quadPx.valid && !b.quadPx.valid) return a.boundsPx.left()<b.boundsPx.left();
+                return QPointF::dotProduct(geometry(a).points[0],along) <
+                       QPointF::dotProduct(geometry(b).points[0],along);
+            });
+            if (saved) {
+                saved->sorted=QuadAngle(geometry(row.words.first()))==angle;
+                saved->words.clear();
+                for (const auto& word : std::as_const(row.words)) {
+                    saved->words.push_back(makeGeometry(word));
+                    if (word.quadPx.valid!=row.words.first().quadPx.valid) saved->sorted=false;
+                }
+            }
+        }
+        if (kept!=index) {
+            output[kept]=std::move(row);
+            if (saved) cache[std::size_t(kept)]=std::move(*saved);
+        }
+        ++kept;
     }
+    output.resize(kept);
+    if (cached) cache.resize(std::size_t(kept));
 }
 
 std::vector<float> PaddleNormalize(const QImage &image, QSize target, bool detection)

@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">Ultraširokoúhlý fotoaparát</string>
     <string name="camera_main">Hlavní fotoaparát</string>
     <string name="camera_telephoto">Fotoaparát s teleobjektivem</string>
+    <string name="play_update_title">K dispozici je aktualizace</string>
+    <string name="play_update_body">Na Google Play je novější verze aplikace OkuFlow Fotoaparát. Aktualizujte ji, aby dál fungovala s OkuFlow ve vašem počítači.</string>
+    <string name="play_update_action">Aktualizovat na Google Play</string>
 </resources>

@@ -109,4 +109,7 @@
     <string name="camera_ultrawide">Ultrawide camera</string>
     <string name="camera_main">Main camera</string>
     <string name="camera_telephoto">Telephoto camera</string>
+    <string name="play_update_title">Update available</string>
+    <string name="play_update_body">A newer OkuFlow Camera is on Google Play. Update it so it keeps working with OkuFlow on your PC.</string>
+    <string name="play_update_action">Update on Google Play</string>
 </resources>

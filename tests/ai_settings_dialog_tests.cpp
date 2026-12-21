@@ -291,12 +291,22 @@ void AiSettingsDialogTests::acpProviderPreservesHiddenCodexPreferences()
     QCOMPARE(result.codexExecutablePath, initial.codexExecutablePath);
     QCOMPARE(result.codexModel, initial.codexModel);
     QCOMPARE(result.codexReasoningEffort, initial.codexReasoningEffort);
+    // The dialog has closed after Save, so visibility is checked against it.
+    // Control is a Codex-only setting, hidden with the coding options while
+    // ACP is selected. Turning it on still saves coding and internet off.
     auto* control=dialog.findChild<QCheckBox*>(QStringLiteral("agentControlEnabled"));
-    QVERIFY(control);control->setChecked(true);
-    QVERIFY(!coding->isEnabled());
+    QVERIFY(control);
+    QVERIFY(!control->isVisibleTo(&dialog));
+    control->setChecked(true);
     QVERIFY(!dialog.result().codexCodingEnabled);
     QVERIFY(!dialog.result().codexInternetEnabled);
     QVERIFY(dialog.result().agentControlEnabled);
+    // Back on Codex, the visible coding option is off and locked while control is on.
+    provider->setCurrentIndex(provider->findData(QStringLiteral("codex")));
+    QVERIFY(control->isVisibleTo(&dialog));
+    QVERIFY(coding->isVisibleTo(&dialog));
+    QVERIFY(!coding->isEnabled());
+    QVERIFY(!coding->isChecked());
 
 }
 

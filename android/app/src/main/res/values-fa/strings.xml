@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">دوربین فوق عریض</string>
     <string name="camera_main">دوربین اصلی</string>
     <string name="camera_telephoto">دوربین تله‌فوتو</string>
+    <string name="play_update_title">به‌روزرسانی موجود است</string>
+    <string name="play_update_body">نسخهٔ جدیدتری از OkuFlow دوربین در Google Play موجود است. آن را به‌روزرسانی کنید تا همچنان با OkuFlow روی رایانهٔ شما کار کند.</string>
+    <string name="play_update_action">به‌روزرسانی در Google Play</string>
 </resources>

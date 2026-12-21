@@ -1,4 +1,5 @@
 #include "uct_text_internal.hpp"
+#include "uct_letter_cover_image.hpp"
 
 namespace okuflow::uct {
 
@@ -372,6 +373,7 @@ struct RecognitionScheduler::State {
                     const LineColors colors = MeasureLineColors(pixels, bounds.toAlignedRect());
                     result.lineColors.push_back(colors);
                     for (RecognizedWord& word : line.words) {
+                        word.cover.reset();
                         if (word.protectedBoundsPx.isEmpty()) word.protectedBoundsPx = word.boundsPx;
                         word.colors = MeasureLineColors(pixels, word.boundsPx.toAlignedRect(),
                             (word.fromRibbon || QuadIsRotated(word.quadPx)) ? &word.quadPx : nullptr);
@@ -389,8 +391,12 @@ struct RecognitionScheduler::State {
                             if (word.quadPx.valid) word.quadPx = TextQuad::FromRect(word.boundsPx);
                         }
                         if(surface&&word.inkFitted){
-                            word.quadPx=RefineWordSurface(pixels,word,*word.colors);
+                            const bool upright=!word.fromRibbon && !QuadIsRotated(word.quadPx);
+                            bool refined=false;
+                            word.quadPx=RefineWordSurface(pixels,word,*word.colors,&refined);
                             word.boundsPx=word.quadPx.Bounds();
+                            if (upright && !refined && CanMeasureCover(job.stamp))
+                                word.cover=MeasureLetterCover(pixels,word);
                         }
                     }
                 }

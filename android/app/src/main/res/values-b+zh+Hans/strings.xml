@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">超广角摄像头</string>
     <string name="camera_main">主摄像头</string>
     <string name="camera_telephoto">长焦摄像头</string>
+    <string name="play_update_title">有可用更新</string>
+    <string name="play_update_body">Google Play 上有更新版本的 OkuFlow 相机。请更新，以便继续与电脑上的 OkuFlow 配合使用。</string>
+    <string name="play_update_action">在 Google Play 上更新</string>
 </resources>

@@ -16,6 +16,23 @@ inline constexpr char kCacheTag[] = "-rec-width-v1-buckets128-256-512-1024-min1x
 inline constexpr char kFixedToken[] = "fixed1024";
 inline constexpr char kBucketedToken[] = "bucketed";
 
+// Used only for short-crop prefixes. The sum of squares and the
+// comparison stay in range for 128 crops of at most 160 pixels.
+struct Spread {
+    int count{};
+    long long sum{}, squares{};
+    OKUFLOW_UCT_WIDTH_HD void Add(int width) {
+        ++count;
+        sum += width;
+        squares += width * width;
+    }
+    OKUFLOW_UCT_WIDTH_HD bool Uniform() const {
+        // Coefficient of variation at most one sixth. Avoid both rounding
+        // the mean and taking a square root on the device.
+        return count > 0 && 36 * (count * squares - sum * sum) <= sum * sum;
+    }
+};
+
 OKUFLOW_UCT_WIDTH_HD inline bool IsCanvas(int width)
 {
     return width == 128 || width == 256 || width == 512 || width == 1024;

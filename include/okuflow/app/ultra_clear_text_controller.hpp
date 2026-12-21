@@ -308,6 +308,7 @@ public:
     void RequestFormula();
     void ClearFormula();
     void SetShowOriginal(bool showOriginal);
+    void SetPreserveBackground(bool enabled);
 
     // Selected media uses the same recognition scheduler as live input.
     // A successful selection recognizes its owned complete scene once, then

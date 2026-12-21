@@ -101,4 +101,7 @@
     <string name="camera_ultrawide">超広角カメラ</string>
     <string name="camera_main">メインカメラ</string>
     <string name="camera_telephoto">望遠カメラ</string>
+    <string name="play_update_title">アップデートがあります</string>
+    <string name="play_update_body">Google Play に新しい OkuFlow カメラがあります。PC 上の OkuFlow と引き続き使えるように更新してください。</string>
+    <string name="play_update_action">Google Play で更新</string>
 </resources>

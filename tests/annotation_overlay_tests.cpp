@@ -397,7 +397,11 @@ void AnnotationOverlayTests::assistantReadingActionsAndSafeDefault()
     QCOMPARE(*(composer+1),read);
     QCOMPARE(*(composer+2),chat.chatView()->attachmentCheckbox());
     QCOMPARE(*(composer+3),chat.chatView()->sendButton());
-    QVERIFY(chat.findChildren<QComboBox*>().isEmpty());
+    // The harness, model and effort pickers exist but stay hidden until the
+    // app supplies provider choices; a plain reading answer shows none.
+    auto* choices = chat.findChild<QFrame*>(QStringLiteral("chatChoices"));
+    QVERIFY(choices && choices->isHidden());
+    for (auto* combo : chat.findChildren<QComboBox*>()) QVERIFY(!combo->isVisible());
     QCOMPARE(placement->menu()->actions().size(), 3);
     QSignalSpy speech(chat.chatView(), &AssistantChatView::ChatReadAloudRequested);
     read->click();

@@ -190,6 +190,7 @@ struct CameraWorkingSet {
 struct PersistentSettings {
     // UCT preference is shared across quick modes; Text Clarity gates runtime use.
     bool ultraClearTextEnabled{false};
+    bool ultraClearTextPreserveBackground{false};
     // Model preferences persist; show-original remains session-only.
     uct::ModelSettings ultraClearTextModels;
     // UI language preference: a supported code from app_language.hpp (an
@@ -233,6 +234,10 @@ struct PersistentSettings {
     QString annotationShapeKind{QStringLiteral("rectangle")};
     int annotationTextSizePixels{36};
     bool setupAssistantDeclined{false};
+    // Daily WinGet check for a newer OkuFlow (installed copies only).
+    bool automaticUpdateChecks{true};
+    // Installed version that last ran; a newer one announces the update once.
+    QString lastRunVersion;
     QString selectedPresetId;
     AdvancedConfig currentConfig{};
     color_schemes::ColorScheme customColorScheme{};

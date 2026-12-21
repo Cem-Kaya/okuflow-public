@@ -29,6 +29,8 @@ Maven Central metadata, and Google's stable SDK catalog on 2026-10-11.
 | Activity Compose | 1.13.0 | Gradle dependency cache |
 | Lifecycle runtime Compose / ViewModel Compose | 2.11.0 | Gradle dependency cache |
 | Core KTX | 1.19.1 | Gradle dependency cache |
+| Google Play In-App Updates (`com.google.android.play:app-update`) | 2.1.0 | Gradle dependency cache; proprietary, see `licenses/README.md` |
+| Fragment (constraint for the Play libraries) | 1.8.9 | Gradle dependency cache |
 | JUnit (JVM tests) | 4.13.2 | Gradle dependency cache |
 
 Paths beginning with `Sdk\` are relative to `%LOCALAPPDATA%\Android\Sdk`.
@@ -36,9 +38,11 @@ Gradle runs on JDK 21; Java and Kotlin emit JVM 17 bytecode. `minSdk` is 30,
 `compileSdk` is release 37 with minor API level 2, and `targetSdk` is 37 (Android
 target behavior uses the major API level). The install application id is
 `com.okuflow` (Play/install application id); Kotlin/resource namespace and class
-paths stay `com.okuflow.camera`. Prepared version code 6, version name `0.1.5` (the phone-link recovery
+paths stay `com.okuflow.camera`. Prepared version code 7, version name `0.1.6` (the Google Play update
+banner and in-app update). Code 6 / `0.1.5` (the phone-link recovery
 changes: lock-screen visibility on a computer launch, the paused status
-answer, Pause withdrawing that visibility). Code 5 / `0.1.4` is the last Alpha CLI commit before it.
+answer, Pause withdrawing that visibility) is the last Alpha CLI commit
+before it, and code 5 / `0.1.4` the one before that.
 The code-4 / `0.1.3` Alpha CLI commit and last verified Console publication
 code 3 / `0.1.2` are separate artifacts with separate acceptance evidence.
 NDK and CMake are installed for the later native processing stage; no native
