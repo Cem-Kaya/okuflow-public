@@ -9,15 +9,22 @@ param(
     [Parameter(Mandatory,ParameterSetName='Release')][string]$ReleaseName,
     [Parameter(Mandatory,ParameterSetName='Release')][string]$ReleaseNotesPath,
     [Parameter(ParameterSetName='Release')][switch]$Publish,
+    # Production only: share of users who get the update first (staged
+    # rollout). 100 releases it to everyone once Google's review passes.
+    [Parameter(ParameterSetName='Release')][ValidateRange(1,100)][int]$RolloutPercent=100,
     [ValidatePattern('^[a-zA-Z0-9_.:-]+$')][string]$Track='alpha',
     [ValidatePattern('^[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+$')][string]$PackageName='com.okuflow',
     [string]$Profile=$env:OKUFLOW_ANDROID_PLAY_PROFILE,
     [string]$EvidenceDirectory=(Join-Path $env:LOCALAPPDATA 'OkuFlow\google-play\release-evidence')
 )
 . (Join-Path $PSScriptRoot 'google-play\publisher_helpers.ps1')
-if ($Track -eq 'production' -or $Track.EndsWith(':production')) {
-    throw 'This helper publishes testing tracks only; production is not authorized.'
-}
+# Production is named explicitly with -Track production (the owner decided on
+# 2026-12-21 to publish there directly). The service account needs Play's
+# "Release to production" permission for it. Form-factor production tracks
+# (for example wear:production) are not used by OkuFlow Camera.
+$production = $Track -eq 'production'
+if (-not $production -and $Track.EndsWith(':production')) { throw "Unsupported production track '$Track'." }
+if ($RolloutPercent -ne 100 -and -not $production) { throw '-RolloutPercent applies to production only.' }
 $evidence=[IO.Path]::GetFullPath($EvidenceDirectory)
 $privateRoot=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'OkuFlow'))+'\'
 if (-not $evidence.StartsWith($privateRoot,[StringComparison]::OrdinalIgnoreCase)) {
@@ -76,16 +83,17 @@ try {
         throw 'Google accepted a different bundle version or digest; no track will be committed.'
     }
     $release=@{name=$ReleaseName;versionCodes=@([string]$VersionCode);status='completed';releaseNotes=$notes}
+    if ($RolloutPercent -lt 100) { $release.status='inProgress'; $release.userFraction=$RolloutPercent/100.0 }
     Invoke-AndroidPlayRequest 'PUT' $trackPath $token @{track=$Track;releases=@($release)} | Out-Null
     Invoke-AndroidPlayRequest 'POST' ($editPath+':validate') $token | Out-Null
-    Write-Output 'PASS: Google validated the testing-track edit.'
+    Write-Output "PASS: Google validated the $Track edit$(if ($RolloutPercent -lt 100) { " ($RolloutPercent% staged rollout)" })."
     if ($Publish) {
         Invoke-AndroidPlayRequest 'POST' ($editPath+':commit') $token | Out-Null
         $committed=$true
         Write-Output "COMMITTED: $PackageName code $VersionCode to $Track. Google review/availability remain separate."
     } else { Write-Output 'VALIDATE ONLY: no track publication committed; uploaded bundles may remain in Play.' }
     New-Item -ItemType Directory -Path $evidence -Force | Out-Null
-    @{package=$PackageName;track=$Track;versionCode=$VersionCode;sha256=$hash;committed=$committed;
+    @{package=$PackageName;track=$Track;versionCode=$VersionCode;sha256=$hash;committed=$committed;rolloutPercent=$RolloutPercent;
         atUtc=[DateTimeOffset]::UtcNow.ToString('o');previousCodes=$active} | ConvertTo-Json -Depth 5 |
         Set-Content -LiteralPath (Join-Path $evidence "code-$VersionCode-$([DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')).json") -Encoding utf8NoBOM
 } finally {

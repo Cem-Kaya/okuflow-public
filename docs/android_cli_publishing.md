@@ -8,8 +8,9 @@ disabled. Google Play review and tester eligibility still apply to API releases.
 
 Enable the Google Play Android Developer API after accepting its terms, then
 grant the service-account email app-specific access in Play Users and permissions:
-view OkuFlow app information and release to testing tracks. No production,
-financial, user-management or account-wide rights are needed. Google Cloud
+view OkuFlow app information, release to testing tracks and, for direct
+production releases, release to production. No financial, user-management or
+account-wide rights are needed. Google Cloud
 project roles are not a substitute for Play permissions; this publisher needs
 no Cloud Editor/Owner role. Initial account/legal forms remain Console work.
 
@@ -46,6 +47,14 @@ pwsh -NoProfile -File scripts/publish_android_play.ps1 `
 # Add -Publish only for the reviewed release that the owner wants submitted.
 ```
 
+Production works the same way with `-Track production` (owner decision,
+2026-12-21). `-RolloutPercent 20`, for example, starts a staged rollout to that
+share of users; the default 100 releases to everyone once review passes.
+`build_android_signed.ps1` prints the bundle's version code, SHA-256 and the
+matching command. Run `-CheckAccess -Track production` first to read the
+active production code for `-ExpectedActiveVersionCode`. Console forms such as
+Data safety are not changed by the helper and must be current before release.
+
 Without `-Publish`, the helper validates a disposable edit and discards it.
 An uploaded bundle may remain in Play and consume its version code even when
 the edit is discarded; validation is not a purely read-only upload. `-CheckAccess`
@@ -54,9 +63,9 @@ are reused only when both version code and Google-reported SHA-256 match.
 Do not rebuild/reuse an already uploaded version code for changed binaries.
 
 Publishing compares the current active version before replacing the selected
-testing-track release, validates the complete edit, then commits only with
+track's release, validates the complete edit, then commits only with
 `-Publish`. It changes no listing, countries, testers, permissions or other tracks.
-Production is refused. Receipts are written locally with version, hash, previous
+Form-factor production tracks such as `wear:production` are refused. Receipts are written locally with version, hash, previous
 codes, timestamp and commit status; no authentication material is recorded.
 Never edit the same app in Console while an API edit is active: Console changes
 invalidate API edits. A committed API edit is not proof of review approval or

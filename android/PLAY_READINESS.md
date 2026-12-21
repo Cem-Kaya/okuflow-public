@@ -130,8 +130,14 @@ preview claim. API 37 exceeds the current API 36 submission floor.
    From 0.1.6 (code 7) the app uses Google Play's in-app update library. The
    Play app handles that data under the Play Terms of Service. [Google lists](https://developer.android.com/guide/playcore/in-app-updates)
    device metadata, app version and installed modules, encrypted, not
-   transferred and deleted after a fixed period. It leaves the Data Safety
-   answer to the developer, so the owner decides whether to declare it.
+   transferred and deleted after a fixed period, and leaves the Data Safety
+   answer to the developer. The owner chose to declare it (2026-12-21): add
+   App info and performance, Other app performance data, collected, not
+   shared, not ephemeral, required, for App functionality. The live form
+   (read 2026-12-21) declares Photos (optional), Videos, Diagnostics and
+   Device or other IDs for App functionality, nothing shared, not encrypted
+   in transit and no deletion requests; those answers stay. The Play API
+   replaces the whole form, so the change is made in Console.
    [Data Safety](https://support.google.com/googleplay/android-developer/answer/10787469).
 5. Resolve the **unchanged USB transport's Play-policy applicability**. Google's
    direct User Data policy includes camera data as sensitive and requires secure

@@ -90,7 +90,17 @@ try {
     & pwsh.exe -NoProfile -File (Join-Path $PSScriptRoot 'build_android.ps1') -Release
     if ($LASTEXITCODE -ne 0) { throw 'Signed release validation failed; do not upload an earlier artifact.' }
     Write-Host "Public upload certificate: $certificate"
-    Write-Host 'Signed local build validated. Play closed-track forms, policy review and submission remain separate.'
+    # The next step publishes exactly this bundle (scripts/publish_android_play.ps1).
+    $aab = Join-Path $env:LOCALAPPDATA 'OkuFlow\android-build\app\outputs\bundle\release\app-release.aab'
+    $gradle = Get-Content -LiteralPath (Join-Path $repo 'android\app\build.gradle.kts') -Raw
+    $code = [regex]::Match($gradle, '(?m)^\s*versionCode\s*=\s*(\d+)').Groups[1].Value
+    $versionName = [regex]::Match($gradle, '(?m)^\s*versionName\s*=\s*"([^"]+)"').Groups[1].Value
+    $sha = (Get-FileHash -LiteralPath $aab -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Host "Signed bundle: $aab"
+    Write-Host "Version $versionName (code $code), SHA-256 $sha"
+    Write-Host 'Check the active production code first (publish_android_play.ps1 -CheckAccess -Track production), then:'
+    Write-Host "pwsh -NoProfile -File scripts/publish_android_play.ps1 -Track production -BundlePath `"$aab`" -VersionCode $code -ExpectedSha256 $sha -ExpectedActiveVersionCode <active> -ReleaseName '$versionName' -ReleaseNotesPath <notes.json> -Publish"
+    Write-Host 'Without -Publish Google validates the edit and nothing is released. Policy forms such as Data safety stay in Play Console.'
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }
     if ($password) { $password.Dispose() }
