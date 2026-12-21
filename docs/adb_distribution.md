@@ -9,7 +9,8 @@ The Android APK is built and installed separately.
 
 ## Build and stage
 
-Install Visual Studio 2022's C++ workload and Windows SDK, then use PowerShell 7:
+Install the C++ workload and Windows SDK of Visual Studio 2022 or later (the
+reviewed `37.0.0-okuflow.3` build used Visual Studio 2026), then use PowerShell 7:
 
 ```powershell
 pwsh -NoProfile -File scripts/build_adb_from_source.ps1
@@ -55,7 +56,8 @@ binutils, CMake, Ninja, NASM, pkgconf, patch, the GoogleTest headers adb's zip c
 to newer packages, resolve the same package set in a fresh copy of the pinned
 MSYS2 base, download it with `pacman -Sw` (which checks the MSYS2 signatures),
 record the new hashes, rebuild and review the output as described below. The script builds only the adb target, with bundled libusb,
-external dependency libraries and wireless mDNS disabled. MSVC 2022 builds
+external dependency libraries and wireless mDNS disabled. MSVC (Visual Studio
+2022 or later; `adb-build.json` records the release and toolset) builds
 AdbWinApi.dll and AdbWinUsbApi.dll from source. PE import traversal copies the
 complete runtime closure; this source build needs more than three binaries.
 

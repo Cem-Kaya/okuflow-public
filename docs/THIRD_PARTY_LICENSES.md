@@ -489,11 +489,11 @@ the project's contribution/license terms. Neither generation tool is redistribut
 - Upstream source: [android-tools 37.0.0](https://github.com/nmeum/android-tools/releases/tag/37.0.0),
   which includes AOSP adb and its source dependencies; Windows USB DLL source:
   [MSYS2 adbwinapi](https://github.com/msys2/adbwinapi).
-- Distribution version: `37.0.0-okuflow.2`, adb protocol 41. Inputs, patches,
+- Distribution version: `37.0.0-okuflow.3`, adb protocol 41. Inputs, patches,
   exact development-library packages and the complete MSYS2 build toolchain
   are SHA-256 pinned in `scripts/adb-source/pins.json`. The reviewed output manifest is pinned in
   `scripts/adb-source/distribution.json`.
-- Build: GCC 16.2.0 / MSYS2 UCRT64 for adb, MSVC 2022 for both USB DLLs.
+- Build: GCC 16.2.0 / MSYS2 UCRT64 for adb, MSVC 14.52 (Visual Studio 2026) for both USB DLLs.
   Only adb and the USB DLL targets are built. Wireless mDNS is disabled.
   This is an unsigned OkuFlow source build; no Google SDK binary is copied.
 - Bundled runtime: `platform-tools/adb.exe`, `AdbWinApi.dll`, `AdbWinUsbApi.dll`

@@ -62,8 +62,10 @@ inline constexpr std::uint16_t kLegacyAdbDefaultPort = 5037;
 // environment.
 inline constexpr char kReviewedAdbBuildManifestSha256Okuflow1[] =  // 37.0.0-okuflow.1
     "f91532bab5d146a1dd0dc646629afb8ce77a626c0cde0b015e71c8dfcbb00b1c";
-inline constexpr char kReviewedAdbBuildManifestSha256[] =  // 37.0.0-okuflow.2
+inline constexpr char kReviewedAdbBuildManifestSha256Okuflow2[] =  // 37.0.0-okuflow.2
     "5013a1223c0c64b9b8fca81480d14f808df1a83c1589014443d7b9ec2f75797a";
+inline constexpr char kReviewedAdbBuildManifestSha256[] =  // 37.0.0-okuflow.3
+    "fefdbe81f4453a6e7f52265d01c6c56281d60aa61a595e74184a1c081eb16adf";
 // Windows VERSIONINFO ProductName the bundle launcher (oku_flow.exe) must
 // carry for its bundle to count as an OkuFlow distribution.
 inline constexpr wchar_t kExpectedOkuFlowLauncherProductName[] = L"OkuFlow";
@@ -119,6 +121,7 @@ struct LegacyAdbProvenanceExpectations {
     // Exact SHA-256 allowlist for adb-build.json; at least one entry, each
     // 64 hex. Production pins every reviewed source build.
     std::vector<std::string> reviewedManifestSha256{kReviewedAdbBuildManifestSha256Okuflow1,
+                                                    kReviewedAdbBuildManifestSha256Okuflow2,
                                                     kReviewedAdbBuildManifestSha256};
     std::wstring expectedLauncherProductName{kExpectedOkuFlowLauncherProductName};
     // Exact SHA-256 allowlist for reviewed legacy launchers that carry no

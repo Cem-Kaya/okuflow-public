@@ -134,6 +134,12 @@
   stealing foreground focus on the owner's desktop; fixed an MSVC `19.52` `/O2`
   dangling nested `std::min(std::max(...), std::max(...))` crash in
   `AssistiveOverlay::UpdatePlacement` and `MainWindow::UpdateSimpleChromeGeometry`.
+- The bundled adb is build `37.0.0-okuflow.3`: the same adb 37.0.0 source and
+  pinned MSYS2 toolchain, with both USB DLLs now built by Visual Studio 2026
+  (MSVC 14.52). Its build record names the Visual Studio release and MSVC
+  toolset that built the DLLs. The included rebuild materials now contain the
+  Visual Studio finder script the build needs. Recovery of a stuck adb server
+  still accepts the earlier reviewed builds.
 
 ## [0.4.2] - 2026-11-18
 

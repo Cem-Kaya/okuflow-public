@@ -1176,9 +1176,11 @@ Update this file whenever these defaults move or new fixed paths are introduced.
   Borrowed hangs need two failures spanning 5 s before phone-intent recovery.
   Legacy bundle reclamation accepts the `adb-build.json` SHA-256 of each
   reviewed build: `f91532bab5d146a1dd0dc646629afb8ce77a626c0cde0b015e71c8dfcbb00b1c`
-  (`37.0.0-okuflow.1`) and
+  (`37.0.0-okuflow.1`),
   `5013a1223c0c64b9b8fca81480d14f808df1a83c1589014443d7b9ec2f75797a`
-  (`37.0.0-okuflow.2`, same as `scripts/adb-source/distribution.json`; a test
+  (`37.0.0-okuflow.2`) and
+  `fefdbe81f4453a6e7f52265d01c6c56281d60aa61a595e74184a1c081eb16adf`
+  (`37.0.0-okuflow.3`, same as `scripts/adb-source/distribution.json`; a test
   keeps the two equal). It also pins the public v0.2.3 launcher
   SHA-256 `8bff15f54bfe5111762cda157a3df9d9716f549b3c0bf2d9f612100ccc288b1d`
   as its metadata-free fallback. The public ZIP matched
@@ -1210,7 +1212,7 @@ Update this file whenever these defaults move or new fixed paths are introduced.
   root containing `platform-tools`, `licenses` and `sources`, not an SDK directory.
   `scripts/adb-source/distribution.json` pins the reviewed manifest; every file
   is checked before and after copying. Google SDK binaries are not accepted.
-- The source-built version is `37.0.0-okuflow.2` (protocol 41). Runtime closure
+- The source-built version is `37.0.0-okuflow.3` (protocol 41). Runtime closure
   includes adb, both USB DLLs and their dependency DLLs. Corresponding source
   and relinking inputs are `sources/adb-37.0.0-okuflow-source.zip`; notices are
   under `licenses/adb`. See [adb_distribution.md](adb_distribution.md).

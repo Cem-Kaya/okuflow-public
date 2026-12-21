@@ -7,7 +7,8 @@ it and run, from PowerShell 7:
 pwsh -NoProfile -File scripts/build_adb_from_source.ps1 -InputDirectory ./inputs
 ```
 
-Install Visual Studio 2022 with C++/Windows SDK support first. The script creates
+Install Visual Studio 2022 or later with C++/Windows SDK support first; the
+reviewed `37.0.0-okuflow.3` build used Visual Studio 2026. The script creates
 an isolated MSYS2 UCRT64 installation under `%LOCALAPPDATA%/OkuFlow/adb-source-build`.
 That path, and any `-BuildRoot` or `-MsysRoot`, must use only ASCII letters,
 digits, `_`, `.` and `-`; otherwise pass a plain `-BuildRoot` such as `C:\adb-build`.

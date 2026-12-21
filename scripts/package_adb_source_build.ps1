@@ -114,6 +114,9 @@ foreach ($name in @('pins.json','README.md')) {
 foreach ($name in @('build_adb_from_source.ps1','package_adb_source_build.ps1','test_adb_source_build.ps1')) {
     Copy-Item (Join-Path $PSScriptRoot $name) (Join-Path $sourcePackage 'scripts')
 }
+# build_adb_from_source.ps1 finds Visual Studio for the USB DLLs through this helper.
+New-Item -ItemType Directory -Path (Join-Path $sourcePackage 'scripts\windows-build') | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'windows-build\resolve_vs.ps1') (Join-Path $sourcePackage 'scripts\windows-build')
 Copy-Item (Join-Path $recipe 'README.md') (Join-Path $sourcePackage 'README.md')
 New-Item -ItemType Directory -Path (Join-Path $sourcePackage 'inputs') | Out-Null
 foreach ($input in $pins.inputs) {
@@ -146,9 +149,17 @@ foreach ($name in $componentLicenses.Keys) {
 $records = @(Get-ChildItem $output -File -Recurse | Sort-Object FullName | ForEach-Object {
     [ordered]@{path=$_.FullName.Substring($output.Length).TrimStart('\').Replace('\','/');sha256=(Get-FileHash $_.FullName).Hash.ToLowerInvariant();bytes=$_.Length}
 })
+# Record the Visual Studio release and MSVC toolset that built the USB DLLs.
+$apiCache = Get-Content (Join-Path $BuildRoot 'repro-api-build\CMakeCache.txt')
+$generator = ($apiCache | Where-Object { $_ -like 'CMAKE_GENERATOR:*' } | Select-Object -First 1) -replace '^[^=]*='
+$linker = ($apiCache | Where-Object { $_ -like 'CMAKE_LINKER:*' } | Select-Object -First 1) -replace '^[^=]*='
+if ($generator -notmatch '^Visual Studio \d+ (\d{4})$') { throw "USB DLLs were not built by a Visual Studio generator: $generator" }
+$visualStudio = $Matches[1]
+if ($linker -notmatch '/MSVC/(\d+\.\d+\.\d+)/') { throw "Could not read the MSVC toolset from: $linker" }
+$msvcToolset = $Matches[1]
 $manifest = [ordered]@{
     version=$pins.version;protocol=$pins.protocol;sourceBuilt=$true
-    compiler=$pins.compiler;visualStudio='2022';mdns=$false
+    compiler=$pins.compiler;visualStudio=$visualStudio;msvcToolset=$msvcToolset;mdns=$false
     recipeSha256=(Get-FileHash (Join-Path $recipe 'pins.json')).Hash.ToLowerInvariant()
     upstreamInputs=$pins.inputs;components=$components;files=$records
     rebuild='sources/adb-37.0.0-okuflow-source.zip'

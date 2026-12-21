@@ -39,7 +39,7 @@ function Request-PrivateAdb([string]$Request) {
     try {
         $client.Connect('127.0.0.1',$port)
         $stream = $client.GetStream()
-        $stream.ReadTimeout = 2000
+        $stream.ReadTimeout = 15000
         $bytes = [Text.Encoding]::ASCII.GetBytes(('{0:x4}{1}' -f $Request.Length,$Request))
         $stream.Write($bytes,0,$bytes.Length)
         if ((Read-Exact $stream 4) -ne 'OKAY') { throw 'Private adb rejected a host request.' }

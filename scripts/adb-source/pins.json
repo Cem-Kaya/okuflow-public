@@ -1,5 +1,5 @@
 {
-  "version": "37.0.0-okuflow.2",
+  "version": "37.0.0-okuflow.3",
   "protocol": 41,
   "msys2": {
     "url": "https://github.com/msys2/msys2-installer/releases/download/2026-09-27/msys2-base-x86_64-20260927.tar.xz",

@@ -279,6 +279,7 @@ private slots:
         QVERIFY(LegacyAdbRecoveryPolicy{}.siblingScanRootForTest.empty());
         QVERIFY(LegacyAdbProvenanceExpectations{}.reviewedManifestSha256 ==
                 (std::vector<std::string>{kReviewedAdbBuildManifestSha256Okuflow1,
+                                          kReviewedAdbBuildManifestSha256Okuflow2,
                                           kReviewedAdbBuildManifestSha256}));
     }
 

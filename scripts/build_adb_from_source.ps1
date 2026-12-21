@@ -3,7 +3,7 @@
 .SYNOPSIS
 Builds the redistributable Windows adb runtime and both USB DLLs from pinned source.
 .DESCRIPTION
-Uses an isolated MSYS2 UCRT64 toolchain and Visual Studio 2022. Source archives,
+Uses an isolated MSYS2 UCRT64 toolchain and Visual Studio 2022 or later. Source archives,
 Windows patches and library packages are verified against adb-source/pins.json.
 The output includes complete adb/libusb source and relinking inputs. It never
 starts, replaces or stops an adb server. See docs/adb_distribution.md.
