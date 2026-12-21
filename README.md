@@ -142,7 +142,7 @@ Auto/ultrawide/main/telephoto choices where Android exposes the lenses.
 
 OkuFlow Camera sends your phone's camera to the Windows app over USB. It is optional; compatible USB/document cameras work without it.
 
-The companion is on [Google Play](https://play.google.com/store/apps/details?id=com.okuflow). **Android 0.1.5 (version code 6)**, with the phone reconnect changes, was released to the production track on 18 November 2026 after its closed test; until Google's review finishes, the store page may still offer 0.1.4.
+The companion is on [Google Play](https://play.google.com/store/apps/details?id=com.okuflow). **Android 0.1.6 (version code 7)**, with the Google Play update banner and a burn-in screen saver, was released to the production track for all users on 21 December 2026; until Google's review finishes, the store page may still offer 0.1.5.
 
 Install OkuFlow Camera, enable USB debugging and authorize your computer on the phone. Connect the cable, keep the phone app open and select **Advanced → Settings → Camera → OkuFlow Camera**. Phone and desktop compatibility testing continues; see the [Android guide](android/README.md) for setup and current limits.
 

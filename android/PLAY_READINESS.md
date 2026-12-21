@@ -1,5 +1,21 @@
 # OkuFlow Camera closed-test readiness
 
+## Production CLI release (2026-12-21)
+
+Signed 0.1.6 (code 7) adds the Google Play update banner and in-app update, and
+a burn-in screen saver. It passed 119 release JVM tests, lint with no issues
+and the APK/AAB artifact checks. Google validated the edit and it was committed
+to production at 100% through the CLI on 2026-12-21 (previous active code 6),
+with `scripts/publish_android_play.ps1 -Track production`. Its AAB SHA-256 is
+`745a8657b1d3897300b47c811cc02d528ce3c4ea2ccd5521492b9f5dcc339d97`.
+The Data safety form was updated in Play Console before the upload. Before
+publishing, a debug copy under a separate package ran on a Pixel 9 Pro Fold
+(Android 17): the screen saver started after 60 s, hid the bars, set the
+window brightness to 0.02, moved about 1 cm per 30 s, and a tap or Back woke it
+without pressing the control underneath or leaving the app. Streaming with the
+screen saver showing, the update banner against a live Play update and Google
+review approval have not been verified on a device.
+
 ## Alpha CLI update (2026-11-17)
 
 Signed 0.1.5 (code 6) carries the phone-link recovery changes: the activity

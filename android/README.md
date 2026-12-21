@@ -15,6 +15,8 @@ The phone app requires OkuFlow for Windows on the computer. Download it from
 supports data transfer. The phone's cable-connection screen explains this
 requirement in all 25 supported languages.
 
+0.1.6 (code 7), with the Google Play update banner and a burn-in screen saver,
+was committed to production for all users through the CLI on 2026-12-21.
 The Alpha update, 0.1.5 (code 6), was committed through the CLI on 2026-11-17
 with the phone-link recovery changes (lock-screen visibility on a computer
 launch, withdrawn by Pause; a `paused` answer while streaming is paused). Its
