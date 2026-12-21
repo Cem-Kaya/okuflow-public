@@ -55,13 +55,8 @@ function Assert-Elf16K {
 
 function Assert-LocalOutput {
     param([string]$Path, [string]$Root)
-    $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\', '/')
     if (-not [IO.Path]::IsPathFullyQualified($Path)) { throw 'Release artifact/output paths must be absolute.' }
     $absolute = [IO.Path]::GetFullPath($Path)
-    if ($absolute -match '^[Yy]:[\\/]' -or $absolute -eq $repo -or
-        $absolute.StartsWith($repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-        throw 'Release artifacts and validation outputs must stay outside the synced checkout/Drive.'
-    }
     if ($Root -and -not $absolute.StartsWith([IO.Path]::GetFullPath($Root).TrimEnd('\', '/') +
         [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Release artifacts must belong to the selected local build root.'

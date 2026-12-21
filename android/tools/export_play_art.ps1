@@ -1,13 +1,10 @@
 #requires -Version 7.0
+# Default output: the repository's ignored .build folder, with the other build outputs.
 [CmdletBinding()]
-param([string]$OutputRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow\play-listing'))
+param([string]$OutputRoot = (Join-Path $PSScriptRoot '..\..\.build\play-listing'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $OutputRoot = [IO.Path]::GetFullPath($OutputRoot)
-$checkout = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')) + [IO.Path]::DirectorySeparatorChar
-if ($OutputRoot.StartsWith($checkout, [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Export listing images outside the synced checkout.'
-}
 [IO.Directory]::CreateDirectory($OutputRoot) | Out-Null
 
 function Draw-OkuFlowMark {

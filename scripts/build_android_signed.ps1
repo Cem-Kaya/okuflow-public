@@ -15,7 +15,7 @@ $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if (-not [IO.Path]::IsPathFullyQualified($Keystore)) { throw 'Use an absolute local keystore path.' }
 $keyPath = [IO.Path]::GetFullPath($Keystore)
 if ($keyPath.StartsWith($repo + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'The upload key must stay on a local disk outside the repository and its synced drive.'
+    throw 'The upload key must stay on a local disk outside the repository.'
 }
 if ($InitializeKey) {
     $privateRoot = [IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'OkuFlow\android-signing'))

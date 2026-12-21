@@ -20,9 +20,9 @@ require(!allowUnsignedRelease || !uploadConfigured) {
 }
 if (uploadConfigured) {
     val keyPath = File(uploadInputs[0]!!)
-    require(keyPath.isAbsolute && keyPath.isFile && !keyPath.toPath().normalize().startsWith(rootDir.toPath()) &&
-        !keyPath.absolutePath.startsWith("Y:", ignoreCase = true)) {
-        "The upload keystore must be an existing absolute local file outside the checkout and Drive."
+    require(keyPath.isAbsolute && keyPath.isFile &&
+        !keyPath.toPath().normalize().startsWith(rootDir.parentFile.toPath().normalize())) {
+        "The upload keystore must be an existing absolute local file outside the repository."
     }
 }
 

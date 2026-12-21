@@ -338,7 +338,7 @@ runtime acceptance must use the Play-signed installation.
 `pwsh -NoProfile -File android/tools/export_play_art.ps1` exports the original
 Android launcher vector geometry as an opaque 512×512 store icon and a 1024×500
 feature graphic, using Windows System.Drawing/Segoe UI. Outputs default to
-`%LOCALAPPDATA%\OkuFlow\play-listing`, outside the synced checkout. These are
+the repository's ignored `.build\play-listing` folder. These are
 listing artwork, not native UI screenshots. Capture real app screens separately;
 on a foldable, select the physical display that is actually on rather than an
 inactive panel or a scrcpy virtual display. Restore any temporary size override.
