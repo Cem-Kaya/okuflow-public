@@ -67,9 +67,9 @@ if not defined OKUFLOW_ENABLE_TEXT_SR set "OKUFLOW_ENABLE_TEXT_SR=ON"
 
 rem Prepared physical source directories only. Explicit environment pointers
 rem select workstation storage; never resolve junctions or prepare dependencies.
-set "BUNDLE_UCT_RUNTIME=%LOCALAPPDATA%\OkuFlow\ocr-runtime"
+set "BUNDLE_UCT_RUNTIME=%ROOT_DIR%\.build\ocr-runtime"
 if defined OKUFLOW_UCT_PAYLOAD_RUNTIME set "BUNDLE_UCT_RUNTIME=%OKUFLOW_UCT_PAYLOAD_RUNTIME%"
-set "BUNDLE_UCT_SDK=%LOCALAPPDATA%\OkuFlow\ocr-deps"
+set "BUNDLE_UCT_SDK=%ROOT_DIR%\.build\ocr-deps"
 if defined OKUFLOW_UCT_PAYLOAD_SDK set "BUNDLE_UCT_SDK=%OKUFLOW_UCT_PAYLOAD_SDK%"
 set "BUNDLE_UCT_TENSORRT=%BUNDLE_UCT_SDK%\TensorRT-11.4.0.106-cuda13.4\TensorRT-11.4.0.106"
 if not exist "%BUNDLE_UCT_TENSORRT%\include\NvInfer.h" if defined TENSORRT_ROOT set "BUNDLE_UCT_TENSORRT=%TENSORRT_ROOT%"

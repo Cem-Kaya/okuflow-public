@@ -10,7 +10,7 @@ target_compile_options(file_document_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/ut
 if(DEFINED ENV{OKUFLOW_QPDF_ROOT})
     set(_qpdf_runtime "$ENV{OKUFLOW_QPDF_ROOT}")
 else()
-    set(_qpdf_runtime "$ENV{LOCALAPPDATA}/OkuFlow/qpdf/12.4.2")
+    set(_qpdf_runtime "${PROJECT_SOURCE_DIR}/.build/qpdf/12.4.2")
 endif()
 file(TO_CMAKE_PATH "${_qpdf_runtime}" _qpdf_runtime)
 if(TARGET native_app_control_fixture)

@@ -6,11 +6,15 @@
 #include <QLockFile>
 #include <QtTest>
 
+#include "test_evidence.hpp"
+
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <Windows.h>
+
+#include <string>
 #endif
 
 namespace okuflow::test {
@@ -36,39 +40,62 @@ inline bool IsIsolatedPrivateDesktop()
     return !name.isEmpty() && name.compare(QStringLiteral("Default"), Qt::CaseInsensitive) != 0;
 }
 
-inline QString DesktopLeaseFileName()
+inline QString DesktopLeaseName()
 {
-    if (!IsIsolatedPrivateDesktop()) return QStringLiteral("desktop.lock");
+    if (!IsIsolatedPrivateDesktop()) return QStringLiteral("desktop");
     QString safe = CurrentDesktopName();
     for (QChar& ch : safe) {
         if (!ch.isLetterOrNumber() && ch != QLatin1Char('_') && ch != QLatin1Char('-')) {
             ch = QLatin1Char('_');
         }
     }
-    return QStringLiteral("desktop-%1.lock").arg(safe);
+    return QStringLiteral("desktop-%1").arg(safe);
 }
 #else
 inline bool IsIsolatedPrivateDesktop() { return false; }
-inline QString DesktopLeaseFileName() { return QStringLiteral("desktop.lock"); }
+inline QString DesktopLeaseName() { return QStringLiteral("desktop"); }
 #endif
 
-// Shared by every native GUI fixture, including direct CTest invocations in
-// different build trees. Refuse contention before constructing QApplication.
+// Shared by every native GUI fixture on one desktop, including direct CTest
+// invocations from other build trees, worktrees and checkouts. Refuse
+// contention before constructing QApplication. On Windows the lease is a named
+// mutex in this logon session: no lock file is left anywhere, and Windows
+// releases it when a fixture process ends without releasing it.
 class DesktopLease final {
 public:
+#ifdef Q_OS_WIN
     DesktopLease()
-        : lock_(QDir(qEnvironmentVariable("LOCALAPPDATA"))
-                    .filePath(QStringLiteral("OkuFlow/test-evidence/") + DesktopLeaseFileName()))
     {
-        const QString root = qEnvironmentVariable("LOCALAPPDATA");
-        if (!root.isEmpty() && QDir().mkpath(root + QStringLiteral("/OkuFlow/test-evidence"))) {
+        const std::wstring name = (QStringLiteral("Local\\OkuFlowTest-") + DesktopLeaseName()).toStdWString();
+        mutex_ = CreateMutexW(nullptr, FALSE, name.c_str());
+        if (!mutex_) return;
+        const DWORD wait = WaitForSingleObject(mutex_, 0);
+        acquired_ = wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED;
+    }
+    ~DesktopLease()
+    {
+        if (acquired_) ReleaseMutex(mutex_);
+        if (mutex_) CloseHandle(mutex_);
+    }
+#else
+    DesktopLease()
+        : lock_(TestEvidencePath(DesktopLeaseName() + QStringLiteral(".lock")))
+    {
+        if (QDir().mkpath(TestEvidenceRoot())) {
             lock_.setStaleLockTime(0);
             acquired_ = lock_.tryLock(0);
         }
     }
+#endif
+    DesktopLease(const DesktopLease&) = delete;
+    DesktopLease& operator=(const DesktopLease&) = delete;
     bool acquired() const { return acquired_; }
 private:
+#ifdef Q_OS_WIN
+    HANDLE mutex_{};
+#else
     QLockFile lock_;
+#endif
     bool acquired_{};
 };
 

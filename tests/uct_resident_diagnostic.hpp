@@ -11,6 +11,7 @@
 // glyph-admission or screen-reader measurement. See docs/uct_resident_baseline.md.
 
 #include "uct_batch_diagnostic.hpp"
+#include "test_evidence.hpp"
 #include "okuflow/common/uct_region_planner.hpp"
 #include "../src/common/uct_recognition_plan.hpp"
 #include "../src/common/uct_tensorrt_identity.hpp"
@@ -2279,8 +2280,8 @@ inline void ResidentBaselineDiagnostic()
         run.sources.push_back(std::move(source));
     }
 
-    run.evidence = QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath(
-        "OkuFlow/uct-resident-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") + "-" +
+    run.evidence = okuflow::test::TestEvidencePath(
+        "uct-resident-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") + "-" +
         QUuid::createUuid().toString(QUuid::WithoutBraces));
     QVERIFY(QDir().mkpath(QDir(run.evidence).filePath("jobs")) && QDir().mkpath(QDir(run.evidence).filePath("blocks")));
     const auto plan = PlanBlocks(selection);

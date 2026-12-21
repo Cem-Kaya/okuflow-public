@@ -19,7 +19,8 @@ foreach($server in $servers){
     $inventory=$inventoryText | ConvertFrom-Json -ErrorAction Stop
     if(-not $inventory.PSObject.Properties['WindowsSandboxEnvironments'] -or @($inventory.WindowsSandboxEnvironments).Count -ne 0){throw 'An existing Sandbox guest must remain untouched. Close it before this separate acceptance run.'}
 }
-$work=Join-Path $env:LOCALAPPDATA "OkuFlow\installer-sandbox\$([Guid]::NewGuid().ToString('N'))"
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work=Get-OkuFlowLocalPath "installer-sandbox\$([Guid]::NewGuid().ToString('N'))"
 $inputPath=Join-Path $work 'input';$evidence=Join-Path $work 'evidence'
 New-Item -ItemType Directory -Path $inputPath,$evidence -Force | Out-Null
 Copy-Item -LiteralPath (Resolve-Path -LiteralPath $InstallerPath).Path -Destination (Join-Path $inputPath 'candidate.msi')

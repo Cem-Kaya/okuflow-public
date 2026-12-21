@@ -133,9 +133,9 @@ isolation. Serial native desktop behavior remains a separate gate.
 ## Opt-in production-widget captures
 
 Explicitly build `agent_control_capture` (excluded from default builds), then
-run `agent_control_capture.exe --output <absolute LocalAppData evidence folder>`.
+run `agent_control_capture.exe --output <absolute folder below .build\test-evidence>`.
 For the bottom-control layout alone, use `--chrome-output` with the same
-LocalAppData-only destination. It captures the real Image inspector and corner
+evidence-root-only destination. It captures the real Image inspector and corner
 widgets at 1440, 1100 and 720 px: mode name above its navigation controls, one
 action row with beside/below-icon labels, and the smallest icon-only row.
 Full button text, accessible names and tooltips survive the compact faces.

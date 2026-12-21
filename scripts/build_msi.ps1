@@ -20,13 +20,13 @@ if ($parsedVersion.Major -gt 255 -or $parsedVersion.Minor -gt 255 -or $parsedVer
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $workLayout = Get-OkuFlowWorkLayout -RepoPath $repository
 $pins = Get-Content (Join-Path $PSScriptRoot 'windows-installer\tools.json') -Raw | ConvertFrom-Json
-$toolDirectory = Join-Path $env:LOCALAPPDATA "OkuFlow\installer-tools\wix-$($pins.wix.version)"
+$toolDirectory = Get-OkuFlowLocalPath "installer-tools\wix-$($pins.wix.version)" -RepoPath $repository
 $wix = Get-VerifiedWixTool $pins.wix $toolDirectory
 $actualVersion = Invoke-VerifiedWix $wix -Arguments @('--version')
 if ($actualVersion -notlike "$($pins.wix.version)+*") { throw "Unexpected WiX tool version: $actualVersion (expected $($pins.wix.version))" }
 $wixExeSha256 = (Get-FileHash -LiteralPath $wix.Executable -Algorithm SHA256).Hash.ToLowerInvariant()
 
-$work = Join-Path $env:LOCALAPPDATA "OkuFlow\installer-build\$Version-$([Guid]::NewGuid().ToString('N'))"
+$work = Get-OkuFlowLocalPath "installer-build\$Version-$([Guid]::NewGuid().ToString('N'))" -RepoPath $repository
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 
 # Reuse an already-verified snapshot from publish_windows_release.ps1 to avoid

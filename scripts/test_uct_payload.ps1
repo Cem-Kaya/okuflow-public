@@ -1,7 +1,9 @@
 ﻿#Requires -Version 7.0
 [CmdletBinding()]
-param([string]$EvidenceRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/uct-payload-tests'))
+param([string]$EvidenceRoot)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (-not $EvidenceRoot) { $EvidenceRoot = Get-OkuFlowLocalPath 'uct-payload-tests' }
 . (Join-Path $PSScriptRoot 'stage_uct_payload.ps1')
 if (!$IsWindows) { throw 'UCT payload fixtures require Windows path/ADS semantics.' }
 $watch = [Diagnostics.Stopwatch]::StartNew()

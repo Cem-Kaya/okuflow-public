@@ -3,7 +3,8 @@
 [CmdletBinding()]
 param([ValidateSet('All','Exchange','Refusals','Rollback')][string]$CaseSet = 'All')
 $ErrorActionPreference = 'Stop'
-$fixtureRoot = Join-Path $env:LOCALAPPDATA 'OkuFlow/bundle-publication-fixtures'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$fixtureRoot = Get-OkuFlowLocalPath 'bundle-publication-fixtures'
 New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
 # The owner's large fixture root may have moved to another drive. Use its
 # physical destination for synthetic cases; the publisher must still refuse

@@ -17,7 +17,7 @@ function(okuflow_configure_ocr target)
         endif()
     endforeach()
     target_compile_definitions(${target} PRIVATE OKUFLOW_ENABLE_CUDA=$<BOOL:${OKUFLOW_ENABLE_CUDA}>)
-    set(OKUFLOW_UCT_SDK_ROOT "$ENV{LOCALAPPDATA}/OkuFlow/ocr-deps" CACHE PATH "Private pinned OCR development SDK cache")
+    set(OKUFLOW_UCT_SDK_ROOT "${PROJECT_SOURCE_DIR}/.build/ocr-deps" CACHE PATH "Private pinned OCR development SDK cache")
     set(ort_headers "")
     foreach(_ort_candidate IN ITEMS
         "${OKUFLOW_SHARED_WORK_DIR}/sdk/onnxruntime-win-x64-1.31.0/onnxruntime-win-x64-1.31.0/include"

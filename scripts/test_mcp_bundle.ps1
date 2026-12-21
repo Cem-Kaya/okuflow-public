@@ -16,7 +16,8 @@ foreach ($edition in @('dev-core','dev-capture','dev-camera','V1','unknown')) {
 foreach ($policy in @($false,'true',1)) { Refused { Assert-McpReleaseBuildInfo (Info 'v1' $policy) } }
 $extra = Info; $extra | Add-Member unexpected 'unsafe'
 Refused { Assert-McpReleaseBuildInfo $extra }
-$work = Join-Path $env:LOCALAPPDATA ('OkuFlow/mcp-bundle-fixtures/' + [Guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work = Get-OkuFlowLocalPath ('mcp-bundle-fixtures/' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 $cache = Join-Path $work 'CMakeCache.txt'
 foreach ($edition in @('dev-core','dev-capture','dev-camera','v1')) {

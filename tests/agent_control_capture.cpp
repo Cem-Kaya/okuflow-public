@@ -3,6 +3,7 @@
 #include "okuflow/common/codex_app_server_client.hpp"
 #include "okuflow/ui/ai_settings_dialog.hpp"
 #include "okuflow/ui/main_window.hpp"
+#include "test_evidence.hpp"
 #include "okuflow/ui/render_widget.hpp"
 #include "okuflow/ui/assistive_overlay.hpp"
 #include "okuflow/ui/color_scheme_picker.hpp"
@@ -59,7 +60,7 @@ int main(int argc,char** argv)
     const bool chromeOnly=app.arguments().at(1)=="--chrome-output";
     if(!chromeOnly&&app.arguments().at(1)!="--output")return 2;
     const QString output=QDir::cleanPath(app.arguments().at(2));
-    const QString local=QDir::cleanPath(qEnvironmentVariable("LOCALAPPDATA"));
+    const QString local=okuflow::test::TestEvidenceRoot();
     if(!QDir::isAbsolutePath(output)||!output.startsWith(local+QLatin1Char('/'),Qt::CaseInsensitive))return 3;
     QDir directory(output);if(!directory.mkpath(QStringLiteral(".")))return 4;
     okuflow::MainWindow window;window.resize(1672,941);window.setLocale(QLocale(QLocale::English,QLocale::UnitedStates));

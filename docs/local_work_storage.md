@@ -7,6 +7,14 @@ directory to relocate these outputs. For a separate release tree use
 for supported overrides. Keep physical drive names, usernames, checkout paths
 and migration receipts out of published documentation and release metadata.
 
+Caches, fixtures, test evidence and release scratch that scripts create go under
+the primary checkout's ignored `.build` folder (`Get-OkuFlowLocalPath` in
+`scripts/windows-build/work_dir.ps1`); linked worktrees share it. Release
+artifacts go to `.release\<version>`. Scripts create nothing on other drives or
+at a drive root. Secrets (Android signing, Google Play credentials) and the
+installed app's own data (`OkuFlow`, `mcp-instances`, model and engine caches)
+stay in `%LOCALAPPDATA%\OkuFlow`.
+
 ## Existing work folders
 
 Historical evidence references use `<private-work-root>` for the workstation's
@@ -21,7 +29,7 @@ Older workstations can have a separate storage root with the following folders.
 | `t3-worktrees` | Relocated checkouts and redirected build outputs |
 | Migration archive | Original inventory, copy failures, SHA-256 and structure manifests, Git state, cleanup receipts and a retired snapshot |
 
-LocalAppData work directories and individual T3 worktrees may be NTFS junctions.
+Individual T3 worktrees may be NTFS junctions.
 They preserve Git registrations, thread bindings and absolute CMake and SDK
 paths. Disk analyzers that follow them may show the same files twice. Inspect
 existing directories before configuring new checkouts. Preserve junctions and

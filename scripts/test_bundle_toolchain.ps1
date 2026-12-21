@@ -1,7 +1,8 @@
 #requires -Version 7.0
 # Exercises the actual batch entrypoint without configure/build/publish.
 $ErrorActionPreference = 'Stop'
-$work = Join-Path $env:LOCALAPPDATA ('OkuFlow/bundle-toolchain-fixtures/' + [Guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work = Get-OkuFlowLocalPath ('bundle-toolchain-fixtures/' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 $batch = Join-Path $PSScriptRoot 'build_release_bundle.bat'
 $checker = Join-Path $PSScriptRoot 'check_bundle_toolchain.ps1'

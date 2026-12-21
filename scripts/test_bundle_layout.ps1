@@ -2,7 +2,8 @@
 # Desktop-free synthetic payload fixtures. These are not release artifacts.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows-installer/common.ps1')
-$work = Join-Path $env:LOCALAPPDATA ('OkuFlow/bundle-layout-fixtures/' + [Guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work = Get-OkuFlowLocalPath ('bundle-layout-fixtures/' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 $names = @('oku_flow.exe','OkuFlowApp.exe','Qt6Core.dll','Qt6Gui.dll','platforms/qwindows.dll',
     'platform-tools/adb.exe','sources/adb-37.0.0-okuflow-source.zip',

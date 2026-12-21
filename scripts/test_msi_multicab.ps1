@@ -13,7 +13,8 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows-installer\pe_import_audit.ps1')
 
-$work = Join-Path $env:LOCALAPPDATA ('OkuFlow\msi-multicab-contract\' + [Guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work = Get-OkuFlowLocalPath ('msi-multicab-contract\' + [Guid]::NewGuid().ToString('N'))
 $bundle = Join-Path $work 'bundle'
 $cabCache = Join-Path $work 'cab-cache'
 $outCold = Join-Path $work 'out-cold'

@@ -5,6 +5,7 @@
 #include "okuflow/ui/ultra_clear_text_overlay.hpp"
 #include "okuflow/ui/ultra_clear_text_panel.hpp"
 #include "ultra_clear_text_test_support.hpp"
+#include "test_evidence.hpp"
 #include "uct_controller_capture_replay.hpp"
 
 #include <QAccessible>
@@ -4375,8 +4376,7 @@ int main(int argc, char** argv)
     // Preserve an explicit file logger and replay its bytes through the
     // executable's stdout. The implicit QtTest logger left the first tracked
     // invocation with a failure code and no captured diagnostics.
-    const QString root = QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath(
-        QStringLiteral("OkuFlow/test-evidence/immutable-uct"));
+    const QString root = okuflow::test::TestEvidencePath(QStringLiteral("immutable-uct"));
     if (!QDir().mkpath(root)) {
         std::fprintf(stderr, "Cannot create immutable UCT evidence directory.\n");
         return 1;

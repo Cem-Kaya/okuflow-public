@@ -6,7 +6,12 @@ $PSNativeCommandUseErrorActionPreference = $false
 $originalLocal = $env:LOCALAPPDATA
 $originalScale = $env:QT_SCALE_FACTOR
 $originalSecret = $env:OKUFLOW_GATE_CONTRACT_SECRET
-$root = Join-Path $originalLocal ('OkuFlow/test-gate-contract/' + [Guid]::NewGuid().ToString('N'))
+$originalEvidence = $env:OKUFLOW_TEST_EVIDENCE_ROOT
+$originalLease = $env:OKUFLOW_TEST_RUNNER_LEASE
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$fixtureId = [Guid]::NewGuid().ToString('N')
+$root = Get-OkuFlowLocalPath "test-gate-contract/$fixtureId"
+$evidenceRoot = Join-Path $root 'test-evidence'
 $runner = Join-Path $PSScriptRoot 'run_test_gate.ps1'
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $checks = 0
@@ -28,7 +33,7 @@ function Invoke-Gate([string[]]$Options, [int]$Expected, [string]$Contains) {
 }
 
 function Read-Ledger {
-    $records = @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'OkuFlow/test-evidence') -Recurse -Filter 'ledger-v2.json')
+    $records = @(Get-ChildItem -LiteralPath $evidenceRoot -Recurse -Filter 'ledger-v2.json')
     Assert-Contract ($records.Count -eq 1) 'Expected one build ledger.'
     Get-Content -LiteralPath $records[0].FullName -Raw | ConvertFrom-Json -AsHashtable
 }
@@ -43,6 +48,10 @@ try {
     [void][IO.Directory]::CreateDirectory($root)
     $env:LOCALAPPDATA = Join-Path $root 'private-local-app-data'
     [void][IO.Directory]::CreateDirectory($env:LOCALAPPDATA)
+    # The fixture gates keep their own evidence and runner lease, so this
+    # contract never waits for the gate that runs it.
+    $env:OKUFLOW_TEST_EVIDENCE_ROOT = $evidenceRoot
+    $env:OKUFLOW_TEST_RUNNER_LEASE = "gate-contract-$fixtureId"
     foreach ($dir in 'qt/bin', 'qt/plugins', 'qt/lib/cmake/Qt6') {
         [void][IO.Directory]::CreateDirectory((Join-Path $root $dir))
     }
@@ -361,7 +370,7 @@ add_test(NAME fixture_absent COMMAND "${CMAKE_SOURCE_DIR}/absent.exe")
     $failed.inputs = $legacyInputs
     $failed.Remove('shared')
     $ledger.evidence.fixture_assertion[$failed.fingerprint] = $failed
-    $ledgerPath = (Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'OkuFlow/test-evidence') -Recurse -Filter 'ledger-v2.json')[0].FullName
+    $ledgerPath = (Get-ChildItem -LiteralPath $evidenceRoot -Recurse -Filter 'ledger-v2.json')[0].FullName
     Save-Ledger $ledger $ledgerPath
     Invoke-Gate -Options @('-Test', 'fixture_assertion', '-Resume') -Expected 1 -Contains 'Failed: fixture_assertion'
     $ledger = Read-Ledger
@@ -408,7 +417,7 @@ add_test(NAME fixture_absent COMMAND "${CMAKE_SOURCE_DIR}/absent.exe")
     Invoke-Gate -Options @('-ExcludeGui') -Expected 0 -Contains '0 unresolved'
     Invoke-Gate -Options @('-ExcludeGui', '-Resume') -Expected 0 -Contains '0 unresolved'
     Assert-Contract ((Get-Content (Join-Path $root 'pass.count')) -eq '3') 'Successful resume repeated a pass.'
-    $raw = Get-Content -LiteralPath (Get-ChildItem (Join-Path $env:LOCALAPPDATA 'OkuFlow/test-evidence') -Recurse -Filter 'ledger-v2.json')[0].FullName -Raw
+    $raw = Get-Content -LiteralPath (Get-ChildItem -LiteralPath $evidenceRoot -Recurse -Filter 'ledger-v2.json')[0].FullName -Raw
     Assert-Contract (!$raw.Contains($env:OKUFLOW_GATE_CONTRACT_SECRET)) 'Secret environment value was persisted.'
     # An external prerequisite can be repaired without changing a test's bytes.
     # Normal fresh/resume gates must still block; only an audited recheck runs it.
@@ -543,6 +552,9 @@ set_property(TEST fixture_codec APPEND PROPERTY LABELS codec)
         [void][IO.Directory]::CreateDirectory((Join-Path $root $directory))
     }
     Copy-Item -LiteralPath $runner -Destination (Join-Path $root 'scripts/run_test_gate.ps1')
+    # The runner loads the shared work-layout helper from its own scripts folder.
+    [void][IO.Directory]::CreateDirectory((Join-Path $root 'scripts/windows-build'))
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-build/work_dir.ps1') -Destination (Join-Path $root 'scripts/windows-build/work_dir.ps1')
     Set-Content -LiteralPath (Join-Path $root 'cmake/CMakePresets.json') -Value @'
 {"configurePresets":[{"name":"msvc-cpu","binaryDir":"${sourceDir}/covered"}],"testPresets":[{"name":"msvc-cpu-tests","configurePreset":"msvc-cpu"}]}
 '@
@@ -629,4 +641,6 @@ Write-Output ("DESKTOP=" + [DeskName]::Get())
     $env:LOCALAPPDATA = $originalLocal
     $env:QT_SCALE_FACTOR = $originalScale
     $env:OKUFLOW_GATE_CONTRACT_SECRET = $originalSecret
+    $env:OKUFLOW_TEST_EVIDENCE_ROOT = $originalEvidence
+    $env:OKUFLOW_TEST_RUNNER_LEASE = $originalLease
 }

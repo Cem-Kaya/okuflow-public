@@ -94,21 +94,11 @@ try {
     if ($run.Count) {
         $gate = @{ BuildDirectory = $buildDir; Test = $run }
         if (!$allowGui) { $gate.ExcludeGui = $true }
-        # Never delete a live runner lease. Only wait for sharing violations;
+        # Never take over a live runner lease. Only wait for it to be released;
         # application/test failures are returned unchanged and never retried.
-        $lockPath = Join-Path $env:LOCALAPPDATA 'OkuFlow/test-evidence/runner.lock'
-        $deadline = [DateTime]::UtcNow.AddMinutes(10)
-        while (Test-Path -LiteralPath $lockPath) {
-            try {
-                $lease = [IO.File]::Open($lockPath, 'Open', 'ReadWrite', 'None')
-                $lease.Dispose()
-                break
-            } catch [IO.IOException] {
-                if ([DateTime]::UtcNow -ge $deadline) { throw 'Timed out waiting for the test runner lease; leave it intact.' }
-                Write-Host 'Waiting for the existing test runner lease.'
-                Start-Sleep -Seconds 5
-            }
-        }
+        $lease = Enter-OkuFlowRunnerLease -TimeoutSeconds 600 -WaitMessage 'Waiting for the existing test runner lease.'
+        if (!$lease) { throw 'Timed out waiting for the test runner lease; leave it intact.' }
+        Exit-OkuFlowRunnerLease $lease
         & "$PSScriptRoot/run_test_gate.ps1" @gate
         if ($LASTEXITCODE) { throw 'Selected test gate failed.' }
     }

@@ -4,6 +4,7 @@
 #include "okuflow/ui/view_overlay_snapshot.hpp"
 #include "okuflow/common/annotation_model.hpp"
 #include "ultra_clear_text_test_support.hpp"
+#include "test_evidence.hpp"
 
 #include <QPainter>
 #include <QDir>
@@ -61,8 +62,8 @@ inline void FrozenExportMatchesGlyphsAndSurvivesLiveChanges()
         maximumAlphaError=std::max(maximumAlphaError,std::abs(qAlpha(a)-qAlpha(b)));
     }
     if (maximumChannelError>1 || maximumAlphaError) {
-        const auto dir=QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath(
-            QStringLiteral("OkuFlow/test-evidence/uct-export-")+QUuid::createUuid().toString(QUuid::Id128));
+        const auto dir=okuflow::test::TestEvidencePath(
+            QStringLiteral("uct-export-")+QUuid::createUuid().toString(QUuid::Id128));
         QVERIFY(QDir().mkpath(dir));
         exported.save(dir+QStringLiteral("/frozen.png"));
         onScreen.save(dir+QStringLiteral("/screen.png"));

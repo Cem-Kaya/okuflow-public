@@ -796,7 +796,7 @@ def make_media(out: Path, day: str, speech: Path | None) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    default_out = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "OkuFlow" / "notes-preview"
+    default_out = ROOT / ".build" / "notes-preview"
     parser.add_argument("--out", type=Path, default=default_out)
     parser.add_argument("--lang", choices=sorted(STRINGS), default="en")
     parser.add_argument("--speech", type=Path, help="WAV file used as the recording's audio")

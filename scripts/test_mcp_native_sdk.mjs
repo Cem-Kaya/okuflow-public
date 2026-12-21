@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process';
 import {readFile,realpath,mkdir,writeFile} from 'node:fs/promises';
 import {createInterface} from 'node:readline';
 import {resolve,dirname,join,basename} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 
 const args=new Map();
 assert.equal((process.argv.length-2)%2,0,'Arguments must be named pairs');
@@ -23,9 +23,11 @@ assert.equal(lock.packages['node_modules/@modelcontextprotocol/sdk'].integrity,
 const {Client}=await import(pathToFileURL(join(sdk,'dist','esm','client','index.js')).href);
 const {StdioClientTransport}=await import(pathToFileURL(join(sdk,'dist','esm','client','stdio.js')).href);
 const fixture=await realpath(args.get('--app-fixture')),bridge=await realpath(args.get('--bridge'));
-const local=resolve(process.env.LOCALAPPDATA),folder=resolve(args.get('--evidence-dir'));
-for(const file of [fixture,bridge,folder])assert(file.toLowerCase().startsWith(local.toLowerCase()+'\\'),
-    'Native fixture and evidence must stay in LocalAppData');
+// Fixture, bridge and evidence stay in this checkout's ignored .work/.build folders.
+const checkout=resolve(dirname(fileURLToPath(import.meta.url)),'..'),folder=resolve(args.get('--evidence-dir'));
+const ignored=['.work','.build'].map(name=>join(checkout,name).toLowerCase()+'\\');
+for(const file of [fixture,bridge,folder])assert(ignored.some(root=>file.toLowerCase().startsWith(root)),
+    'Native fixture and evidence must stay in the checkout\'s .work or .build folder');
 assert.equal(dirname(fixture),dirname(bridge));assert.equal(basename(dirname(fixture)),'native-control');
 assert(['oku_flow.exe','OkuFlowApp.exe'].includes(basename(fixture)));assert.equal(basename(bridge),'okuflow_mcp.exe');
 const app=spawn(fixture,['--stdio-fixture'],{stdio:['pipe','pipe','pipe'],windowsHide:true,

@@ -4,7 +4,7 @@
 Stages the reviewed source-built adb runtime with its notices and relinking source.
 .DESCRIPTION
 Source selection: -SourcePath, OKUFLOW_PLATFORM_TOOLS_DIR, otherwise the output
-of build_adb_from_source.ps1 under LOCALAPPDATA. SDK/Google prebuilt binaries
+of build_adb_from_source.ps1 in .build\adb-build. SDK/Google prebuilt binaries
 are never accepted. Every file is checked against the reviewed distribution
 manifest. This script never starts or stops any adb server.
 #>
@@ -12,7 +12,10 @@ manifest. This script never starts or stops any adb server.
 param([Parameter(Mandatory)][string]$BundlePath, [string]$SourcePath)
 $ErrorActionPreference = 'Stop'
 if (-not $SourcePath) { $SourcePath = $env:OKUFLOW_PLATFORM_TOOLS_DIR }
-if (-not $SourcePath) { $SourcePath = Join-Path $env:LOCALAPPDATA 'OkuFlow\adb-source-build\build-output' }
+if (-not $SourcePath) {
+    . (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+    $SourcePath = Get-OkuFlowLocalPath 'adb-build\build-output'
+}
 $source = (Resolve-Path -LiteralPath $SourcePath).Path
 $bundle = (Resolve-Path -LiteralPath $BundlePath).Path
 $pin = Get-Content (Join-Path $PSScriptRoot 'adb-source\distribution.json') -Raw | ConvertFrom-Json

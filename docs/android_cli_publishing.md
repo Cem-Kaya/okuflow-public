@@ -43,7 +43,7 @@ pwsh -NoProfile -File scripts/publish_android_play.ps1 `
   -BundlePath $aab -VersionCode 3 -ExpectedSha256 $sha `
   -ExpectedActiveVersionCode 1 -Track alpha `
   -ReleaseName '0.1.2 - USB reconnect fix' `
-  -ReleaseNotesPath "$env:LOCALAPPDATA\OkuFlow\google-play\release-notes.json"
+  -ReleaseNotesPath .build\google-play\release-notes.json
 # Add -Publish only for the reviewed release that the owner wants submitted.
 ```
 
@@ -75,7 +75,8 @@ The first CLI submission on 2026-10-13 committed code 3 / 0.1.2 to Alpha.
 Console first showed Changes in review and automatic checks, then reported the
 release available to testers and cleared the review queue. The corresponding
 bundle hash and submission status are retained in `android/PLAY_READINESS.md`;
-private JSON receipts and the Console screenshot stay in LocalAppData.
+private JSON receipts and the Console screenshot stay outside Git (now in
+`.build\google-play\release-evidence`).
 
 Sources: [API setup](https://developers.google.com/android-publisher/getting_started),
 [transactional edits](https://developers.google.com/android-publisher/edits),

@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process';
 import {readFile, realpath, mkdir, writeFile} from 'node:fs/promises';
 import {createInterface} from 'node:readline';
 import {resolve, dirname, join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL, fileURLToPath} from 'node:url';
 
 const args=new Map();
 for(let i=2;i<process.argv.length;i+=2) args.set(process.argv[i],process.argv[i+1]);
@@ -256,8 +256,9 @@ try {
     if(app.exitCode===null)app.stdin.end('exit\n');
     lines.close();
     if(args.get('--evidence-dir')){
-        const folder=resolve(args.get('--evidence-dir'));const local=resolve(process.env.LOCALAPPDATA);
-        assert(folder.toLowerCase().startsWith(local.toLowerCase()+'\\'),'Evidence must stay in LocalAppData');
+        const folder=resolve(args.get('--evidence-dir'));
+        const local=join(resolve(dirname(fileURLToPath(import.meta.url)),'..'),'.build');
+        assert(folder.toLowerCase().startsWith(local.toLowerCase()+'\\'),'Evidence must stay in the checkout\'s .build folder');
         await mkdir(folder,{recursive:true});
         const escape=text=>String(text).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
         await writeFile(join(folder,'mcp-sdk-evidence.json'),JSON.stringify({sdk:'1.32.1',catalog:edition,

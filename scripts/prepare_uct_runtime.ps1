@@ -1,11 +1,14 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$CacheRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/ocr-deps'),
-    [string]$RuntimeRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/ocr-runtime'),
+    [string]$CacheRoot,
+    [string]$RuntimeRoot,
     [switch]$TensorRT
 )
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (!$CacheRoot) { $CacheRoot = Get-OkuFlowLocalPath 'ocr-deps' }
+if (!$RuntimeRoot) { $RuntimeRoot = Get-OkuFlowLocalPath 'ocr-runtime' }
 $pins=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'uct/pins.json') -Raw | ConvertFrom-Json -AsHashtable
 function Get-Verified([string]$Url,[string]$Path,[string]$Hash) {
     if (!(Test-Path -LiteralPath $Path)) {

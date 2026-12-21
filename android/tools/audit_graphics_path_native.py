@@ -24,7 +24,7 @@ def digest(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cache", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "OkuFlow/android-license-review/native-graphics-path")
+    parser.add_argument("--cache", type=Path, default=ANDROID.parent / ".build/android-license-review/native-graphics-path")
     parser.add_argument("--readelf", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-readelf.exe")
     args = parser.parse_args()
     cache = args.cache.resolve()

@@ -4,7 +4,7 @@ param(
     [ValidateSet('Start', 'Stop', 'Status', 'Download')][string]$Action = 'Start',
     [string]$VideoPath,
     [string]$ObsPath = "$env:ProgramFiles\obs-studio\bin\64bit\obs64.exe",
-    [string]$StateDirectory = "$env:LOCALAPPDATA\OkuFlow\lecture-camera",
+    [string]$StateDirectory,
     [ValidateRange(0, 86400)][int]$StartSeconds = 1500,
     [string]$Url,
     [string]$DownloaderPath,
@@ -14,6 +14,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (-not $StateDirectory) { $StateDirectory = Get-OkuFlowLocalPath 'lecture-camera' }
 $root = [IO.Path]::GetFullPath($StateDirectory)
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 $lock = [IO.File]::Open((Join-Path $root 'operation.lock'), 'OpenOrCreate', 'ReadWrite', 'None')

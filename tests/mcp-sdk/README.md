@@ -15,10 +15,10 @@ Upstream: <https://github.com/modelcontextprotocol/typescript-sdk>.
 This dev-only client and its dependencies are not linked, bundled or deployed;
 their complete package notices stay with the private npm install.
 
-Install outside the checkout/Drive, with npm lifecycle scripts disabled:
+Install into the checkout's ignored `.build` folder, with npm lifecycle scripts disabled:
 
 ```powershell
-$sdkRoot = Join-Path $env:LOCALAPPDATA 'OkuFlow/mcp-sdk-fixture-1.32.1'
+$sdkRoot = Join-Path (Resolve-Path .).Path '.build/mcp-sdk-fixture-1.32.1'
 New-Item -ItemType Directory -Force $sdkRoot | Out-Null
 Copy-Item tests/mcp-sdk/package*.json $sdkRoot
 npm.cmd ci --prefix $sdkRoot --ignore-scripts --no-audit --no-fund
@@ -42,7 +42,7 @@ The historical 19-tool script covered 14 scenario groups. The current expanded
 `dev-full`/`v1` fixture asserts 43 tools, 98 parameters, 17 protected entries and
 46 actions, including its paged metadata checks. It retains a
 persistent synthetic target and real service/operation tracking. Use
-`--evidence-dir` under LocalAppData for JUnit, JSON scenario receipts and logs.
+`--evidence-dir` in the checkout's `.build` folder for JUnit, JSON scenario receipts and logs.
 It verifies source/frames/capture denial, user-wins, durable photo/recording
 states, cancellation and revoke ownership as well as basic stdio/IPC/schema
 interoperability. The target produces synthetic camera handles, JPEG and
@@ -59,7 +59,7 @@ settings/output and platform/device/provider bootstrap disabled. It uses the
 same pinned development SDK; no additional dependency is installed or deployed.
 
 ```powershell
-node scripts/test_mcp_native_sdk.mjs --sdk-root $sdkRoot --app-fixture <build>/tests/native-control/oku_flow.exe --bridge <build>/tests/native-control/okuflow_mcp.exe --evidence-dir $env:LOCALAPPDATA/OkuFlow/mcp-native-sdk-evidence
+node scripts/test_mcp_native_sdk.mjs --sdk-root $sdkRoot --app-fixture <build>/tests/native-control/oku_flow.exe --bridge <build>/tests/native-control/okuflow_mcp.exe --evidence-dir .build/mcp-native-sdk-evidence
 ```
 
 For deployed identity policy, pass `OkuFlowApp.exe` instead of `oku_flow.exe`.

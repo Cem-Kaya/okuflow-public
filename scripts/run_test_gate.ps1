@@ -24,6 +24,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repo = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
 $script:effectiveGuiDesktopMode = if ($GuiDesktopMode -ne 'Auto') {
     $GuiDesktopMode
 } elseif ($env:OKUFLOW_UI_TEST_SCREENSHOTS -or $env:CI -eq 'true' -or $env:GITHUB_ACTIONS -eq 'true') {
@@ -336,7 +337,6 @@ try {
     if ($RecheckAfterRepair -and (!$Test -or $Label -or $Select -or $UncoveredByPreset)) {
         throw '-RecheckAfterRepair requires exact -Test names, without label or broad selection.'
     }
-    if (!$env:LOCALAPPDATA) { throw 'LOCALAPPDATA is required for private test evidence.' }
     # A comma list also works through pwsh -File, which cannot bind multiple
     # command-line arguments to an array parameter. Native PowerShell accepts arrays.
     $Select = @($Select | ForEach-Object { if ($_) { $_.Split(',') } })
@@ -389,17 +389,14 @@ try {
         })
         if ($unregistered.Count) { throw "Capability NotRun: required cases absent from selection/inventory: $($unregistered.name -join ', ')" }
     }
-    $root = Join-Path $env:LOCALAPPDATA 'OkuFlow/test-evidence'
+    # Evidence stays in the checkout's ignored .build folder; every test this
+    # gate starts writes its own evidence below the same root.
+    $root = Get-OkuFlowTestEvidenceRoot -RepoPath $repo
     [void][IO.Directory]::CreateDirectory($root)
-    # Never delete another runner's lock or overlap CPU/CUDA/bundle gates.
-    for ($wait = 0; !$runnerLock; $wait++) {
-        try { $runnerLock = [IO.File]::Open((Join-Path $root 'runner.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
-        catch [IO.IOException] {
-            if ($wait -ge 120) { throw 'Another tracked gate still holds runner.lock; retry after it completes.' }
-            if ($wait -eq 0) { Write-Host 'Waiting for the tracked runner lock.' }
-            Start-Sleep -Seconds 1
-        }
-    }
+    $env:OKUFLOW_TEST_EVIDENCE_ROOT = $root
+    # Never take over another runner's lease or overlap CPU/CUDA/bundle gates.
+    $runnerLock = Enter-OkuFlowRunnerLease -TimeoutSeconds 120 -WaitMessage 'Waiting for the tracked runner lease.'
+    if (!$runnerLock) { throw 'Another tracked gate still holds the runner lease; retry after it completes.' }
     $identity = Get-Digest "$BuildDirectory|$Configuration"
     $directory = Join-Path $root $identity
     [void][IO.Directory]::CreateDirectory($directory)
@@ -637,6 +634,6 @@ try {
     exit 1
 } finally {
     if ($runnerLock) {
-        try { Save-HashCache } finally { $runnerLock.Dispose() }
+        try { Save-HashCache } finally { Exit-OkuFlowRunnerLease $runnerLock }
     }
 }

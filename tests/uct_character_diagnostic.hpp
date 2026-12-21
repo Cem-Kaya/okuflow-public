@@ -3,6 +3,7 @@
 // Explicit, finite verifier baseline. This measures the existing matcher; a
 // successful diagnostic is NOT a passing character-safety gate for OCR reuse.
 #include "ultra_clear_text_test_support.hpp"
+#include "test_evidence.hpp"
 #include "okuflow/common/uct_current_ink.hpp"
 #include <QDateTime>
 #include <QDir>
@@ -150,7 +151,7 @@ inline void Run(const std::function<ProbeFrame(const QImage&, int)>& prepare, bo
         {"changed",inkChanged},{"unchanged",inkUnchanged},{"falseAccepts",inkFalseAccepts},
         {"falseHides",inkFalseHides},{"unverifiable",inkUnverifiable},{"nativeGpuCoverage",false}});
     const auto evidenceRoot=qEnvironmentVariable("OKUFLOW_UCT_RIBBON_EVIDENCE");
-    const auto outputDir = QDir(evidenceRoot.isEmpty()?QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath("OkuFlow"):evidenceRoot).filePath("uct-character-" +
+    const auto outputDir = QDir(evidenceRoot.isEmpty()?okuflow::test::TestEvidenceRoot():evidenceRoot).filePath("uct-character-" +
         QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") + "-" + QUuid::createUuid().toString(QUuid::WithoutBraces));
     QVERIFY(QDir().mkpath(outputDir));
     const QJsonObject report{{"resident", resident}, {"fontPath", fontPath},

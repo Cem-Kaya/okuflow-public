@@ -3,7 +3,8 @@
 param([string]$QtPrefix = 'C:\Qt\6.12.0\msvc2022_64')
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$work = Join-Path $env:LOCALAPPDATA 'OkuFlow\icon-build'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work = Get-OkuFlowLocalPath 'icon-build'
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 $compiler = Get-Command cl.exe -ErrorAction SilentlyContinue
 if (-not $compiler) { throw 'Run in the Visual Studio 2022 x64 developer environment.' }

@@ -1,4 +1,7 @@
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Test)
+# Native test evidence stays in the checkout's ignored .build folder; see
+# test_evidence.hpp. Every test target in this directory gets the same value.
+add_compile_definitions(OKUFLOW_TEST_EVIDENCE_DEFAULT="${PROJECT_SOURCE_DIR}/.build/test-evidence")
 include(gui_cases.cmake)
 include(headless_cases.cmake)
 add_test(NAME cuda_target_policy

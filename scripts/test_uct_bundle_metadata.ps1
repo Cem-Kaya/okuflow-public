@@ -1,7 +1,9 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([string]$EvidenceRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/uct-bundle-metadata-tests'))
+param([string]$EvidenceRoot)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (-not $EvidenceRoot) { $EvidenceRoot = Get-OkuFlowLocalPath 'uct-bundle-metadata-tests' }
 . (Join-Path $PSScriptRoot 'windows-installer/uct_bundle.ps1')
 if (!$IsWindows) { throw 'UCT metadata fixtures require Windows path/stream semantics.' }
 $watch = [Diagnostics.Stopwatch]::StartNew()

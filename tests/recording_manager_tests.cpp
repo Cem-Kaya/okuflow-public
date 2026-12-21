@@ -2,6 +2,7 @@
 // which does not inherit the compiler's implicit _WIN32 predefined macro.
 #include "okuflow/app/recording_manager.hpp"
 #include "okuflow/common/video_archive.hpp"
+#include "test_evidence.hpp"
 
 #include <QTemporaryDir>
 #include <QFileInfo>
@@ -944,8 +945,7 @@ private slots:
         QVERIFY(SUCCEEDED(MFStartup(MF_VERSION)));
         const auto mfExit = qScopeGuard([] { MFShutdown(); });
         const QString evidenceRoot = qEnvironmentVariable("OKUFLOW_TEST_ORIGINAL_RECORDING_EVIDENCE_DIR",
-            QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath(
-                QStringLiteral("OkuFlow/test-evidence/original-recording")));
+            okuflow::test::TestEvidencePath(QStringLiteral("original-recording")));
         QVERIFY(QDir().mkpath(evidenceRoot));
         QTemporaryDir directory(QDir(evidenceRoot).filePath(QStringLiteral("native-XXXXXX")));
         QVERIFY(directory.isValid()); directory.setAutoRemove(false);

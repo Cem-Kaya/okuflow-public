@@ -36,7 +36,7 @@ Galaxy A35 were not attached; passing setup-policy tests do not substitute
 for testing those phones.
 
 Evidence is local under `%LOCALAPPDATA%\OkuFlow\phone-integration-20261011`;
-earlier probes are under `%LOCALAPPDATA%\OkuFlow\camera-probes`. Video, real
+new probes go to the checkout's `.build\camera-probes`. Video, real
 camera images, logs and settings fixtures are not committed or bundled.
 The existing adb server and ordinary user settings were preserved. Profiling
 uses `scripts/profile_startup.ps1` with isolated settings and normally exiting

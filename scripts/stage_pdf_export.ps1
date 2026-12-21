@@ -2,13 +2,15 @@
 [CmdletBinding()]
 param([string]$BundlePath, [string]$RuntimeRoot, [switch]$Install, [string]$ArchivePath)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
 $pinRoot = Join-Path $PSScriptRoot 'qpdf'
 $pin = Get-Content (Join-Path $pinRoot 'pins.json') -Raw | ConvertFrom-Json
 if (!$RuntimeRoot) { $RuntimeRoot = $env:OKUFLOW_QPDF_ROOT }
-if (!$RuntimeRoot) { $RuntimeRoot = Join-Path $env:LOCALAPPDATA "OkuFlow/qpdf/$($pin.version)" }
+if (!$RuntimeRoot) { $RuntimeRoot = Get-OkuFlowLocalPath "qpdf/$($pin.version)" }
 if ($Install) {
     if (!$ArchivePath) {
-        $ArchivePath = Join-Path ([IO.Path]::GetTempPath()) "okuflow-qpdf-$($pin.version).zip"
+        $ArchivePath = Get-OkuFlowLocalPath "qpdf/okuflow-qpdf-$($pin.version).zip"
+        [void][IO.Directory]::CreateDirectory((Split-Path $ArchivePath))
         if (!(Test-Path -LiteralPath $ArchivePath)) { Invoke-WebRequest $pin.url -OutFile $ArchivePath }
     }
     if ((Get-FileHash -LiteralPath $ArchivePath).Hash.ToLowerInvariant() -cne $pin.sha256) { throw 'PDF export archive hash mismatch.' }

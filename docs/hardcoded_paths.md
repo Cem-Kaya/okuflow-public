@@ -12,7 +12,7 @@ Machine-wide toolchains resolve dynamically with zero repo-local SDK copies:
   `CUDA_PATH` (probing `<toolkit>/bin/x64` for CUDA 13+ runtime DLLs).
 - TensorRT `11.4.0.106`: resolved from `OKUFLOW_UCT_TENSORRT_ROOT`,
   `TENSORRT_ROOT`, `C:\Program Files\NVIDIA GPU Computing Toolkit\TensorRT\11.4.0.106`,
-  `<shared_work>/sdk`, or legacy `%LOCALAPPDATA%/OkuFlow/ocr-deps/...`.
+  `<shared_work>/sdk`, or `OKUFLOW_UCT_SDK_ROOT` (default `<repo>/.build/ocr-deps`).
 - WiX `5.0.2`: hash-pinned in `scripts/windows-installer/tools.json` (seeding
   from `%USERPROFILE%\.dotnet\tools\.store\wix\5.0.2\` when SHA-256 matches).
 - Project-local work outputs (`build/`, `evidence/`, `scratch/`, `cab-cache/`)
@@ -62,7 +62,7 @@ are preserved. The journal is removed after the two commits finish.
 
 The shipped export tool is `app/qpdf/bin/qpdf.exe` with sibling `qpdf30.dll`
 and exact `app/qpdf/licenses/` notices. Development defaults to
-`%LOCALAPPDATA%/OkuFlow/qpdf/12.4.2`; `OKUFLOW_QPDF_ROOT` overrides that cache.
+`<repo>/.build/qpdf/12.4.2`; `OKUFLOW_QPDF_ROOT` overrides that cache.
 Only these paths are resolved, never PATH. Version, archive/member and notice
 SHA-256 pins live in `scripts/qpdf/pins.json`; the explicit install helper and
 bundle stager use the same catalog. No binary or ZIP is tracked in Git.
@@ -73,7 +73,7 @@ bundle stager use the same catalog. No binary or ZIP is tracked in Git.
 `6.12.0-0-202607081026qtpdf-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z`
 at download.qt.io, SHA-256
 `2de49f8cee61bd6d77bbb0fbdc57157340becdb8adb0a4a6dc4bd9ae6639a5d6`.
-The default cache is `%LOCALAPPDATA%/OkuFlow/tool-cache/qt-pdf-6.12.0`;
+The default cache is `<repo>/.build/tool-cache/qt-pdf-6.12.0`;
 `-QtPrefix` and `-CacheRoot` are explicit SDK/cache pointers. No binaries are
 tracked. The SDK retains `sbom/qtpdf-6.12.0.spdx.json` unchanged.
 File sources cap files at 256 MiB, rendered pages at 16 Mpixels and 8192 pixels
@@ -160,8 +160,8 @@ The desktop OCR runtime pins native builder resources for SM75/86/89/120 plus
 PTX. Data-center SM80/90/100 resources require an explicit full SDK override.
 Its bounded payload budget is 3 GiB total and 512 MiB per file.
 `OKUFLOW_UCT_PAYLOAD_RUNTIME` defaults to
-`%LOCALAPPDATA%\OkuFlow\ocr-runtime`; `OKUFLOW_UCT_PAYLOAD_SDK` defaults to
-`%LOCALAPPDATA%\OkuFlow\ocr-deps` and selects both ONNX Runtime headers and
+`<repo>\.build\ocr-runtime`; `OKUFLOW_UCT_PAYLOAD_SDK` defaults to
+`<repo>\.build\ocr-deps` and selects both ONNX Runtime headers and
 `TensorRT-11.4.0.106-cuda12.9\TensorRT-11.4.0.106`. Set these explicit pointers
 to physical targets when the default paths are workstation junctions; the
 script does not resolve aliases or encode a workstation drive.
@@ -284,14 +284,15 @@ original pixels under the existing high-risk disposition.
 ## Local work storage
 
 Builds use `<repo>\.work` or an absolute `OKUFLOW_WORK_DIR` override.
-Legacy LocalAppData and checkout paths may use directory junctions.
+Development caches, fixtures and evidence use the primary checkout's ignored
+`.build` folder (`Get-OkuFlowLocalPath`); linked worktrees share it.
 Keep machine-specific destinations private. See [storage layout](local_work_storage.md).
 
 ## Optional embedded video SDK (development)
 
 `scripts/ffmpeg/pins.json` pins FFmpeg 7.1.1, dav1d 1.5.1 and private build
 tools. `prepare_ffmpeg_playback.ps1` confines source/tool/build caches to
-LocalAppData (`OkuFlow/embedded-video-sdk` by default), using existing GCC 16.2.0
+the checkout's `.build` folder (`.build/embedded-video-sdk` by default), using existing GCC 16.2.0
 MSYS2. `OKUFLOW_FFMPEG_SDK_ROOT` enables the CMake adapter;
 `OKUFLOW_VIDEO_BACKEND=ffmpeg` and absolute `OKUFLOW_FFMPEG_RUNTIME=<sdk>/bin`
 select it at runtime. No ambient Qt/PATH DLL discovery or deployment occurs.
@@ -385,8 +386,8 @@ checks are consumed even after the UI's 3 ms inline match budget expires.
 
 `scripts/uct/pins.json` pins upstream model revisions, model/config/card hashes,
 ONNX Runtime CPU 1.31.0 archive/DLL and TensorRT 11.4.0.106 CUDA-12.9 archive.
-`prepare_uct_runtime.ps1` defaults to `%LOCALAPPDATA%/OkuFlow/ocr-deps` for SDK
-archives/extraction and `ocr-runtime` for verified models, CPU runtime and
+`prepare_uct_runtime.ps1` defaults to `<repo>/.build/ocr-deps` for SDK
+archives/extraction and `.build/ocr-runtime` for verified models, CPU runtime and
 notices. `-CacheRoot`/`-RuntimeRoot` select other local roots. No download occurs
 on UCT enable or CMake configuration.
 
@@ -499,7 +500,7 @@ See [source diagnosis and scoped validation](uct_color_startup_repair.md#small-u
 
 ## Notes preview and recording transcription
 
-The opt-in notes renderer defaults to `%LOCALAPPDATA%\OkuFlow\notes-preview\`.
+The opt-in notes renderer defaults to `<repo>\.build\notes-preview\`.
 `--out` selects another fixture folder; `--lang en|tr|de` renders a local draft
 whose media follow the real data-root layout.
 It uses PowerShell 7 for optional synthetic speech and FFmpeg when available;
@@ -527,9 +528,9 @@ evidence. The public `buildFacts` schema 2 omits local paths and retains
 the target, generator, configuration and CUDA versions, linkage, architectures
 and hashes. The private CMake facts and seal keep their existing format.
 
-Release orchestration uses `%LOCALAPPDATA%\OkuFlow\release-runs\<version>-<guid>`
+Release orchestration uses `<repo>\.build\release-runs\<version>-<guid>`
 for logs, immutable payload snapshots, upload verification and temporary notes.
-Its default artifact directory is `%LOCALAPPDATA%\OkuFlow\releases\<version>`;
+Its default artifact directory is `<repo>\.release\<version>`;
 `-OutputDirectory` must name a fresh directory. Publication targets only
 `Cem-Kaya/oku_flow` and immutable `v<version>` tags. Authentication comes from
 the existing GitHub CLI session; no credentials enter packages or receipts.
@@ -560,9 +561,9 @@ before inventory hashing; it is guarded against local invocation and does not
 change the owner's display. Unsupported modes fail with retained evidence.
 
 WiX 4.0.6 is SHA-256-pinned in `scripts/windows-installer/tools.json`; its
-developer-only binaries live under `%LOCALAPPDATA%\OkuFlow\installer-tools`.
+developer-only binaries live under `<repo>\.build\installer-tools`.
 MSI/MSIX snapshots and extraction evidence use `installer-build`, `store-build`
-and `installer-validation` in the same local root. `-OutputDirectory` controls
+and `installer-validation` in the same `.build` folder. `-OutputDirectory` controls
 installer outputs (default `dist\Installers`); no credentials enter those files.
 The fixed MSI UpgradeCode represents the product family, not a device.
 Store package identity is public account metadata in `store-identity.json`,
@@ -595,7 +596,7 @@ documented Qt 6.12.0 SDK; `-QtPrefix` overrides it.
   issues.
 
 ## Lecture Camera Test Harness
-- `scripts/lecture_camera.ps1` uses `%LOCALAPPDATA%\OkuFlow\lecture-camera\`
+- `scripts/lecture_camera.ps1` uses `<repo>\.build\lecture-camera\`
   for downloaded media, private portable OBS copies, logs, session identity,
   and video selection; override with `-StateDirectory`.
 - Default OBS executable: `%ProgramFiles%\obs-studio\bin\64bit\obs64.exe`;
@@ -759,17 +760,21 @@ these two files to a failure report.
   `build\msvc-cuda-tests\tests\clamp_bump_replay_*`
 
 ## Output Directories
-- Test-gate evidence: `%LOCALAPPDATA%\OkuFlow\test-evidence\`, with one hashed
+- Test-gate evidence: `<repo>\.build\test-evidence\` (or an absolute
+  `OKUFLOW_TEST_EVIDENCE_ROOT`), with one hashed
   directory per canonical build/configuration and one `ledger-v2.json` containing
   per-test fingerprints. `hash-cache.json` caches file hashes by full path,
   length and UTC modification ticks. Attempt JUnit/output/detailed CTest log
   names include a timestamp and random suffix. Old failure blockers remain even
   after reusable pass history expires.
-  `runner.lock` excludes concurrent tracked runners; `desktop.lock` is the
-  per-user Qt fixture lease, shared even across direct CTest invocations.
+  The named mutex `Local\OkuFlowTestRunner` excludes concurrent tracked
+  runners (`OKUFLOW_TEST_RUNNER_LEASE` selects a private name for fixtures);
+  `Local\OkuFlowTest-desktop` (`-desktop-<name>` on an isolated private
+  desktop) is the per-session Qt fixture lease, shared even across direct
+  CTest invocations. Windows releases both if the owner exits.
   `OKUFLOW_TEST_RESUME=1` requests reuse, never an input mismatch override.
   `scripts/test_test_gate.ps1` uses private GUID directories under
-  `%LOCALAPPDATA%\OkuFlow\test-gate-contract\`; nothing enters release bundles.
+  `<repo>\.build\test-gate-contract\`; nothing enters release bundles.
 - Release bundle output: `dist\OkuFlow\`
 - Default user-data root:
   `%USERPROFILE%\Documents\OkuFlow\` through
@@ -1055,7 +1060,6 @@ Update this file whenever these defaults move or new fixed paths are introduced.
   APK: `app\outputs\apk\debug\app-debug.apk`; project cache:
   `project-cache`; Kotlin persistent data: `kotlin-persistent`.
   Gradle distributions/dependencies use `%USERPROFILE%\.gradle`.
-- Setup archives/logs: `%LOCALAPPDATA%\OkuFlow\android-setup`.
 - `scripts/build_android.ps1` requires PowerShell 7, checks Android translation
   key parity, then assembles/tests; `-Lint` adds lint. `-Install` uses the SDK
   adb and requires exactly one authorized attached device. Its port `5037`
@@ -1099,8 +1103,7 @@ Update this file whenever these defaults move or new fixed paths are introduced.
   bounded to 64 MiB; Windows
   H.264 limits 4096×2304 / 251658240 pixels per second. SEVERE thermal state
   requests at most 30 FPS; CRITICAL stops. See [`PROTOCOL.md`](../android/PROTOCOL.md).
-- Probe output: `%LOCALAPPDATA%\OkuFlow\camera-probes\<timestamp>`;
-  non-Windows fallback `~/.local/share/OkuFlow/camera-probes`, or `--output`.
+- Probe output: `<repo>\.build\camera-probes\<timestamp>`, or `--output`.
   The Python probe reads one protobuf snapshot (64 KiB) and does not own adb's
   lifecycle. Windows can bootstrap a missing local server as described below.
 
@@ -1202,7 +1205,7 @@ Update this file whenever these defaults move or new fixed paths are introduced.
   the last launch). A manual phone selection renews
   it. Permission, busy and thermal probe problems wait for phone-state changes
   instead of forcing foreground.
-- Source builds use `%LOCALAPPDATA%/OkuFlow/adb-source-build` by default;
+- Source builds use `<repo>/.build/adb-build` by default;
   `scripts/build_adb_from_source.ps1 -BuildRoot` selects another local root;
   build and MSYS2 roots must be plain ASCII paths (no spaces, `&` or accents).
   Inputs, the MSYS2 toolchain packages and GCC 16.2.0 are pinned in
@@ -1339,8 +1342,8 @@ capture media; legacy Codex index/storage paths remain unchanged.
   `dist/OkuFlow.previous-<guid>` or `dist/OkuFlow2.previous-<guid>`. No old runtime
   or owner data is recursively deleted to publish the new generation.
 - Publication and toolchain fixtures use GUID roots below
-  `%LOCALAPPDATA%/OkuFlow/bundle-publication-fixtures/` and
-  `%LOCALAPPDATA%/OkuFlow/bundle-toolchain-fixtures/`. Their logs, fake runtimes
+  `<repo>/.build/bundle-publication-fixtures/` and
+  `<repo>/.build/bundle-toolchain-fixtures/`. Their logs, fake runtimes
   and injected failures are private evidence, never release payloads.
 - `build_release_bundle.bat` accepts only Ninja for its required compiler
   database and selects VS2022 17.x x64. `--check-toolchain` exits before any
@@ -1441,7 +1444,7 @@ poll. Builder/parser runtime resources load only when a cached engine is absent
 or invalid; cache identity and runtime pins are unchanged.
 
 The explicit `OKUFLOW_UCT_CHARACTER_DIAGNOSTIC=1` fixture writes unique
-`%LOCALAPPDATA%/OkuFlow/uct-character-<timestamp>-<uuid>` evidence. Its synthetic
+`<repo>/.build/test-evidence/uct-character-<timestamp>-<uuid>` evidence. Its synthetic
 source is 960 x 128, with 12 edits, sizes 14/24/44, requested and asserted actual
 decimation 1/2/4, line/token extents and three existing matcher policies. The
 installed `C:/Windows/Fonts/consola.ttf` is loaded and hashed for local provenance,
@@ -1456,7 +1459,7 @@ The separate explicit paused-video diagnostic uses
 `OKUFLOW_UCT_PAUSE_SELECTED` / `OKUFLOW_UCT_PAUSE_NEIGHBOUR`, and their actual
 millisecond PTS in `OKUFLOW_UCT_PAUSE_SELECTED_MS` /
 `OKUFLOW_UCT_PAUSE_NEIGHBOUR_MS`. It writes unique
-`%LOCALAPPDATA%/OkuFlow/uct-pause-proof-<timestamp>-<uuid>` reports.
+`<repo>/.build/test-evidence/uct-pause-proof-<timestamp>-<uuid>` reports.
 `OKUFLOW_UCT_PAUSE_OUTPUT_ROOT` overrides only that evidence parent and must be
 absolute. The existing
 `OKUFLOW_UCT_TENSORRT_ROOT` must name an inference-only SDK, and pinned M/M N1/N8
@@ -1490,7 +1493,9 @@ unions retain 1024 lines/8192 words/32768 tokens or masks. See
 
 `OKUFLOW_UCT_TIMING_TRACE=1` enables a cached process-wide metadata trace.
 Normal teardown writes once with exclusive creation under
-`%LOCALAPPDATA%/OkuFlow/uct-timing/uct-timing-<pid>-<steady-ns>-<n>.jsonl`.
+`%LOCALAPPDATA%/OkuFlow/uct-timing/uct-timing-<pid>-<steady-ns>-<n>.jsonl`,
+or below an absolute `OKUFLOW_UCT_TIMING_DIR`; CTest sets that to
+`<repo>/.build/test-evidence/uct-timing`.
 It retains at most 4096 numeric records, reports dropped/incomplete chains,
 and never records pixels, recognized text, source paths or credentials.
 Tracing does not request models or uploads. See [trace contract](uct_timing_trace.md).

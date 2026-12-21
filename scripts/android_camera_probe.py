@@ -6,7 +6,6 @@ import argparse
 import datetime
 import json
 import math
-import os
 from pathlib import Path
 import socket
 import struct
@@ -425,7 +424,8 @@ def main() -> int:
         capabilities = client.connect()
         # The binding token stays local to the sockets and is omitted from user-visible logs.
         print(json.dumps({key: value for key, value in capabilities.items() if key != "token"}, indent=2))
-        root = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / ".local" / "share"))) / "OkuFlow" / "camera-probes"
+        # Captures stay in the checkout's ignored .build folder.
+        root = Path(__file__).resolve().parents[1] / ".build" / "camera-probes"
         directory = args.output or root / datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         result = capture(client, directory, args.seconds, args.interactive)
         print(json.dumps(result, indent=2))

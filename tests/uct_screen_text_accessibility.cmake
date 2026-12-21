@@ -40,5 +40,5 @@ add_test(NAME uct_screen_text_timing_publication
     COMMAND uct_screen_text_accessibility_tests timingPublicationKeepsAdmissionTicket)
 set_tests_properties(uct_screen_text_timing_publication PROPERTIES
     TIMEOUT 30 LABELS "headless"
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;OKUFLOW_UCT_TIMING_TRACE=1"
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;OKUFLOW_UCT_TIMING_TRACE=1;OKUFLOW_UCT_TIMING_DIR=${PROJECT_SOURCE_DIR}/.build/test-evidence/uct-timing"
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${QT_BIN_DIRECTORY}")

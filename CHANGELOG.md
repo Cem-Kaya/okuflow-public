@@ -6,6 +6,17 @@
   in the repository instead of `%LOCALAPPDATA%\OkuFlow\android-build`.
   `android/settings.gradle.kts` sets every project's build directory in one
   place, and `OKUFLOW_ANDROID_BUILD_DIR` still overrides it.
+- Development caches, fixtures, release scratch and test evidence go to the
+  repository's ignored `.build` folder instead of `%LOCALAPPDATA%\OkuFlow`.
+  This covers the test gate's evidence and native test output, release runs,
+  installer and WinGet tools, the OCR, qpdf, FFmpeg and adb build caches, and
+  script fixtures. Linked worktrees share the primary checkout's `.build`. The
+  test runner and GUI desktop leases are named mutexes, so no lock files are
+  left behind. Signing and Google Play credentials, and the installed app's own
+  data, stay in `%LOCALAPPDATA%\OkuFlow`.
+- `generate_winget_manifest.ps1` writes WinGet manifest schema 1.28.0, which the
+  community catalog accepts; it wrote 1.10.0 before. The local manifests of the
+  in-app update test use the same version.
 - OkuFlow Camera 0.1.6 has a screen saver against burn-in. The app keeps the
   screen on, so after a minute without a touch or a status change the text and
   buttons leave the screen: only the OkuFlow icon drifts over black, about

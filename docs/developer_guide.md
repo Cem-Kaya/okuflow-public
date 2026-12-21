@@ -125,7 +125,7 @@ OkuFlow is a Windows-only camera magnifier built around Qt 6, Media Foundation, 
 - Lecture notes have larger text, remembered text-size and colour controls,
   media-type filters, grouped conversations, and timestamped transcripts.
   Preview the viewer locally with `python -B scripts/render_notes_preview.py`;
-  it writes sample notes/media under `%LOCALAPPDATA%\OkuFlow\notes-preview\`.
+  it writes sample notes/media under the checkout's `.build\notes-preview\`.
 - Open **Settings → Notes and files → Transcribe video audio** after a
   recording is finalized. File selection and confirmation stay in OkuFlow.
   **Send audio** submits the audio track to the selected provider.
@@ -585,7 +585,7 @@ through OBS Virtual Camera and open OkuFlow. On first use select
 camera runs alongside this Media Foundation output used by OkuFlow.
 Double-click `scripts/stop_lecture_camera.bat` to stop the test feed.
 The video remains available for replacement at
-`%LOCALAPPDATA%\OkuFlow\lecture-camera\media\lecture.mp4`.
+`.build\lecture-camera\media\lecture.mp4` in the checkout.
 Requires installed OBS Studio, PowerShell 7, 7-Zip, and the modern DroidCam
 Video driver (already installed on the setup machine); first run prepares a separate
 portable OBS copy and downloads the sample. See
@@ -1295,7 +1295,7 @@ code_reference.md for interfaces and current implementation limits.
 ### Opt-in offscreen Assistant screenshots
 
 Build `agent_control_capture` explicitly and run `--output` with an absolute
-LocalAppData evidence folder. It constructs production Qt widgets with fixture
+folder below the test evidence root (`.build\test-evidence`). It constructs production Qt widgets with fixture
 settings, forces offscreen and registers installed Segoe UI. The 1672×941 state
 matches the approved chat-first concept: chat, contextual photo approval, settings
 drawer and separate AI Settings masters. The built-in control default is on;

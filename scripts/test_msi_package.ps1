@@ -95,8 +95,9 @@ foreach ($row in $files) {
 
 # WiX extraction reads the cabinets without installation, registry writes or UAC.
 $pins = Get-Content (Join-Path $PSScriptRoot 'windows-installer\tools.json') -Raw | ConvertFrom-Json
-$wix = Get-VerifiedWixTool $pins.wix (Join-Path $env:LOCALAPPDATA "OkuFlow\installer-tools\wix-$($pins.wix.version)")
-$extract = Join-Path $env:LOCALAPPDATA "OkuFlow\installer-validation\$([Guid]::NewGuid().ToString('N'))"
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$wix = Get-VerifiedWixTool $pins.wix (Get-OkuFlowLocalPath "installer-tools\wix-$($pins.wix.version)")
+$extract = Get-OkuFlowLocalPath "installer-validation\$([Guid]::NewGuid().ToString('N'))"
 $decompiledWxs = "$extract.wxs"
 Invoke-VerifiedWix $wix -Arguments @('msi', 'decompile', $fullInstaller, '-x', $extract, '-o', $decompiledWxs)
 

@@ -2,9 +2,11 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$QtPrefix,
-    [string]$CacheRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/tool-cache/qt-pdf-6.12.0')
+    [string]$CacheRoot
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (-not $CacheRoot) { $CacheRoot = Get-OkuFlowLocalPath 'tool-cache/qt-pdf-6.12.0' }
 $QtPrefix = [IO.Path]::GetFullPath($QtPrefix)
 if (-not (Test-Path -LiteralPath (Join-Path $QtPrefix 'lib/cmake/Qt6Core/Qt6CoreConfig.cmake'))) {
     throw 'Install the matching Qt 6.12.0 MSVC x64 base SDK first.'

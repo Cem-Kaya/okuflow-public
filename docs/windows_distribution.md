@@ -259,7 +259,8 @@ three, then publishes it as latest. Failed uploads/verification leave a draft;
 inspect it before retrying rather than replacing versioned bytes. Omitting
 `-Publish` prepares local artifacts only. Unsigned publication is explicitly
 labelled an unsigned preview; without that switch a trusted signing identity is
-required. Private logs and receipts stay in LocalAppData. No winget PR or Store
+required. Private logs and receipts stay in the checkout's ignored
+`.build\release-runs`. No winget PR or Store
 submission is made.
 
 The routine GitHub CPU/GUI workflow still does not build shipping downloads:
@@ -375,7 +376,7 @@ the actual MSI receipt and accepts only an immutable GitHub release URL:
 pwsh -NoProfile -File scripts/generate_winget_manifest.ps1 `
   -InstallerPath dist/Installers/OkuFlow-0.2.2-x64.msi `
   -InstallerUrl https://github.com/Cem-Kaya/oku_flow/releases/download/v0.2.2/OkuFlow-0.2.2-x64.msi `
-  -OutputDirectory "$env:LOCALAPPDATA/OkuFlow/winget-drafts"
+  -OutputDirectory .build/winget-drafts/0.2.2
 ```
 
 The English locale points to `https://okuflow.com/privacy/` and
@@ -447,7 +448,7 @@ pwsh -NoProfile -File scripts/test_winget_update.ps1 `
 ```
 
 The script installs WinGet from the official `microsoft/winget-cli` release
-packages (downloaded once into `%LOCALAPPDATA%\OkuFlow\winget-offline` and
+packages (downloaded once into the checkout's `.build\winget-offline` and
 checked against the release's SHA-256 values). It serves the newer MSI on
 loopback through a local manifest, selected by `OKUFLOW_TEST_UPDATE_MANIFEST`
 for both detection and installation. UI Automation then selects the buttons as
@@ -458,7 +459,8 @@ network instead (SmartScreen then asks *Run* or *Don't Run*). The Sandbox
 window opens on a private Win32 desktop, so nothing appears on screen during
 the run; `-Visible` shows it for watching. Evidence, with
 screenshots, OkuFlow's Debug folder and WinGet's logs, is written under
-`%LOCALAPPDATA%\OkuFlow\update-sandbox`.
+`.build\update-sandbox`. The local manifests use WinGet schema 1.28.0, the
+version the community catalog accepts.
 `-Record` writes `scripts/windows-installer/update_acceptance.json`; commit it.
 One accepted run covers five releases. `publish_windows_release.ps1` refuses
 the sixth, or any release after a change to the updater files listed in

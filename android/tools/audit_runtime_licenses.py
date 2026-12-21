@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Review exact release artifacts against official POM/source and embedded notices.
 
-Network refresh is explicit and only writes its download cache outside the checkout.
+Network refresh is explicit and only writes its download cache to the checkout's ignored .build folder.
 Generated reviewed evidence/assets are checked in; builds verify their hashes offline.
 """
 import argparse
@@ -9,7 +9,6 @@ import concurrent.futures
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
 import re
 import urllib.request
@@ -76,7 +75,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--gradle-cache", type=Path, default=Path.home() / ".gradle/caches/modules-2/files-2.1")
-    parser.add_argument("--download-cache", type=Path, default=Path(os.environ["LOCALAPPDATA"]) / "OkuFlow/android-license-review")
+    parser.add_argument("--download-cache", type=Path, default=ANDROID.parent / ".build/android-license-review")
     parser.add_argument("--refresh", action="store_true", help="Refresh official evidence, including source archives")
     args = parser.parse_args()
     cache = args.download_cache.resolve()

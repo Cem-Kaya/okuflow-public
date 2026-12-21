@@ -505,7 +505,7 @@ acquisition from new live evidence. It covers unchecked/missing line checks
 and late OCR after a composite probe. The frozen export comparison permits
 only one RGB channel unit of premultiplied edge-rounding between QWidget's
 backing layer and vector replay; alpha and all placement checks remain intact.
-Mismatch PNGs are retained below LocalAppData's `OkuFlow/test-evidence/uct-export-*`.
+Mismatch PNGs are retained below `.build/test-evidence/uct-export-*`.
 Native asynchronous hold-refusal rows cover camera loss and recording
 finalization separately, preserving Live intent or an unavailable held-frame
 receipt as appropriate. They call the actual acceptance boundary without a
@@ -577,8 +577,8 @@ delete caches or call this a general camera/FPS benchmark. The one-time RTX4090
 synthetic cold compilation was about 86 s; cached warm inference was 7â€“38 ms,
 CPU 96â€“142 ms across development runs. These are fixture observations, not
 live-camera latency, GTX1070 validation, multilingual accuracy or render-tail
-acceptance. Keep fixture logs and SDK/model caches under LocalAppData, outside
-Git and installer staging. A background gate excluding native GUI is partial.
+acceptance. Keep fixture logs and SDK caches in the checkout's ignored `.build`
+folder, outside Git and installer staging. A background gate excluding native GUI is partial.
 
 ## Packaging provenance fixtures (RB-001/RB-002)
 
@@ -599,7 +599,7 @@ root. No certificate or credential is accessed. Optional `-WixPackage
 <reviewed-cached-wix.4.0.6.nupkg>` additionally runs the real pin's version check
 and compiles/extracts a tiny synthetic MSI from a verified private extraction,
 without network access, signing or installation.
-Evidence stays under `%LOCALAPPDATA%/OkuFlow/release-provenance-fixtures/`.
+Evidence stays under `.build/release-provenance-fixtures/`.
 These are script-contract results, not shipping builds or MSI/VM acceptance.
 
 The `notes_html` fixture checks independent escaped transcript appends,
@@ -740,14 +740,15 @@ three idle cases are separately selectable:
 - `main_window_interactions.keyboardFocusedChromeSurvivesNativeHandoff`
 
 All GUI entries have `RUN_SERIAL` and the `okuflow_desktop` CTest resource lock.
-Every native GUI executable also acquires the same per-user `QLockFile` before
-creating QApplication, refusing competing fixtures in another build/CTest
+Every native GUI executable also acquires the same per-session named mutex
+(`Local\OkuFlowTest-desktop`) before creating QApplication, refusing competing fixtures in another build/CTest
 process. This does not reserve the desktop against a person or browser; arrange
 a free desktop and never run browser automation concurrently.
 
 The tracked build and bundle scripts call `scripts/run_test_gate.ps1`, which
-archives each CTest invocation's JUnit and console output under
-`%LOCALAPPDATA%\OkuFlow\test-evidence\`. Evidence is stored per test, build
+archives each CTest invocation's JUnit and console output under the
+checkout's `.build\test-evidence\` (an absolute `OKUFLOW_TEST_EVIDENCE_ROOT`
+overrides it). Native tests write their evidence below the same root. Evidence is stored per test, build
 directory and configuration. Each test's fingerprint covers its command
 executable, rooted file arguments, adjacent DLL/QM files, CTest properties,
 `REQUIRED_FILES` contents, Qt/system runtime DLLs, culture and relevant
@@ -1998,7 +1999,7 @@ no camera/provider/bridge/browser and claims no native focus or screen-reader
 acceptance. Serial disposable Windows native cases remain separate.
 
 Explicitly build `agent_control_capture` and run `--output` with an absolute
-LocalAppData folder. The real production MainWindow is rendered at 1672Ã—941 to
+folder below `.build/test-evidence`. The real production MainWindow is rendered at 1672Ã—941 to
 match the approved chat-first concept, with synthetic chat and pending photo
 approval, a settings drawer and AI Settings with built-in control on / external
 MCP off defaults. Settings round trips cover explicit opt-out, missing keys and
@@ -2214,7 +2215,7 @@ $env:QT_ROOT_DIR = 'C:\Qt\6.12.0\msvc2022_64' # actual SDK; CTest supplies its c
 pwsh -NoProfile -File scripts/test_bundle_toolchain.ps1
 ```
 
-Publication fixtures use synthetic manifest-owned bundles under LocalAppData,
+Publication fixtures use synthetic manifest-owned bundles under `.build`,
 including a locked secondary DLL and a private copied command interpreter
 started without a window and exited normally through redirected stdin. They
 assert byte-for-byte old-generation preservation, running-image refusal,
@@ -2526,7 +2527,7 @@ $env:PATH = "C:\Qt\6.12.0\msvc2022_64\bin;$env:PATH"
 build/msvc-cuda-tests/tests/media_gpu_scene_tests.exe --benchmark-output-buffers
 ```
 
-Keep raw output in LocalAppData and serialize it with other GPU/codec work.
+Keep raw output in `.build` and serialize it with other GPU/codec work.
 No native desktop is needed. The comparison uses production CUDA and viewport
 shader commands, already decoded immutable inputs and GPU-completion receipts;
 it excludes decoder/preroll, VSync, screen scanout and native input scheduling.
@@ -2551,7 +2552,7 @@ with the wrong selected-job ticket, line count or matching policy.
 `uct_paddle_tests residentDensePageLatencyExperiment` is a separate opt-in
 one-time worker-latency experiment: set `OKUFLOW_UCT_RESIDENT_PERF=1`, use
 `QT_QPA_PLATFORM=offscreen` and the CUDA build/Qt runtime, then save QtTest output
-under LocalAppData. It compares 60 synthetic lines after one warm-up and three
+under `.build`. It compares 60 synthetic lines after one warm-up and three
 measured trials, asserting registration without a fragile timing threshold.
 It excludes real inference, capture, presentation and sensor-to-photon latency;
 ordinary CTest never reruns this timing experiment.
@@ -2766,8 +2767,8 @@ finite verifier diagnostics enabled by `OKUFLOW_UCT_CHARACTER_DIAGNOSTIC=1`.
 Select one slot explicitly. They test signs, decimals, operators and similar
 letters through production probes, with small-print and synthetic translation
 controls; the GPU variant requires resident samples without pixel/feature egress.
-Raw case outputs and false accepts/hides are retained under a unique LocalAppData
-directory. Diagnostic PASS is report completion, not a passing quality gate for
+Raw case outputs and false accepts/hides are retained under a unique directory
+below `.build/test-evidence`. Diagnostic PASS is report completion, not a passing quality gate for
 region reuse. See [character verification](../docs/uct_character_verification.md).
 
 Use [tools/bench](../tools/bench/README.md) to benchmark recognized text,

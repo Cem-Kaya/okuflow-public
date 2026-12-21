@@ -173,7 +173,8 @@ namespace OkuFlow.BuildCleanup {
 '@
 }
 
-$fixtureRoot = Join-Path $env:LOCALAPPDATA ('OkuFlow/owned-build-cleanup-fixtures/' + [Guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$fixtureRoot = Get-OkuFlowLocalPath ('owned-build-cleanup-fixtures/' + [Guid]::NewGuid().ToString('N'))
 $job = $null; $sentinelJob = $null; $short = $null; $persistent = $null; $sentinel = $null
 $exitGate = $null; $sentinelExitGate = $null
 try {

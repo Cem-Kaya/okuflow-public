@@ -4,6 +4,7 @@
 // exact selected/neighbour evidence and immutable admission. No CTest/model
 // download, native window or app settings are involved.
 #include "uct_resident_diagnostic.hpp"
+#include "test_evidence.hpp"
 #include "okuflow/ui/ultra_clear_text_overlay.hpp"
 #include "../src/common/uct_runtime_precision.hpp"
 #include "../src/common/uct_surface_geometry.hpp"
@@ -109,7 +110,7 @@ inline void Run()
     const auto outputRoot=qEnvironmentVariable("OKUFLOW_UCT_PAUSE_OUTPUT_ROOT");
     QVERIFY(outputRoot.isEmpty() || QDir::isAbsolutePath(outputRoot));
     const auto evidence = QDir(outputRoot.isEmpty() ?
-        QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath("OkuFlow") : outputRoot).filePath(
+        okuflow::test::TestEvidenceRoot() : outputRoot).filePath(
         "uct-pause-proof-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") +
         "-" + QUuid::createUuid().toString(QUuid::WithoutBraces));
     QVERIFY(QDir().mkpath(evidence));

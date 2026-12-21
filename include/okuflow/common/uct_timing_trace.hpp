@@ -109,7 +109,8 @@ std::unique_ptr<Snapshot> CloseForDiagnostics() noexcept;
 // Once only, normally after controller-owned workers/callbacks are retired.
 // A normal-exit fallback also handles standalone workers. No joins/waits are
 // added: unfinished/detached work is reported as an incomplete closed window.
-// Windows output: %LOCALAPPDATA%/OkuFlow/uct-timing/ unique CREATE_NEW JSONL.
+// Windows output: %LOCALAPPDATA%/OkuFlow/uct-timing/ unique CREATE_NEW JSONL,
+// or the absolute OKUFLOW_UCT_TIMING_DIR that tests set.
 bool FlushAtNormalTeardown() noexcept;
 
 } // namespace okuflow::uct::timing

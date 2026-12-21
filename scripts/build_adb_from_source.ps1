@@ -10,12 +10,14 @@ starts, replaces or stops an adb server. See docs/adb_distribution.md.
 #>
 [CmdletBinding()]
 param(
-    [ValidateNotNullOrEmpty()][string]$BuildRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow\adb-source-build'),
+    [string]$BuildRoot,
     [string]$MsysRoot,
     [string]$InputDirectory,
     [switch]$SkipToolchainSetup
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (-not $BuildRoot) { $BuildRoot = Get-OkuFlowLocalPath 'adb-build' }
 $recipeRoot = Join-Path $PSScriptRoot 'adb-source'
 $pins = Get-Content (Join-Path $recipeRoot 'pins.json') -Raw | ConvertFrom-Json
 function Resolve-PlainRoot([string]$Path, [string]$Name) {
@@ -25,7 +27,7 @@ function Resolve-PlainRoot([string]$Path, [string]$Name) {
     # is downloaded or created.
     $full = [IO.Path]::GetFullPath($PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)).TrimEnd('\')
     if ($full -cnotmatch '^[A-Za-z]:(\\[A-Za-z0-9_.-]+)+$') {
-        throw "$Name '$full' must be a plain path of ASCII letters, digits, '_', '.' and '-', such as C:\adb-build; pass -$Name."
+        throw "$Name '$full' must be a plain path of ASCII letters, digits, '_', '.' and '-', such as the default .build\adb-build in this checkout; pass -$Name."
     }
     return $full
 }

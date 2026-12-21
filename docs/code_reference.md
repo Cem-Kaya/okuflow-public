@@ -1827,7 +1827,7 @@ guest inventory must be queryable and empty before a new fixture starts.
 The guest publishes its result atomically.
 `TimeoutSeconds` bounds host waiting (900 seconds by default) without forcibly
 ending a running guest.
-`generate_winget_manifest.ps1` writes three WinGet 1.10.0 drafts using the
+`generate_winget_manifest.ps1` writes three WinGet 1.28.0 drafts using the
 MSI receipt and exact GitHub release URL. The default locale links to the
 Windows privacy policy and license on okuflow.com. Generation neither submits
 a PR nor enables automatic updates.
@@ -2281,7 +2281,8 @@ so metadata generation cannot silently accept an incomplete copy.
   detaches immediately. Its bounded wait verifies both Win32 foreground and Qt
   activation before keyboard/idle assertions. GUI tests remain serial and need
   no human clicks; their original behavior assertions remain intact.
-- `test::DesktopLease` in that header acquires a per-user `QLockFile` before
+- `test::DesktopLease` in that header acquires the per-session named mutex
+  `Local\OkuFlowTest-desktop` (a `QLockFile` off Windows) before
   QApplication through `OKUFLOW_GUI_TEST_MAIN`. All eight native GUI fixture
   executables use it, so separate CTest/build processes cannot own competing
   fixture windows. A refused lease exits 73 as an explicit interruption, not a

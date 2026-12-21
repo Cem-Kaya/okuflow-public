@@ -15,7 +15,7 @@ param(
     [ValidatePattern('^[a-zA-Z0-9_.:-]+$')][string]$Track='alpha',
     [ValidatePattern('^[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+$')][string]$PackageName='com.okuflow',
     [string]$Profile=$env:OKUFLOW_ANDROID_PLAY_PROFILE,
-    [string]$EvidenceDirectory=(Join-Path $env:LOCALAPPDATA 'OkuFlow\google-play\release-evidence')
+    [string]$EvidenceDirectory
 )
 . (Join-Path $PSScriptRoot 'google-play\publisher_helpers.ps1')
 # Production is named explicitly with -Track production (the owner decided on
@@ -25,10 +25,14 @@ param(
 $production = $Track -eq 'production'
 if (-not $production -and $Track.EndsWith(':production')) { throw "Unsupported production track '$Track'." }
 if ($RolloutPercent -ne 100 -and -not $production) { throw '-RolloutPercent applies to production only.' }
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+# Evidence stays in the checkout's ignored .build folder; the publishing
+# credentials themselves stay in LocalAppData (publisher_helpers.ps1).
+if (-not $EvidenceDirectory) { $EvidenceDirectory = Get-OkuFlowLocalPath 'google-play\release-evidence' }
 $evidence=[IO.Path]::GetFullPath($EvidenceDirectory)
-$privateRoot=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'OkuFlow'))+'\'
+$privateRoot=(Get-OkuFlowWorkLayout).LocalRoot.TrimEnd('\')+'\'
 if (-not $evidence.StartsWith($privateRoot,[StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Publishing evidence must stay under LocalAppData\OkuFlow.'
+    throw "Publishing evidence must stay below $privateRoot."
 }
 $checkDirectory=$evidence
 while ($checkDirectory -and (Test-Path -LiteralPath $checkDirectory)) {

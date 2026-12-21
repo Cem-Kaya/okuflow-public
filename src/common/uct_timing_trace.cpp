@@ -224,13 +224,23 @@ bool FlushAtNormalTeardown() noexcept
         const auto snapshot = CloseForDiagnostics();
         if (!snapshot) return false;
 #if defined(_WIN32)
-        const DWORD needed = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
-        if (!needed || needed > 32768) return false;
-        std::wstring local(needed, L'\0');
-        const auto length = GetEnvironmentVariableW(L"LOCALAPPDATA", local.data(), needed);
-        if (!length || length >= needed) return false;
-        local.resize(length);
-        const auto directory = std::filesystem::path(local) / L"OkuFlow" / L"uct-timing";
+        const auto environment = [](const wchar_t* name) {
+            const DWORD needed = GetEnvironmentVariableW(name, nullptr, 0);
+            if (!needed || needed > 32768) return std::wstring();
+            std::wstring value(needed, L'\0');
+            const auto length = GetEnvironmentVariableW(name, value.data(), needed);
+            if (!length || length >= needed) return std::wstring();
+            value.resize(length);
+            return value;
+        };
+        // Tests point OKUFLOW_UCT_TIMING_DIR (absolute) at their evidence
+        // folder; the application's own traces stay in LocalAppData.
+        std::filesystem::path directory(environment(L"OKUFLOW_UCT_TIMING_DIR"));
+        if (directory.empty() || !directory.is_absolute()) {
+            const auto local = environment(L"LOCALAPPDATA");
+            if (local.empty()) return false;
+            directory = std::filesystem::path(local) / L"OkuFlow" / L"uct-timing";
+        }
         std::error_code error;
         std::filesystem::create_directories(directory, error);
         if (error) return false;

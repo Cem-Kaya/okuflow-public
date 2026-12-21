@@ -3,8 +3,10 @@
    The existing/shared server on 5037 is never queried with a version-changing
    adb client, stopped, or replaced. Only this script's child is cleaned up. #>
 [CmdletBinding()]
-param([string]$RuntimePath = (Join-Path $env:LOCALAPPDATA 'OkuFlow\adb-source-build\build-output\platform-tools'))
+param([string]$RuntimePath)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (-not $RuntimePath) { $RuntimePath = Get-OkuFlowLocalPath 'adb-build\build-output\platform-tools' }
 $adb = (Resolve-Path -LiteralPath (Join-Path $RuntimePath 'adb.exe')).Path
 $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
 $listener.Start()

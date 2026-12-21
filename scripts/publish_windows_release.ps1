@@ -40,7 +40,9 @@ $publicCopyMayDiffer = @(
     '^scripts/uct/formula-pack-NOTICE\.txt$'
 )
 if ($PreviousInstallerPath) { $PreviousInstallerPath = (Resolve-Path -LiteralPath $PreviousInstallerPath).Path }
-if (-not $OutputDirectory) { $OutputDirectory = Join-Path $env:LOCALAPPDATA "OkuFlow/releases/$Version" }
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+# Release artifacts go to the checkout's ignored .release/<version> folder.
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path (Get-OkuFlowWorkLayout -RepoPath $repository).PrimaryCheckout ".release/$Version" }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Use a fresh output directory; existing release artifacts are never overwritten.' }
 function Assert-CleanSource {
@@ -79,7 +81,7 @@ if ($Publish) {
 . (Join-Path $PSScriptRoot 'windows-build/resolve_vs.ps1')
 $vs = Resolve-OkuFlowVsInstallation -Range '[17.0,)'
 $vsDevCmd = $vs.VsDevCmd
-$work = Join-Path $env:LOCALAPPDATA "OkuFlow/release-runs/$Version-$([Guid]::NewGuid().ToString('N'))"
+$work = Get-OkuFlowLocalPath "release-runs/$Version-$([Guid]::NewGuid().ToString('N'))" -RepoPath $repository
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 $started = [DateTime]::UtcNow
 Push-Location $repository

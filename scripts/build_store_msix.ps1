@@ -11,7 +11,8 @@ if(-not $ReviewOnly){throw 'Store runtime/certification acceptance is pending. U
 . (Join-Path $PSScriptRoot 'windows-installer\common.ps1')
 $repository=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $identity=Get-Content (Join-Path $PSScriptRoot 'windows-installer\store-identity.json') -Raw | ConvertFrom-Json
-$work=Join-Path $env:LOCALAPPDATA "OkuFlow\store-build\$Version-$([Guid]::NewGuid().ToString('N'))"
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work=Get-OkuFlowLocalPath "store-build\$Version-$([Guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 $snapshot=New-VerifiedBundleSnapshot $BundlePath (Join-Path $work 'payload')
 $assets=Join-Path $snapshot.path 'StoreAssets'

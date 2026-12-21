@@ -4,6 +4,7 @@
 #include "okuflow/common/async_cleanup.hpp"
 #include "okuflow/common/uct_model_pins.hpp"
 #include "ultra_clear_text_test_support.hpp"
+#include "test_evidence.hpp"
 #include <QDateTime>
 #include <QFile>
 #include <QJsonArray>
@@ -220,8 +221,8 @@ inline void CompareTensorRtBatches()
     QVERIFY2(!source.isEmpty(), "OKUFLOW_UCT_TEST_IMAGE must select a private source image.");
     const auto image = QImage(source).convertToFormat(QImage::Format_ARGB32);
     QVERIFY2(!image.isNull(), qPrintable(source));
-    const auto evidence = QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath(
-        "OkuFlow/uct-batch-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") +
+    const auto evidence = okuflow::test::TestEvidencePath(
+        "uct-batch-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") +
         "-" + QUuid::createUuid().toString(QUuid::WithoutBraces));
     QVERIFY(QDir().mkpath(evidence));
     qInfo().noquote() << "TensorRT batch comparison detector=" << detectorToken
@@ -369,8 +370,8 @@ inline void TensorRtRetirementDiagnostic()
     QVERIFY2(!QFile::exists(bin.filePath("nvonnxparser_11.dll")) &&
              bin.entryList({"nvinfer_builder_resource*.dll"}, QDir::Files).isEmpty(),
              "This cached-only diagnostic refuses SDK parser/builder resources.");
-    const auto evidence = QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath(
-        "OkuFlow/uct-retirement-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") +
+    const auto evidence = okuflow::test::TestEvidencePath(
+        "uct-retirement-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss") +
         "-" + QUuid::createUuid().toString(QUuid::WithoutBraces));
     QVERIFY(QDir().mkpath(evidence));
     qInfo().noquote() << "TensorRT retirement evidence=" << evidence;

@@ -9,9 +9,9 @@ pwsh -NoProfile -File scripts/build_adb_from_source.ps1 -InputDirectory ./inputs
 
 Install Visual Studio 2022 or later with C++/Windows SDK support first; the
 reviewed `37.0.0-okuflow.3` build used Visual Studio 2026. The script creates
-an isolated MSYS2 UCRT64 installation under `%LOCALAPPDATA%/OkuFlow/adb-source-build`.
+an isolated MSYS2 UCRT64 installation under the checkout's `.build/adb-build`.
 That path, and any `-BuildRoot` or `-MsysRoot`, must use only ASCII letters,
-digits, `_`, `.` and `-`; otherwise pass a plain `-BuildRoot` such as `C:\adb-build`.
+digits, `_`, `.` and `-`; otherwise move the checkout to a plain path or pass a plain `-BuildRoot`.
 Every source/patch/library input is included in `inputs/` and checked against
 `scripts/adb-source/pins.json`. The MSYS2 base and build-tool packages are not
 included; the script downloads them once (internet needed) and checks each one

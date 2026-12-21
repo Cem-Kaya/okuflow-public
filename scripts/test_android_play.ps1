@@ -16,8 +16,12 @@ public static class PlayCredentialFixture {
 '@
 $fixtureCredential=[pscustomobject]@{type='service_account';client_email='fixture-publisher@fixture-project.iam.gserviceaccount.com';
     private_key_id='fixture-only';private_key=[PlayCredentialFixture]::MakePem();token_uri='https://oauth2.googleapis.com/token'}
-$fixtureRoot=Join-Path $env:LOCALAPPDATA ('OkuFlow\google-play\fixtures\'+[Guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+# The fixture profile lives in the checkout's .build folder. LOCALAPPDATA points
+# at a private copy there, so the helper's LocalAppData-only guard is tested as is.
+$fixtureRoot=Join-Path (Get-OkuFlowLocalPath ('google-play\fixtures\'+[Guid]::NewGuid().ToString('N'))) 'local-app-data\OkuFlow\google-play'
 New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
+$env:LOCALAPPDATA=(Resolve-Path (Join-Path $fixtureRoot '..\..')).Path
 $fixtureProfile=Join-Path $fixtureRoot 'fixture.credentials.xml'
 $secure=ConvertTo-SecureString ($fixtureCredential | ConvertTo-Json) -AsPlainText -Force
 try { [pscredential]::new('fixture',$secure) | Export-Clixml -LiteralPath $fixtureProfile }
@@ -43,6 +47,8 @@ if ($token -ne 'fixture-only-token') {throw 'Token response handling failed'}
 if ((ConvertTo-AndroidPlayBase64Url ([byte[]](251,255))) -ne '-_8') {throw 'JWT Base64URL encoding failed'}
 try {Get-AndroidPlayProfilePath (Join-Path $PSScriptRoot 'private.credentials.xml') | Out-Null; throw 'Repository profile was accepted'}
 catch {if ($_.Exception.Message -notmatch 'must stay') {throw}}
-try {& (Join-Path $PSScriptRoot 'publish_android_play.ps1') -CheckAccess -Track production; throw 'Production was accepted'}
-catch {if ($_.Exception.Message -notmatch 'testing tracks only') {throw}}
-Write-Output 'PASS: DPAPI encryption/round-trip, verified RSA JWT, OAuth scope/expiry, Base64URL, private paths and production refusal. No network/live credentials used.'
+# Production itself is a supported track now; this refusal happens before any
+# credential is read, so the check stays offline.
+try {& (Join-Path $PSScriptRoot 'publish_android_play.ps1') -CheckAccess -Track 'wear:production'; throw 'A form-factor production track was accepted'}
+catch {if ($_.Exception.Message -notmatch 'Unsupported production track') {throw}}
+Write-Output 'PASS: DPAPI encryption/round-trip, verified RSA JWT, OAuth scope/expiry, Base64URL, private paths and form-factor production refusal. No network/live credentials used.'

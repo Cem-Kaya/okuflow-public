@@ -4,10 +4,12 @@ param(
     [Parameter(Mandatory)][string]$Executable,
     [Parameter(Mandatory)][string]$File,
     [Parameter(Mandatory)][string]$RuntimeDirectory,
-    [string]$OutputDirectory = (Join-Path $env:LOCALAPPDATA ('OkuFlow/embedded-video-evidence/' + [guid]::NewGuid().ToString('N'))),
+    [string]$OutputDirectory,
     [ValidateSet('Compare','Playback')][string]$Mode = 'Compare'
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (!$OutputDirectory) { $OutputDirectory = Get-OkuFlowLocalPath ('embedded-video-evidence/' + [guid]::NewGuid().ToString('N')) }
 $Executable = (Resolve-Path -LiteralPath $Executable).Path
 $File = (Resolve-Path -LiteralPath $File).Path
 $RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
@@ -16,9 +18,8 @@ if (!(Split-Path -IsAbsolute $OutputDirectory) -or (Test-Path -LiteralPath $Outp
 }
 # Share the tracked runner's global lease. Never overlap codec timing with a
 # parent gate, another diagnostic or a native desktop/audio fixture.
-$lockPath = Join-Path $env:LOCALAPPDATA 'OkuFlow/test-evidence/runner.lock'
-[IO.Directory]::CreateDirectory((Split-Path $lockPath)) | Out-Null
-$lease = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+$lease = Enter-OkuFlowRunnerLease
+if (!$lease) { throw 'Another tracked runner holds the test runner lease; leave it untouched.' }
 try {
     $active = @(Get-CimInstance Win32_Process | Where-Object {
         $_.ProcessId -ne $PID -and $_.Name -in @('cmd.exe','pwsh.exe','powershell.exe') -and
@@ -62,4 +63,4 @@ try {
         Write-Host "Private evidence: $OutputDirectory"
         if ($timedOut -or $process.ExitCode) { throw 'Finite comparison failed; original evidence is retained.' }
     } finally { $process.Dispose() }
-} finally { $lease.Dispose() }
+} finally { Exit-OkuFlowRunnerLease $lease }

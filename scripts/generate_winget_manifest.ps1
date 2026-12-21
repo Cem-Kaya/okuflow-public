@@ -13,7 +13,8 @@ if([Uri]::UnescapeDataString(([Uri]$InstallerUrl).Segments[-1]) -ne (Split-Path 
 $version=$receipt.version
 $target=Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) $version
 New-Item -ItemType Directory -Path $target -Force | Out-Null
-$schemaVersion='1.10.0'
+# The community catalog accepts manifest schema 1.12.0 or 1.28.0 (December 2026).
+$schemaVersion='1.28.0'
 $utf8NoBom=[Text.UTF8Encoding]::new($false)
 $installer=(@"
 # yaml-language-server: `$schema=https://aka.ms/winget-manifest.installer.$schemaVersion.schema.json

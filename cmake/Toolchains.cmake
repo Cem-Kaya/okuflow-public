@@ -58,7 +58,7 @@ function(okuflow_resolve_tensorrt_root out_var)
     endif()
     # Global machine-wide TensorRT 11.4.0.106 (CUDA 13.4) installation
     list(APPEND _candidates "C:/Program Files/NVIDIA GPU Computing Toolkit/TensorRT/11.4.0.106")
-    # Project-local / inherited .work/sdk and legacy LocalAppData fallbacks
+    # Project-local / inherited .work/sdk and the .build/ocr-deps SDK cache
     if(OKUFLOW_SHARED_WORK_DIR)
         list(APPEND _candidates
             "${OKUFLOW_SHARED_WORK_DIR}/sdk/TensorRT-11.4.0.106"

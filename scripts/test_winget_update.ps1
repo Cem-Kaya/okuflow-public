@@ -41,6 +41,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows-installer/update_acceptance.ps1')
+. (Join-Path $PSScriptRoot 'windows-build/work_dir.ps1')
 . (Join-Path $PSScriptRoot 'windows-installer/sandbox_session.ps1')
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $upgradeCode = '{' + (Get-Content (Join-Path $PSScriptRoot 'windows-installer/tools.json') -Raw | ConvertFrom-Json).upgradeCode + '}'
@@ -88,8 +89,8 @@ foreach ($server in @(Get-Process WindowsSandboxServer -ErrorAction SilentlyCont
     }
 }
 
-# Official WinGet packages for the offline sandbox, cached outside the checkout.
-if (-not $WingetDirectory) { $WingetDirectory = Join-Path $env:LOCALAPPDATA "OkuFlow/winget-offline/$WingetRelease" }
+# Official WinGet packages for the sandbox, cached in the checkout's ignored .build folder.
+if (-not $WingetDirectory) { $WingetDirectory = Get-OkuFlowLocalPath "winget-offline/$WingetRelease" -RepoPath $repository }
 $WingetDirectory = [IO.Path]::GetFullPath($WingetDirectory)
 $bundleName = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
 if (-not (Test-Path -LiteralPath (Join-Path $WingetDirectory 'dependencies'))) {
@@ -111,7 +112,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $WingetDirectory 'dependencies'))) {
     Remove-Item -LiteralPath $download -Recurse -Force
 }
 
-$work = Join-Path $env:LOCALAPPDATA "OkuFlow\update-sandbox\$([Guid]::NewGuid().ToString('N'))"
+$work = Get-OkuFlowLocalPath "update-sandbox\$([Guid]::NewGuid().ToString('N'))" -RepoPath $repository
 $inputPath = Join-Path $work 'input'
 $evidence = Join-Path $work 'evidence'
 $manifest = Join-Path $inputPath 'manifest'
@@ -123,7 +124,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-installer/winget_update
 # Same manifest shape as generate_winget_manifest.ps1, with a loopback URL.
 $installerPath = "/OkuFlow-$newerVersion-x64.msi"
 $hash = (Get-FileHash -LiteralPath $newer).Hash
-$schemaVersion = '1.10.0'
+$schemaVersion = '1.28.0'
 $utf8 = [Text.UTF8Encoding]::new($false)
 $files = [ordered]@{
     'OkuFlow.OkuFlow.yaml' = @"

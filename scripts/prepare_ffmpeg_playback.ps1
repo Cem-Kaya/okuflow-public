@@ -1,18 +1,22 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$CacheRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/embedded-video-sdk'),
-    [string]$MsysRoot = (Join-Path $env:LOCALAPPDATA 'OkuFlow/adb-source-build/msys64'),
+    [string]$CacheRoot,
+    [string]$MsysRoot,
     [string]$Python = 'python',
     [ValidateRange(1,16)][int]$Jobs = 6
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $pins = Get-Content -LiteralPath "$PSScriptRoot/ffmpeg/pins.json" -Raw | ConvertFrom-Json
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+if (!$CacheRoot) { $CacheRoot = Get-OkuFlowLocalPath 'embedded-video-sdk' }
+if (!$MsysRoot) { $MsysRoot = Get-OkuFlowLocalPath 'adb-build/msys64' }
 $CacheRoot = [IO.Path]::GetFullPath($CacheRoot)
-$local = [IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\') + '\'
+# SDK inputs and builds stay in the checkout's ignored .build folder, never in tracked source.
+$local = (Get-OkuFlowWorkLayout).LocalRoot.TrimEnd('\') + '\'
 if (!$CacheRoot.StartsWith($local,[StringComparison]::OrdinalIgnoreCase) -or $CacheRoot -match "['`n`r]") {
-    throw 'Use a private LocalAppData cache; no SDK inputs or builds belong in the checkout.'
+    throw "Use a cache below $local; no SDK inputs or builds belong in tracked source."
 }
 $MsysRoot = (Resolve-Path -LiteralPath $MsysRoot).Path
 foreach ($tool in @('usr/bin/bash.exe','usr/bin/cygpath.exe','ucrt64/bin/gcc.exe','ucrt64/bin/nasm.exe','ucrt64/bin/ninja.exe','ucrt64/bin/pkg-config.exe','ucrt64/bin/objdump.exe')) {

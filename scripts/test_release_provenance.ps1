@@ -11,7 +11,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows-installer/wix_tool.ps1')
 . (Join-Path $PSScriptRoot 'windows-installer/release_build_facts.ps1')
-$work = Join-Path $env:LOCALAPPDATA ('OkuFlow/release-provenance-fixtures/' + [Guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
+$work = Get-OkuFlowLocalPath ('release-provenance-fixtures/' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 function Assert-Provenance([bool]$Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
 function Assert-Refused([scriptblock]$Action, [string]$Message) {
