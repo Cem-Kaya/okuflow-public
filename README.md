@@ -116,7 +116,12 @@ Ask permission before recording a lecture or other people.
 
 You need three things:
 
-1. **A Windows 10 or 11 x64 PC.** Install with WinGet (`winget install --id OkuFlow.OkuFlow --exact`), download the [v0.4.3 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi), or extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
+1. **A Windows 10 or 11 x64 PC.** Choose one option.
+
+   - **WinGet**. Run `winget install --id OkuFlow.OkuFlow --exact`.
+   - **Manual installation**. Download the [v0.4.3 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi), open it and follow the prompts.
+   - **Portable ZIP**. Extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
+
 2. **A compatible camera.** Use a USB or document camera with Windows Media Foundation support, or the optional Android companion described below.
 3. **A compatible NVIDIA GPU for enhancement:** a GeForce GTX 16-series, RTX 20-series or newer card with driver 580 or newer. CUDA powers Text Clarity, stabilization, screen correction and colors. Without it, OkuFlow shows raw, unprocessed camera video with a clear on-screen notice.
 

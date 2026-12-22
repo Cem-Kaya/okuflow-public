@@ -69,6 +69,9 @@ Install OkuFlow from PowerShell or Windows Terminal with the following command.
 winget install --id OkuFlow.OkuFlow --exact
 ```
 
+To install OkuFlow manually without WinGet, download the [v0.4.3 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi),
+open the downloaded file and follow the prompts. Launch OkuFlow from the Start menu.
+
 To update an existing MSI or WinGet installation, run `winget upgrade --id OkuFlow.OkuFlow --exact`.
 
 ## Published 0.4.2 (2026-11-18)
