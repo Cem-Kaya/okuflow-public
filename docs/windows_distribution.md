@@ -60,10 +60,16 @@ rebuilt adb no longer matched the `37.0.0-okuflow.2` pin, the second because the
 PE import audit did not yet allow `msi.dll`, which in-app updates import. A third
 was stopped to ship the re-pinned adb instead of the 0.4.2 copy.
 
-[winget submission 513119](https://github.com/microsoft/winget-pkgs/pull/513119)
-requests `OkuFlow.OkuFlow` version 0.4.3 with manifest schema 1.28.0; the
-catalog now accepts only 1.12.0 or 1.28.0. 0.4.2 has been in the catalog since
-2026-12-15. Catalog acceptance of 0.4.3 is pending.
+WinGet lists `OkuFlow.OkuFlow` version 0.4.3. [PR #513119](https://github.com/microsoft/winget-pkgs/pull/513119)
+added the [0.4.3 manifests](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/OkuFlow/OkuFlow/0.4.3) using schema 1.28.0.
+
+Install OkuFlow from PowerShell or Windows Terminal with the following command.
+
+```powershell
+winget install --id OkuFlow.OkuFlow --exact
+```
+
+To update an existing MSI or WinGet installation, run `winget upgrade --id OkuFlow.OkuFlow --exact`.
 
 ## Published 0.4.2 (2026-11-18)
 
@@ -367,16 +373,16 @@ setup, notes access, settings continuity and update behavior also need real
 packaged acceptance. Listing, capability justification and certification are
 unfinished. No automatic updater is enabled by the MSI or review package.
 
-## winget
+## WinGet manifest generation
 
 `generate_winget_manifest.ps1` derives version, ProductCode and SHA-256 from
 the actual MSI receipt and accepts only an immutable GitHub release URL:
 
 ```powershell
 pwsh -NoProfile -File scripts/generate_winget_manifest.ps1 `
-  -InstallerPath dist/Installers/OkuFlow-0.2.2-x64.msi `
-  -InstallerUrl https://github.com/Cem-Kaya/oku_flow/releases/download/v0.2.2/OkuFlow-0.2.2-x64.msi `
-  -OutputDirectory .build/winget-drafts/0.2.2
+  -InstallerPath dist/Installers/OkuFlow-0.4.3-x64.msi `
+  -InstallerUrl https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi `
+  -OutputDirectory .build/winget-drafts/0.4.3
 ```
 
 The English locale points to `https://okuflow.com/privacy/` and
@@ -387,10 +393,8 @@ with HTTP 200. Verify the full license link against the release's `LICENSE`.
 Validate with `winget validate --manifest <version-directory>`. After VM
 acceptance and publication of the exact installer, submit the three manifests
 under `manifests/o/OkuFlow/OkuFlow/<version>` to `microsoft/winget-pkgs`.
-Generation is not catalog acceptance. Once accepted, users can install with
-`winget install --id OkuFlow.OkuFlow --exact` and request updates using
-`winget upgrade --id OkuFlow.OkuFlow --exact`, or from inside OkuFlow as
-described below. Neither is a background auto-update service.
+Verify that the new version appears in `winget show --id OkuFlow.OkuFlow --exact --versions`
+before announcing its availability.
 
 ## In-app updates through WinGet
 

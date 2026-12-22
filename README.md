@@ -116,7 +116,7 @@ Ask permission before recording a lecture or other people.
 
 You need three things:
 
-1. **A Windows 10 or 11 x64 PC.** Download the [v0.4.3 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi), or extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
+1. **A Windows 10 or 11 x64 PC.** Install with WinGet (`winget install --id OkuFlow.OkuFlow --exact`), download the [v0.4.3 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi), or extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
 2. **A compatible camera.** Use a USB or document camera with Windows Media Foundation support, or the optional Android companion described below.
 3. **A compatible NVIDIA GPU for enhancement:** a GeForce GTX 16-series, RTX 20-series or newer card with driver 580 or newer. CUDA powers Text Clarity, stabilization, screen correction and colors. Without it, OkuFlow shows raw, unprocessed camera video with a clear on-screen notice.
 
@@ -124,7 +124,7 @@ You need three things:
 
 In the portable ZIP, open **oku_flow.exe**. It starts the required
 `app/OkuFlowApp.exe` component automatically. Keep all ZIP contents together.
-The MSI installer gives you a single **OkuFlow** shortcut to open.
+WinGet and the MSI installer both create an **OkuFlow** shortcut. To update an existing installation, run `winget upgrade --id OkuFlow.OkuFlow --exact`.
 The portable ZIP puts supporting files in an `app` folder, leaving one EXE
 at the top level. Keep that folder beside `oku_flow.exe`.
 
@@ -205,7 +205,7 @@ Check your provider's privacy terms before sending sensitive material. This also
 | Claude for Read, Explain and Assistant | Included since 0.4.3 through a [local agent (ACP)](docs/acp.md) |
 | GPU acceleration for AMD and Intel graphics | Planned |
 | Android USB camera companion | On Google Play; compatibility testing continues |
-| `OkuFlow.OkuFlow` in the winget catalog | In the catalog since 0.4.2; [0.4.3 submitted](https://github.com/microsoft/winget-pkgs/pull/513119), pending catalog acceptance |
+| WinGet (`OkuFlow.OkuFlow`) | [0.4.3 available](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/OkuFlow/OkuFlow/0.4.3) |
 
 Microsoft Store submission remains future work. OkuFlow installed with its installer or WinGet checks WinGet once a day and can update itself from inside the app. Current enhancement uses NVIDIA CUDA.
 
