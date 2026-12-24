@@ -164,35 +164,17 @@ development provenance; the linked current policy governs ordinary app setup.
 
 ### PaddleOCR development backend (2026-10-18)
 
-New builds select **TensorRT CUDA Ã¢â€ â€™ ONNX Runtime CPU Ã¢â€ â€™ Windows OCR**. The GPU
-and CPU paths use their own saved model pairs (medium/medium and tiny/small by
-default). CPU OCR serves while GPU engines prepare. A failed or unavailable GPU
-uses the configured CPU pair; Windows OCR is the final fallback. Model size is
-not a guarantee of recognition quality. Language coverage also differs by tier;
-the tiny recognizer, for example, lacks Japanese support offered by larger tiers.
-Unavailable/failed backends retire for the current recognition session;
-copy/input faults drop only that frame. Cancellation does not start fallback.
-Each fallback candidate initializes at most once per session; GPU promotion
-does not resurrect a CPU backend that already failed. A rejected owned-input
-or readiness check preserves healthy GPU engines.
-UCT off/on starts a fresh session without joining a native call on the UI.
+Supported NVIDIA systems retain TensorRT priority. When that path is
+unavailable, UCT tries DirectML, Vulkan with the exact medium pair, ONNX
+Runtime CPU, and finally Windows OCR. GPU and CPU preferences are independent
+and both default to medium. Windows OCR can cover TensorRT preparation.
+Unavailable providers retire for the recognition session. Copy and input
+faults drop the affected request. Cancellation does not start another attempt.
 
-Run `pwsh -NoProfile -File scripts/prepare_uct_runtime.ps1`, optionally with
-`-TensorRT` for the external CUDA-12.9 TensorRT SDK. Files stay in
-`%LOCALAPPDATA%/OkuFlow/ocr-deps` and `ocr-runtime`. Reconfigure CMake after
-preparation. No network/model downloads happen when enabling UCT.
-Preparation verifies all six models and their model cards. Legacy `det/` and
-`rec/` hold tiny detection and small recognition; `det/small`, `det/medium`,
-`rec/tiny` and `rec/medium` contain the other choices. Missing or tampered
-selected files make that backend unavailable; arbitrary paths/models are rejected.
-`OKUFLOW_UCT_ROOT` overrides the model/CPU directory;
-`OKUFLOW_UCT_TENSORRT_ROOT` overrides the external TensorRT SDK.
-Build-time `OKUFLOW_UCT_SDK_ROOT` selects the private header cache.
-SDK-free builds retain Windows OCR. See [third-party terms](THIRD_PARTY_LICENSES.md).
-`OKUFLOW_UCT_REQUIRE_PADDLE_CPU` and `OKUFLOW_UCT_REQUIRE_TENSORRT` make missing
-build dependencies fatal for an explicitly required adapter. CUDA DLL discovery
-uses runtime `OKUFLOW_UCT_CUDA_BIN`, then `CUDA_PATH_V12_9/bin`, then the local
-documented CUDA-12.9.2 installation, never a compiled-in developer path.
+See [portable backends](portable_backends.md) for the SDK and runtime layout.
+Each new session validates graph identity, the selected dictionary and output
+shape. Compatibility checks do not score recognition quality. Optional model
+downloads remain part of the explicit installation transaction.
 
 TensorRT normally uses a private low-priority stream, float32 graphs, device I/O,
 CUDA normalization, connected regions, rectification and CTC reduction.

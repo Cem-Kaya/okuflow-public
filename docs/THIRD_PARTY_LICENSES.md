@@ -112,11 +112,37 @@ Headers, `trtexec`, SDK archives and developer tools are excluded.
 The CUDA 13.4 license's Attachment A lists NVRTC and its builtins as
 redistributable. The shipping dependency subset retains that exact toolkit
 license and matching DLL bytes (`bin/x64/nvrtc64_130_0.dll` and
-`bin/x64/nvrtc-builtins64_134.dll`). ONNX Runtime CPU retains Microsoft's MIT license,
+`bin/x64/nvrtc-builtins64_134.dll`). ONNX Runtime retains Microsoft's MIT license,
 third-party notices and privacy document. No driver, owner engine cache or
 prebuilt GPU plan is distributed. Runtime dependency closure, the staged SBOM
 and candidate-specific installer checks must be verified before publication;
 this preparation does not change the existing v0.2.5 download inventory.
+
+## Portable OCR backends (25 December 2026)
+
+The development inventory adds DirectML and Vulkan OCR. Exact files and hashes
+are in `scripts/uct/distribution.json`; source archives are in
+`scripts/uct/portable-ocr.json`. See [the payload contract](uct_distribution.md).
+
+| Component | License | Retained notice in the bundle |
+| --- | --- | --- |
+| ONNX Runtime 1.24.4, DirectML build (also used for CPU) | MIT | `app/ocr/directml/licenses/onnxruntime-*` |
+| Microsoft DirectML 1.15.4 | Microsoft DirectML software license terms, proprietary | `app/ocr/directml/licenses/DirectML-*` |
+| ncnn 20261020, statically linked | BSD-3-Clause, with zlib and BSD-2-Clause parts listed in its notice | `app/ocr/vulkan/licenses/ncnn-LICENSE.txt` |
+| glslang 16.5.0 from the ncnn SDK, statically linked | Multiple permissive terms, recorded as `LicenseRef-glslang-16.5.0` | `app/ocr/vulkan/licenses/glslang-LICENSE.txt` |
+| PP-OCRv6 medium graphs converted for ncnn | Apache-2.0, modified | `app/ocr/MODEL_LICENSES.txt`, `app/ocr/vulkan/MODEL_CONVERSION.txt` |
+
+The ncnn and glslang notices in `third_party/ncnn/` are the exact upstream files
+at ncnn tag `20261020` (`7e36d25c…`) and its pinned glslang submodule,
+`nihui/glslang` `780b6a20…`. The glslang file also reproduces the GPL-3.0 text and
+Bison exception while stating that Bison was removed; the full file is kept
+unedited.
+
+DirectML's terms allow copying and distributing it in applications for Windows
+and Xbox that work with machine learning tools and frameworks. They prohibit
+offering it stand-alone. The project owner approved the narrow DirectML
+linking permission in [LICENSE](../LICENSE) under GPL section 7. Microsoft
+retains its own terms. Keep the runtime and notices together with OkuFlow.
 
 ## BF16 model family preparation (development only)
 
@@ -389,9 +415,10 @@ model card, configuration and modification/conversion provenance notice. Golden
 pixels/truth must be owned, immutable and independently reviewed; runtime font
 rendering is not a reproducible substitute. See [public BF16 preparation](uct_public_bf16.md).
 
-ONNX Runtime CPU 1.31.0 uses MIT and its complete retained third-party terms.
-Preparation verifies the official Microsoft archive and DLL hashes, retaining
-`LICENSE`, `ThirdPartyNotices.txt` and `Privacy.md` with `onnxruntime.dll`.
+ONNX Runtime 1.24.4 uses MIT and its complete retained third-party terms. The
+same DirectML build runs CPU recognition; it replaced the CPU-only 1.31.0 files.
+Preparation verifies the official Microsoft NuGet package and DLL hashes, retaining
+its license, third-party notices and privacy document beside `onnxruntime.dll`.
 This is separate from the website dependency; no ONNX CUDA/cuDNN is added.
 
 TensorRT SDK 11.4.0.106 for CUDA 12.9 is optional and externally installed

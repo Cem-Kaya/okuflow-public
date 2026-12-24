@@ -51,7 +51,7 @@ License: GPL-3.0-only OR commercial
 LicenseUrl: https://okuflow.com/license/
 PrivacyUrl: https://okuflow.com/privacy/
 ShortDescription: AI-assisted camera magnifier for people with low vision.
-Description: 'Windows camera magnifier with NVIDIA CUDA image processing, local recording and optional AI reading/explanations. A supported NVIDIA GPU enables processing; AI providers require separate configuration. The USB Android companion is optional.'
+Description: 'Windows camera magnifier with local recording, text recognition and optional AI assistance. The viewer requires Direct3D 12. Image enhancement and recognition can use compatible NVIDIA, AMD or Intel graphics or fall back to the CPU. AI providers require separate configuration. The USB Android companion is optional.'
 Tags:
 - accessibility
 - magnifier

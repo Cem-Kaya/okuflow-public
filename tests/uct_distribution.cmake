@@ -3,6 +3,11 @@ if(WIN32)
     okuflow_find_powershell(OKUFLOW_PWSH_EXECUTABLE)
     set(uct_distribution_inputs
         "${PROJECT_SOURCE_DIR}/scripts/stage_uct_payload.ps1"
+        "${PROJECT_SOURCE_DIR}/scripts/prepare_portable_ocr.ps1"
+        "${PROJECT_SOURCE_DIR}/scripts/uct/portable-ocr.json"
+        "${PROJECT_SOURCE_DIR}/third_party/ncnn/LICENSE.txt"
+        "${PROJECT_SOURCE_DIR}/third_party/ncnn/glslang-LICENSE.txt"
+        "${PROJECT_SOURCE_DIR}/third_party/ncnn/MODEL_CONVERSION.txt"
         "${PROJECT_SOURCE_DIR}/scripts/uct/distribution.json"
         "${PROJECT_SOURCE_DIR}/scripts/uct/pins.json"
         "${PROJECT_SOURCE_DIR}/scripts/uct/bf16-models.json"

@@ -44,7 +44,7 @@ struct Prepared {
     bool cancelled{};
 };
 // Blocking worker-only preparation from exact compiled partition/config pins.
-// Native TensorRT TF32, with no Python, subprocess, CPU inference or BF16 fallback.
+// TensorRT allows TF32. The portable DirectML and CPU engines use FP32 graphs.
 // Sources are read-only; only complete identity-bound engines enter cacheRoot.
 Prepared Prepare(Model model, const QString& sourceRoot, const QString& cacheRoot,
                  const std::atomic<bool>& cancelled,

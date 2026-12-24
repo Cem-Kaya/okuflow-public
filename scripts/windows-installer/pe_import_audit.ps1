@@ -42,9 +42,21 @@ function Get-PeDirectImports([string]$PePath, [string]$DumpbinPath) {
     $lines = @(& $DumpbinPath /nologo /dependents $PePath)
     if ($LASTEXITCODE -ne 0) { throw "dumpbin /dependents failed for $PePath" }
     $imports = [Collections.Generic.List[string]]::new()
+    $delayed = $false
+    $isApp = (Split-Path $PePath -Leaf) -eq 'OkuFlowApp.exe'
     foreach ($line in $lines) {
+        if ($line -match 'image has the following (delay load )?dependencies:') {
+            $delayed = [bool]$Matches[1]
+            continue
+        }
         if ($line -match '^\s+([A-Za-z0-9_.\-+]+\.(?:dll|drv))\s*$') {
-            $imports.Add($Matches[1].ToLowerInvariant())
+            $name = $Matches[1].ToLowerInvariant()
+            if ($isApp -and $name -eq 'vcomp140.dll') {
+                # OpenMP is optional and resolved from System32 on first use.
+                if (-not $delayed) { throw "Mandatory import of optional runtime $name in $PePath" }
+                continue
+            }
+            $imports.Add($name)
         }
     }
     @($imports | Sort-Object -Unique)
@@ -63,7 +75,7 @@ function Invoke-OkuFlowPeImportAudit {
     $bundleSet = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($dll in $BundleDllNames) { [void]$bundleSet.Add($dll.ToLowerInvariant()) }
 
-    $policyText = 'pe-audit-v1|' + (($script:AllowedWindowsSystemDlls | Sort-Object) -join ',') + '|' + (($bundleSet | Sort-Object) -join ',')
+    $policyText = 'pe-audit-v2|' + (($script:AllowedWindowsSystemDlls | Sort-Object) -join ',') + '|' + (($bundleSet | Sort-Object) -join ',')
     $policyDigest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($policyText))).ToLowerInvariant()
 
     $cache = @{}
@@ -77,7 +89,7 @@ function Invoke-OkuFlowPeImportAudit {
         $full = (Resolve-Path -LiteralPath $pe).Path
         $leaf = (Split-Path $full -Leaf).ToLowerInvariant()
         $sha = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLowerInvariant()
-        $cacheKey = "$sha|$policyDigest"
+        $cacheKey = "$leaf|$sha|$policyDigest"
         $isStaticBinary = $leaf -in @('oku_flow.exe', 'okuflow_launcher.exe', 'okuflow_mcp.exe')
 
         if ($cache.ContainsKey($cacheKey)) {

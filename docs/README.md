@@ -1,5 +1,7 @@
 # OkuFlow Documentation Guide
 
+[Portable image processing and OCR](portable_backends.md) covers backend order, SDK preparation and diagnostic overrides.
+
 [Native formula backend](uct_native_formula.md) records the separate development
 TF32 C++ runner, selected-view Math controls, shared UCT projection and GPU diagnostics.
 

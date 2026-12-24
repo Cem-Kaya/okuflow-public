@@ -8,6 +8,8 @@
 #include "uct_engine_cache.hpp"
 #include "uct_native_precision.hpp"
 #include "uct_formula_internal.hpp"
+#include "uct_formula_ort.hpp"
+#include <QDir>
 #include <QCoreApplication>
 #include <new>
 #include <utility>
@@ -2261,6 +2263,10 @@ formula::Prepared formula::Prepare(formula::Model model, const QString& sourceRo
                                    const std::atomic<bool>& cancelled,
                                    std::chrono::steady_clock::time_point deadline)
 {
+    const auto preferred = PreferredComputeBackend();
+    const auto runtime = QDir(DefaultPaddleRoot()).absoluteFilePath("directml");
+    if (preferred != ComputeBackend::Nvidia)
+        return formula::PreparePortable(model, sourceRoot, runtime, preferred, cancelled, deadline);
     formula::Prepared result;
     try {
         const auto definition=formula::Describe(model);
@@ -2276,6 +2282,12 @@ formula::Prepared formula::Prepare(formula::Model model, const QString& sourceRo
         result.cancelled=cancelled.load();
         result.code=result.cancelled ? "cancelled" : "formula_setup_failed";
         result.detail=QString::fromUtf8(error.what());
+        if (!result.cancelled && std::chrono::steady_clock::now() < deadline) {
+            auto fallback = formula::PreparePortable(model, sourceRoot, runtime, ComputeBackend::DirectX,
+                                                     cancelled, deadline);
+            fallback.detail += QStringLiteral(" TensorRT: ") + result.detail.left(1024);
+            return fallback;
+        }
     }
     return result;
 }
@@ -2333,10 +2345,11 @@ std::unique_ptr<Recognizer> CreatePublicBf16ValidationRecognizer(const QString& 
 #else
 namespace okuflow::uct
 {
-formula::Prepared formula::Prepare(formula::Model, const QString&, const QString&, const std::atomic<bool>&,
-                                   std::chrono::steady_clock::time_point)
+formula::Prepared formula::Prepare(formula::Model model, const QString& sourceRoot, const QString&,
+                                   const std::atomic<bool>& cancelled, std::chrono::steady_clock::time_point deadline)
 {
-    return {{},"formula_gpu_unavailable","Math requires the native TensorRT CUDA build.",false};
+    return formula::PreparePortable(model, sourceRoot, QDir(DefaultPaddleRoot()).absoluteFilePath("directml"),
+                                    PreferredComputeBackend(), cancelled, deadline);
 }
 std::unique_ptr<Recognizer> CreatePrecisionExperimentRecognizer(const QString&,const QString&,ModelTier,
     std::shared_ptr<const PrecisionExperimentPlan>,TensorRtRetirementObserver)

@@ -16,8 +16,22 @@ BF16 inside TensorRT rather than shipping duplicate converted graphs. The Python
 converter remains source provenance and is never executed by app/staging.
 Tiny/small tiers are optional verified downloads; see [model setup](model_installation.md).
 
-CPU ONNX Runtime 1.31.0 retains `LICENSE`, `ThirdPartyNotices.txt` and
-`Privacy.md`. The private TensorRT 11.4.0.106 CUDA12.9 subset contains only
+One ONNX Runtime serves both CPU and DirectML: the x64 build from Microsoft's
+`Microsoft.ML.OnnxRuntime.DirectML` 1.24.4 package, in `app/ocr/directml/` with
+`onnxruntime_providers_shared.dll`, `DirectML.dll` 1.15.4 and both packages'
+unchanged notices under `licenses/`. Both backends read the original FP32 ONNX
+graphs. The former CPU-only ONNX Runtime 1.31.0 and `app/ocr/cpu/` are no longer
+staged.
+
+The Vulkan backend reads FP32 ncnn graphs from
+`app/ocr/vulkan/{det,rec}/medium/model.ncnn.{param,bin}`. They are modified forms
+of the medium models; `MODEL_CONVERSION.txt` beside them records the source
+hashes, converter parameters and output hashes. ncnn 20261020 and its glslang
+16.5.0 are linked statically into the application, so `app/ocr/vulkan/licenses/`
+carries their notices without a DLL. Both have their own SPDX package records.
+The system supplies the Vulkan loader.
+
+The private TensorRT 11.4.0.106 CUDA12.9 subset contains only
 `nvinfer_11.dll`, `nvonnxparser_11.dll`,
 `nvinfer_builder_resource_sm75_11.dll`,
 `nvinfer_builder_resource_sm86_11.dll`,
@@ -51,13 +65,36 @@ No SDK headers, static/import libraries, SDK tools, `trtexec`, unlisted DLL
 expansions, Python environments, archives, plans, timing caches, model review
 receipts or golden corpora are staged.
 
+## Preparing the portable backends offline
+
+`scripts/prepare_portable_ocr.ps1` fills `directml/` and `vulkan/` in the runtime
+root and extracts the ncnn x64 SDK, using local copies only:
+
+```powershell
+pwsh -NoProfile -File scripts/prepare_portable_ocr.ps1 `
+    -OnnxRuntimePackage <Microsoft.ML.OnnxRuntime.DirectML 1.24.4 package> `
+    -DirectMLPackage <Microsoft.AI.DirectML 1.15.4 package> `
+    -NcnnModels <folder containing det/medium and rec/medium graphs> `
+    -NcnnSdk <ncnn-20261020-windows-vs2022.zip>
+```
+
+Each input is optional, so one part can be prepared alone. The defaults are
+`.build/ocr-runtime` and `.build/ocr-deps`; `-RuntimeRoot` and `-SdkRoot` change
+them. `scripts/uct/portable-ocr.json` lists the archive URLs, hashes and entries,
+and the conversion parameters. Runtime file hashes come from `distribution.json`.
+The script keeps files that are already exact, refuses a file that differs and
+leaves everything else alone. It never downloads or converts anything.
+
+The conversion record has no pnnx version, so a repeated conversion might not
+reproduce the pinned graph bytes. Keep the converted graphs themselves.
+
 ## Integration API
 
 Supply physical, absolute local directories. `ModelsRoot` is no longer required
 by the medium FP32-only inventory; its parameter remains for historical inputs.
 `CudaRoot` contains `bin/` and `LICENSE`;
-`TensorRtRoot` contains `bin/` and `doc/`; `RuntimeRoot` contains `det/`, `rec/`
-and `cpu/`. Repository inputs resolve from the script location.
+`TensorRtRoot` contains `bin/` and `doc/`; `RuntimeRoot` contains `det/`, `rec/`,
+`directml/` and `vulkan/`. Repository inputs resolve from the script location.
 
 ```powershell
 $receipt = & "$repo/scripts/stage_uct_payload.ps1" `
@@ -115,6 +152,15 @@ helper's receipt cannot attest to subsequent edits. No absolute private source
 path is included in the distributed receipt.
 
 ## Validation and remaining acceptance
+
+The portable update of 25 December 2026 verified the two NuGet packages, the ncnn
+SDK archive and both graph pairs against their pins during preparation. The
+payload fixture now also checks archive/package/notice parity and the preparation
+script's refusals, using tiny synthetic archives. This is not DirectML or Vulkan
+runtime acceptance, and no bundle has been staged from the new inventory yet.
+
+The paragraphs below record earlier inventories, including the CPU-only ONNX
+Runtime 1.31.0 files that this one replaces.
 
 The author performed read-only hashing of all six converted graphs and the
 small source catalogs/converter. All matched their existing pins. The four ORT

@@ -800,12 +800,13 @@ void OkuFlowApp::SetRotationQuarterTurns(int index) {
     SetZoomCenter(rotatedX, rotatedY, true, true);
     if (mainWindow_) mainWindow_->rotateAnnotationsClockwise(delta);
 
+    portableCamera_.Reset();
     cpuPipeline_.ResetTemporalHistory();
+    if (!MediaViewSelected()) ++uctWarpRevision_;
     if (!MediaViewSelected() && cudaSurface_) {
         cudaSurface_->ResetTemporalHistory();
         cudaSurface_->ResetStabilization();
         cudaSurface_->ResetKeystone();
-        ++uctWarpRevision_;
         cudaSurface_->ResetTextClarityHistory();
     }
     UpdateKeystoneTrackingUi();
@@ -920,6 +921,7 @@ void OkuFlowApp::OnSpatialSharpnessChanged(int value) {
 void OkuFlowApp::OnTemporalSmoothToggled(bool checked) {
     temporalSmoothEnabled_ = checked;
     UpdateControlEnabledStates();
+    portableCamera_.Reset();
     cpuPipeline_.ResetTemporalHistory();
     if (!MediaViewSelected() && cudaSurface_) {
         cudaSurface_->ResetTemporalHistory();
@@ -961,10 +963,10 @@ void OkuFlowApp::OnStabilizationToggled(bool checked) {
         }
     }
     UpdateControlEnabledStates();
+    if (!MediaViewSelected()) ++uctWarpRevision_;
     if (!MediaViewSelected() && cudaSurface_) {
         cudaSurface_->ResetStabilization();
         cudaSurface_->ResetKeystone();
-        ++uctWarpRevision_;
         cudaSurface_->ResetTextClarityHistory();
     }
     UpdateKeystoneTrackingUi();
@@ -980,9 +982,9 @@ void OkuFlowApp::OnBumpHoldToggled(bool checked) {
 void OkuFlowApp::OnKeystoneToggled(bool checked) {
     keystoneEnabled_ = checked;
     UpdateControlEnabledStates();
+    if (!MediaViewSelected()) ++uctWarpRevision_;
     if (!MediaViewSelected() && cudaSurface_) {
         cudaSurface_->ResetKeystone();
-        ++uctWarpRevision_;
         cudaSurface_->ResetTextClarityHistory();
     }
     UpdateKeystoneTrackingUi();
@@ -1313,7 +1315,9 @@ void OkuFlowApp::UpdateControlEnabledStates() {
         }
     };
     const bool cameraView = !MediaViewSelected();
-    const bool gpuView = cameraView || SelectedMediaGpuProcessingAvailable();
+    const bool gpuView = cameraView || !mediaHoldBakedScene_;
+    const bool nvidiaView = cameraView ? PreferredComputeBackend() == ComputeBackend::Nvidia
+                                       : SelectedMediaGpuProcessingAvailable();
 
     setEnabled(uiState_->bwSlider_, blackWhiteEnabled_);
     setEnabled(uiState_->zoomSlider_, zoomEnabled_);
@@ -1350,7 +1354,7 @@ void OkuFlowApp::UpdateControlEnabledStates() {
                gpuView && (glareSuppressionEnabled_ || autoTextClarityEnabled_));
 
     const bool superResAvailable =
-        gpuView && mlTextSuperResolutionEnabled_ && mainWindow_ &&
+        nvidiaView && mlTextSuperResolutionEnabled_ && mainWindow_ &&
         mainWindow_->isMaxineRuntimeInstalled();
     setEnabled(uiState_->mlTextSuperResolutionStrengthSlider_,
                superResAvailable);
@@ -1368,10 +1372,18 @@ void OkuFlowApp::UpdateControlEnabledStates() {
         uiState_->textPolarityCombo_, uiState_->strokeWeightSlider_, uiState_->smartSharpenCheckbox_,
         uiState_->claheCheckbox_, uiState_->twoColorTextCheckbox_, uiState_->textHysteresisCheckbox_,
         uiState_->selectiveSharpenCheckbox_, uiState_->focusDetectionCheckbox_, uiState_->glareSuppressionCheckbox_}) setEnabled(control, gpuView);
+    if (!cameraView && !nvidiaView) {
+        for (QWidget* control : std::initializer_list<QWidget*>{uiState_->temporalSmoothCheckbox_,
+                uiState_->temporalSmoothSlider_, uiState_->temporalSmoothValueLabel_,
+                uiState_->stabilizationCheckbox_, uiState_->textHysteresisCheckbox_,
+                uiState_->textHysteresisStrengthSlider_})
+            setEnabled(control, false);
+        if (mainWindow_) setEnabled(mainWindow_->bumpHoldCheckbox(), false);
+    }
     setEnabled(uiState_->debugButton_, cameraView);
     setEnabled(uiState_->vlmAssistCheckbox_, cameraView);
 #if OKUFLOW_ENABLE_TEXT_SR
-    setEnabled(uiState_->mlTextSuperResolutionCheckbox_, gpuView && mainWindow_ && mainWindow_->isMaxineRuntimeInstalled());
+    setEnabled(uiState_->mlTextSuperResolutionCheckbox_, nvidiaView && mainWindow_ && mainWindow_->isMaxineRuntimeInstalled());
 #else
     setEnabled(uiState_->mlTextSuperResolutionCheckbox_, false);
 #endif

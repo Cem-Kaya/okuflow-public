@@ -30,8 +30,11 @@ struct PaddleAssets
         return error.isEmpty() && !dictionary.isEmpty();
     }
 };
+struct PaddleGraphs {
+    QByteArray detector, recognizer;
+};
 PaddleAssets LoadPaddleAssets(const QString &root, ModelTier detector = ModelTier::Tiny,
-                             ModelTier recognizer = ModelTier::Small);
+                             ModelTier recognizer = ModelTier::Small, PaddleGraphs* graphs = nullptr);
 QString DefaultPaddleRoot();
 
 struct PaddleQuad
@@ -87,14 +90,14 @@ std::unique_ptr<Recognizer> CreateTensorRtRecognizer(const QString &root = {},
                                                      std::shared_ptr<TensorRtCropDiagnostic> cropDiagnostic = {});
 
 // All calls are worker-confined; the optional runtime is loaded by absolute path.
-class PaddleCpuSession
+class PaddleInferenceSession
 {
   public:
-    virtual ~PaddleCpuSession() = default;
+    virtual ~PaddleInferenceSession() = default;
     virtual PaddleTensor Run(std::span<const float> data, std::span<const std::int64_t> shape) = 0;
 };
-std::unique_ptr<PaddleCpuSession> OpenPaddleCpuSession(const QString &runtime,
-                                                       const QString &model);
+std::unique_ptr<PaddleInferenceSession> OpenPaddleCpuSession(const QString &runtime,
+                                                       const QByteArray &model);
 
 // CPU reference algorithms. GPU implementations retain the same channel order,
 // resize, threshold, rectification, dictionary and CTC conventions.
@@ -143,7 +146,7 @@ std::unique_ptr<Recognizer> CreatePaddleCpuRecognizer(const QString &root = {},
                                                     ModelTier recognizer = ModelTier::Medium);
 std::unique_ptr<Recognizer> CreateWindowsRecognizer();
 
-// Chooses TensorRT, Paddle CPU, then Windows OCR. A failed backend is retired
+// Chooses TensorRT, DirectML, Vulkan, Paddle CPU, then Windows OCR. A failed backend is retired
 // for this recognizer's lifetime; cancellation never triggers fallback/retry.
 // An injected bridge serves complete jobs while a preferred backend prepares;
 // default production uses Windows OCR, deferring costly Paddle CPU startup.

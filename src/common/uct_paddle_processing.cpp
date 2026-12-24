@@ -22,11 +22,18 @@ namespace okuflow::uct
 {
 namespace
 {
-bool Verify(const QString &file, const char *hash)
+bool Verify(const QString &file, const char *hash, QByteArray* bytes = nullptr)
 {
     QFile input(file);
     if (!input.open(QIODevice::ReadOnly))
         return false;
+    if (bytes) {
+        constexpr qint64 limit = 512ll * 1024 * 1024;
+        if (input.size() <= 0 || input.size() > limit) return false;
+        *bytes = input.read(input.size());
+        return input.error() == QFileDevice::NoError && input.atEnd() && bytes->size() == input.size() &&
+               QCryptographicHash::hash(*bytes, QCryptographicHash::Sha256).toHex() == hash;
+    }
     QCryptographicHash digest(QCryptographicHash::Sha256);
     return digest.addData(&input) && digest.result().toHex() == hash;
 }
@@ -58,7 +65,7 @@ QString DefaultPaddleRoot()
         QCoreApplication::applicationDirPath(),qEnvironmentVariable("LOCALAPPDATA"));
 }
 
-PaddleAssets LoadPaddleAssets(const QString &root, ModelTier detector, ModelTier recognizer)
+PaddleAssets LoadPaddleAssets(const QString &root, ModelTier detector, ModelTier recognizer, PaddleGraphs* graphs)
 {
     PaddleAssets assets;
     assets.root = root;
@@ -82,8 +89,8 @@ PaddleAssets LoadPaddleAssets(const QString &root, ModelTier detector, ModelTier
     const QString config=QDir(recognizerDirectory).filePath("inference.yml");
     assets.detectorSha256=QByteArray(det->modelSha256.data(),qsizetype(det->modelSha256.size()));
     assets.recognizerSha256=QByteArray(rec->modelSha256.data(),qsizetype(rec->modelSha256.size()));
-    if (!Verify(assets.detector,det->modelSha256.data()) ||
-        !Verify(assets.recognizer,rec->modelSha256.data()))
+    if (!Verify(assets.detector,det->modelSha256.data(),graphs ? &graphs->detector : nullptr) ||
+        !Verify(assets.recognizer,rec->modelSha256.data(),graphs ? &graphs->recognizer : nullptr))
     {
         assets.error = "Pinned PaddleOCR model/config files are missing or changed.";
         return assets;

@@ -77,7 +77,7 @@ public:
     static bool ImageParameterEffectiveIntent(Field field, const std::map<Field,QJsonValue>& current);
     // Selected-media effect policy; GPU capability is supplied by the actual
     // selected backend, independently of whether a scene has been presented.
-    static bool SelectedMediaImageFieldAvailable(Field field, bool gpuAvailable);
+    static bool SelectedMediaImageFieldAvailable(Field field, bool gpuAvailable, bool portable = false);
     static std::optional<Field> ImageParameterField(std::string_view id);
     std::map<Field,QJsonValue> ImageParameterFields() const;
     static std::map<Field,QJsonValue> ImageProfileFields(const settings::AdvancedConfig& config,

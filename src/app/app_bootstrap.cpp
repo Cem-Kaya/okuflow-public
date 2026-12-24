@@ -328,6 +328,7 @@ bool OkuFlowApp::Initialize()
                 return presenter_ && presenter_->NeedsScenePresent();
             },
             .hasAsyncSceneWork = [this]() {
+                if (MediaViewSelected() ? portableMedia_.Busy() : portableCamera_.Busy()) return true;
                 if (MediaViewSelected())
                     return mediaGpuScene_ && mediaGpuScene_->NeedsSuperResPolling();
                 return cameraActive_ && usingCudaLastFrame_ && cudaSceneReady_ && cudaSurface_ &&

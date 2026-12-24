@@ -87,7 +87,8 @@ QJsonObject AppControlTarget::State() const {
     const bool fit = f.at(Field::Framing) == "fit";
     const bool selectedMedia=app_.MediaViewSelected();
     const bool mediaGpuAvailable=selectedMedia && app_.SelectedMediaGpuProcessingAvailable();
-    const bool effects = selectedMedia ? app_.MediaGpuViewSelected() : app_.usingCudaLastFrame_;
+    const bool effects = selectedMedia ? app_.MediaGpuViewSelected() || !app_.portableMediaName_.isEmpty()
+        : app_.usingCudaLastFrame_ || !app_.portableCameraName_.isEmpty();
     const bool binary = effects && f.at(Field::TextClarity).toBool() && f.at(Field::Adaptive).toBool();
     const bool mediaFrame=selectedMedia && app_.SelectedVideoState()["hasFrame"].toBool();
     const auto effect = [effects,selectedMedia,mediaFrame,mediaGpuAvailable](const QJsonValue& requested,bool shadowed = false,bool mediaSupported=false) {
@@ -368,6 +369,13 @@ ControlPlan AppControlTarget::Prepare(ToolId tool, const QJsonObject& args, cons
         const bool imageMutation = std::any_of(plan.writes.begin(),plan.writes.end(),[this,&fields](const FieldWrite& field) {
             const auto current = fields.find(field.field);
             if (current != fields.end() && current->second == field.value) return false;
+            if (app_.MediaViewSelected() && !app_.portableMediaName_.isEmpty() &&
+                SelectedMediaImageFieldAvailable(field.field,false,true)) return false;
+            if (!app_.MediaViewSelected() && !app_.portableCameraName_.isEmpty() &&
+                (SelectedMediaImageFieldAvailable(field.field,false,true) ||
+                 field.field == Field::Temporal || field.field == Field::TemporalAlpha ||
+                 field.field == Field::Hysteresis || field.field == Field::HysteresisStrength ||
+                 field.field == Field::Stabilization || field.field == Field::BumpHold)) return false;
             switch (field.field) {
             case Field::ZoomEnabled: case Field::ZoomAmount: case Field::CenterX: case Field::CenterY:
             case Field::Rotation: case Field::Framing: case Field::Preset: case Field::Camera: return false;

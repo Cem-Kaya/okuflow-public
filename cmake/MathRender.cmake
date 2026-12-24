@@ -15,5 +15,5 @@ if(NOT TARGET okuflow_math_typesetter)
     target_compile_definitions(okuflow_math_typesetter PUBLIC BUILD_QT PRIVATE NOMINMAX QT_NO_KEYWORDS)
     target_compile_options(okuflow_math_typesetter PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
     set_target_properties(okuflow_math_typesetter PROPERTIES AUTOMOC OFF AUTOUIC OFF
-        DISABLE_PRECOMPILE_HEADERS ON MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+        DISABLE_PRECOMPILE_HEADERS ON)
 endif()

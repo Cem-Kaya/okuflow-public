@@ -75,7 +75,7 @@ function New-MetadataFixture([string]$Name) {
     $f = @{bundle=(Join-Path $case 'bundle');repo=(Join-Path $case 'repo');catalog=@{
         schema=1;modelTiers=@('medium');maxFileBytes=1048576;maxTotalBytes=2097152;files=@();packages=@(
             @{id='paddleocr';version='synthetic';licenseDeclared='Apache-2.0';noticePaths=@('app/ocr/MODEL_LICENSES.txt','app/models/uct/MODIFICATIONS.txt')},
-            @{id='onnxruntime';version='synthetic';licenseDeclared='MIT';archiveSha256=('1'*64);noticePaths=@('app/ocr/cpu/LICENSE')},
+            @{id='onnxruntime';version='synthetic';licenseDeclared='MIT';archiveSha256=('1'*64);noticePaths=@('app/ocr/directml/licenses/onnxruntime-LICENSE.txt')},
             @{id='tensorrt';version='synthetic';licenseDeclared='LicenseRef-NVIDIA-TensorRT-11.4';archiveSha256=('2'*64);
                 noticePaths=@('app/ocr/tensorrt/doc/LICENSE.html');licensePath='app/ocr/tensorrt/doc/LICENSE.html';licenseUrl='https://example.invalid/trt'},
             @{id='cuda-nvrtc';version='synthetic';licenseDeclared='LicenseRef-NVIDIA-CUDA-13.4';noticePaths=@('app/ocr/tensorrt/cuda/LICENSE');
@@ -88,7 +88,7 @@ function New-MetadataFixture([string]$Name) {
         Write-FixtureText (Join-Path $f.repo $notice) "Synthetic first-party $notice"
     }
     $converter = Add-FixtureFile $f 'app/ocr/sources/precision_models.py' repo 'scripts/uct/precision_models.py' okuflow '# Synthetic converter text; never executed.'
-    $ort = Add-FixtureFile $f 'app/ocr/cpu/onnxruntime.dll' runtime 'cpu/onnxruntime.dll' onnxruntime 'Synthetic CPU bytes; never loaded.'
+    $ort = Add-FixtureFile $f 'app/ocr/directml/onnxruntime.dll' runtime 'directml/onnxruntime.dll' onnxruntime 'Synthetic runtime bytes; never loaded.'
     $pins = @{models=@();ort=@{dllSha256=$ort.sha256;sha256=('1'*64)};tensorrt=@{sha256=('2'*64)}}
     $bf16 = @{models=@();converterSha256=$converter.sha256;conversion='synthetic fixture'}
     foreach ($kind in @('det','rec')) {
@@ -116,7 +116,7 @@ function New-MetadataFixture([string]$Name) {
     $null = Add-FixtureFile $f 'app/models/uct/bf16-models.json' repo 'scripts/uct/bf16-models.json' okuflow ($bf16 | ConvertTo-Json -Depth 15)
     foreach ($notice in @(
         @('app/ocr/MODEL_LICENSES.txt','paddleocr','Synthetic Apache notice'),
-        @('app/ocr/cpu/LICENSE','onnxruntime','Synthetic MIT notice'),
+        @('app/ocr/directml/licenses/onnxruntime-LICENSE.txt','onnxruntime','Synthetic MIT notice'),
         @('app/ocr/tensorrt/doc/LICENSE.html','tensorrt','<html>Exact synthetic TensorRT agreement</html>'),
         @('app/ocr/tensorrt/cuda/LICENSE','cuda-nvrtc','Exact synthetic CUDA NVRTC agreement'),
         @('app/ocr/sources/LICENSE','okuflow','Synthetic first-party notice'))) {
@@ -174,7 +174,7 @@ try {
     }
     Invoke-MetadataCase 'same-size staged mutation and unexpected payload file' {
         $f = New-MetadataFixture 'bytes'
-        $path = Join-Path $f.bundle 'app/ocr/cpu/onnxruntime.dll'
+        $path = Join-Path $f.bundle 'app/ocr/directml/onnxruntime.dll'
         $item = Get-Item -LiteralPath $path
         $stamp = $item.LastWriteTimeUtc
         $bytes = [IO.File]::ReadAllBytes($path); $bytes[0] = $bytes[0] -bxor 1

@@ -439,8 +439,13 @@ void OkuFlowApp::ApplyLiveRecapSnapshot(const VideoRecapSnapshot& recap) {
 void OkuFlowApp::InvalidateMediaSelection(bool preservePendingReadback)
 {
     ++mediaDocumentEpoch_;
+    portableMedia_.Reset();
+    portableMediaPending_.reset();
+    portableMediaReady_.reset();
+    portableMediaName_.clear();
     mediaSceneCacheValid_ = false;
     mediaScenePixels_.reset();
+    mediaAnalysisPixels_.reset();
     mediaGpuAnalysis_.reset();mediaGpuNeighborAnalysis_.reset();
     mediaGpuAnalysisRetryAtMs_=0;
     mediaGpuAnalysisAttempts_ = 0;
@@ -883,6 +888,7 @@ bool OkuFlowApp::SelectedMediaGpuProcessingAvailable() const {
 
 std::optional<LUID> OkuFlowApp::SelectedMediaGpuAdapter() const
 {
+    if (PreferredComputeBackend() != ComputeBackend::Nvidia) return std::nullopt;
 #if OKUFLOW_ENABLE_CUDA
     if (!presenter_ || !presenter_->GetDevice() || presenter_->IsFaulted() ||
         (cudaSurface_ && cudaSurface_->IsFaulted())) return std::nullopt;
@@ -1499,7 +1505,13 @@ void OkuFlowApp::PollVideoPlayback()
             if (snapshot.requestGeneration == doc.requestGeneration &&
                 snapshot.frame && snapshot.frame->requestGeneration == doc.requestGeneration &&
                 !doc.followingLive && !doc.heldLive && !doc.pausedDisplayHold && !doc.pendingHold && !doc.openingFile) {
-                doc.frame = snapshot.frame; doc.neighbor = snapshot.neighborFrame;
+                // Let an accepted host frame reach presentation before adopting
+                // a newer decoder sample. The decoder itself stays latest-only.
+                if (!doc.frame || doc.frame->requestGeneration != doc.requestGeneration ||
+                    (!portableMediaPending_ && !portableMediaReady_)) {
+                    doc.frame = snapshot.frame;
+                    doc.neighbor = snapshot.neighborFrame;
+                }
                 if(!snapshot.frame->gpu)doc.gpuFallbackPending=false;
                 doc.framePart = doc.selectedPart;
                 if (doc.afterOperationPlay) {

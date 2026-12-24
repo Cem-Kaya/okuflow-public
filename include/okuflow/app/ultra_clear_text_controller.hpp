@@ -122,6 +122,13 @@ public:
         cpu_ = {true, {applied, width, height}, frameSeq, composite,
                 unsupportedComposite.value_or(composite)};
     }
+    // The portable pipeline retains a neutral post-geometry single frame for
+    // analysis. A held image or recovery blend cannot serve as fresh proof.
+    void OnPortableSceneProcessed(const UctSceneSettings& applied, std::uint32_t width,
+                                  std::uint32_t height, std::uint64_t sequence,
+                                  bool composite, bool held) {
+        cpu_ = {true, {Normalize(applied), width, height}, sequence, composite, held};
+    }
     void InvalidateCuda() { cuda_ = {}; }
     void Reset()
     {

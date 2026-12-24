@@ -3674,8 +3674,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
         <translation>Вибрані моделі застосовуються після успішного встановлення й налаштування.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Математична модель (TF32)</translation>
+        <source>Math model</source>
+        <translation>Математична модель</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

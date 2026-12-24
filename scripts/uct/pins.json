@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "ort": {
-    "version": "1.31.0",
-    "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.31.0/onnxruntime-win-x64-1.31.0.zip",
-    "archive": "onnxruntime-win-x64-1.31.0.zip",
-    "sha256": "3958d8a44984160692c1b4ffd0de3cb48f8c39f9d34bb31e433db06e30b82195",
-    "dllSha256": "0c42dc4e278f0968fdf9ebf1b1e54a74c657a9942e70803e453c91993451cf4c"
+    "version": "1.24.4",
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/1.24.4/microsoft.ml.onnxruntime.directml.1.24.4.nupkg",
+    "archive": "microsoft.ml.onnxruntime.directml.1.24.4.zip",
+    "sha256": "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681",
+    "dllSha256": "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40"
   },
   "tensorrt": {
     "version": "11.4.0.106",

@@ -1,6 +1,7 @@
 #include "okuflow/common/uct_paddle.hpp"
 #include "okuflow/common/uct_model_pins.hpp"
 #include "../src/common/uct_recognizer_width.hpp"
+#include "../src/common/uct_portable.hpp"
 #include "../src/common/uct_runtime_precision.hpp"
 #include "../src/common/uct_recognition_groups.hpp"
 #include "../src/common/uct_frozen_upload.hpp"
@@ -67,6 +68,8 @@ struct TensorRtCropDiagnosticTestAccess
 } // namespace okuflow::uct
 
 using namespace okuflow::uct;
+using okuflow::ComputeBackend;
+using okuflow::kComputeOrder;
 namespace
 {
 struct BackendCalls
@@ -3312,6 +3315,110 @@ class PaddleTests final : public QObject
 #else
         QSKIP("CUDA adapter not compiled.");
 #endif
+    }
+    void portableOrder()
+    {
+        for (const auto first : kComputeOrder) {
+            auto chain = PaddleCandidates({}, {}, first);
+            QVERIFY(!chain.empty());
+            QCOMPARE(chain.back().backend, ComputeBackend::Cpu);
+            int previous = -1;
+            for (const auto& step : chain) {
+                QVERIFY(step.recognizer);
+                QVERIFY(step.backend >= first && int(step.backend) > previous);
+                previous = int(step.backend);
+            }
+            if (first != ComputeBackend::Nvidia) QCOMPARE(chain.front().backend, first);
+        }
+        ModelSettings other;
+        other.gpuRecognizer = ModelTier::Tiny;
+        auto chain = PaddleCandidates(other, {}, ComputeBackend::Vulkan);
+        const auto status = chain.front().recognizer->Initialize();
+        QCOMPARE(status.state, BackendState::kUnavailable);
+        QVERIFY(!status.usesGpu && status.detail.contains("medium"));
+    }
+    void optionalPortableFailover()
+    {
+        const auto expected = qEnvironmentVariable("OKUFLOW_TEST_FALLBACK");
+        if (expected.isEmpty()) QSKIP("Requires an isolated missing-provider fixture.");
+        auto recognizer = CreateAutomaticRecognizer();
+        const auto status = recognizer->Initialize();
+        QVERIFY2(status.state == BackendState::kReady, qPrintable(status.detail));
+        QCOMPARE(status.name, expected);
+        QImage page(224,128,QImage::Format_ARGB32);
+        page.fill(Qt::white);
+        const std::atomic<bool> cancel{false};
+        const auto output = recognizer->Recognize(page,cancel);
+        QVERIFY2(output.ok,qPrintable(output.error));
+        QCOMPARE(recognizer->Status().name, expected);
+        const auto prepared = PrepareInstalledModels({},cancel);
+        QVERIFY2(prepared.recognizer, qPrintable(prepared.error));
+        QCOMPARE(prepared.backend.name,expected);
+        QCOMPARE(prepared.recognizer->Initialize().name,expected);
+    }
+    void optionalPortableMath_data()
+    {
+        QTest::addColumn<int>("kind");
+        QTest::newRow("PP-FormulaNet_plus-S") << int(formula::Model::PlusS);
+        QTest::newRow("PP-FormulaNet_plus-M") << int(formula::Model::PlusM);
+        QTest::newRow("PP-FormulaNet-L") << int(formula::Model::L);
+        QTest::newRow("PP-FormulaNet_plus-L") << int(formula::Model::PlusL);
+    }
+    void optionalPortableMath()
+    {
+        const auto root = qEnvironmentVariable("OKUFLOW_TEST_PORTABLE_MATH");
+        if (root.isEmpty()) QSKIP("Requires the four pinned formula model packs.");
+        QFETCH(int,kind);
+        const auto first = okuflow::PreferredComputeBackend();
+        QVERIFY(first != ComputeBackend::Nvidia);
+        const std::atomic<bool> cancel{false};
+        const auto prepared = formula::Prepare(static_cast<formula::Model>(kind),
+            QDir(root).filePath(QString::fromLatin1(QTest::currentDataTag())), {}, cancel,
+            std::chrono::steady_clock::now() + std::chrono::minutes(2));
+        qInfo() << prepared.detail;
+        QVERIFY2(prepared.engine, qPrintable(prepared.detail));
+        if (first == ComputeBackend::Cpu) QVERIFY(prepared.detail.startsWith("ONNX Runtime CPU"));
+    }
+    void optionalPortableOcr_data()
+    {
+        QTest::addColumn<int>("kind");
+        QTest::newRow("directml") << int(ComputeBackend::DirectX);
+        QTest::newRow("vulkan") << int(ComputeBackend::Vulkan);
+        QTest::newRow("cpu") << int(ComputeBackend::Cpu);
+    }
+    void optionalPortableOcr()
+    {
+        if (!qEnvironmentVariableIsSet("OKUFLOW_TEST_PORTABLE_OCR"))
+            QSKIP("Explicit portable OCR acceptance not selected.");
+        QFETCH(int,kind);
+        const auto first = static_cast<ComputeBackend>(kind);
+        auto candidates = PaddleCandidates({}, {}, first);
+        QCOMPARE(candidates.front().backend, first);
+        auto& backend = candidates.front().recognizer;
+        const auto status = backend->Initialize();
+        QVERIFY2(status.state == BackendState::kReady, qPrintable(status.detail));
+        QCOMPARE(status.usesGpu, first != ComputeBackend::Cpu);
+        QVERIFY(!backend->WantsDeviceInput());
+        QVERIFY(QFontDatabase::addApplicationFont("C:/Windows/Fonts/arial.ttf") >= 0);
+        QImage page(1280,720,QImage::Format_ARGB32);
+        page.fill(Qt::white);
+        QPainter painter(&page);
+        painter.setFont(QFont("Arial",42,QFont::Bold));
+        painter.drawText(100,220,"MAGNIFIED PRINTED TEXT");
+        painter.end();
+        std::atomic<bool> cancel{true};
+        QVERIFY(backend->Recognize(page,cancel).cancelled);
+        cancel = false;
+        for (const QSize size : {page.size(), QSize(1024,640)}) {
+            auto output = backend->Recognize(page.copy(QRect(QPoint(),size)), cancel);
+            QVERIFY2(output.ok, qPrintable(output.error));
+            QStringList words;
+            for (const auto& line : output.lines)
+                for (const auto& word : line.words)
+                    if (word.disposition == TokenDisposition::kCandidate) words.push_back(word.text);
+            qInfo() << status.name << size << words;
+            QVERIFY(words.contains("PRINTED") && words.contains("TEXT"));
+        }
     }
     void optionalRealCpu_data()
     {

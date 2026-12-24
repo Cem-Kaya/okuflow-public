@@ -1,5 +1,38 @@
 # OkuFlow Code Reference
 
+## Portable processing and recognition
+
+- `common/compute_backend.hpp` defines `ComputeBackend`, `kComputeOrder` and
+  `PreferredComputeBackend()`. Each workload starts at the selected provider
+  and skips providers that cannot implement its contract.
+- `common/processing_settings.hpp` owns the device-independent `ProcessingSettings`
+  recipe, text-stage selection, staging format and palette types.
+  `processing::AppearanceSignature` fingerprints effective effect parameters.
+- `processing::PortablePipeline` transfers a `Key`, settings, owned frame and
+  LUT into a one-element pending slot. `State::Work` runs `Processor::Run`.
+  `Drain` hands the newest completed `Result` to the owner on its thread.
+  `Reset` fences earlier completions and releases device resources on the worker.
+  `Geometry::Apply` tracks translation, bump hold and perspective before
+  `BuildPasses` samples contrast and focus into stream-local `EffectState`.
+  `CreateDirectXCompute`, `CreateVulkanCompute` and `CreateCpuCompute` implement
+  the same `Compute::Run` contract for ordered BGRA8 passes.
+- `BuildCompositeAndPresent` and `PresentSelectedMediaPixels` retain source
+  identity and neutral analysis separately. `SceneViewRecipe` describes what
+  can be reproduced from an original frame. `CameraFocusAcceptable` uses
+  the displayed pipeline. `OnPortableSceneProcessed` records the applied
+  request. The control service exposes the backend and supported effects.
+- `uct::PaddleCandidates` supplies both `AutomaticRecognizer` and
+  `PrepareInstalledModels`. `PaddleImageRecognizer` adapts CPU, DirectML
+  and Vulkan `PaddleInferenceSession` instances to one recognition pipeline.
+  `LoadPaddleAssets` can return verified snapshots in `PaddleGraphs` for ORT.
+  `OpenDirectMlSession` caches shape-specific graphs, `OpenVulkanSession`
+  validates converted medium graphs, and `OpenPaddleCpuSession` uses the
+  CPU provider. `LoadOrtRuntime` shares the pinned module and environment.
+- `formula::Prepare` tries the NVIDIA path when selected. `PreparePortable`
+  probes both partitions with `PortableFormulaEngine`, using
+  `DirectMlAdapters` and `AppendDirectMlProvider` or a CPU session.
+  See [portable backends](portable_backends.md) for deployment and tests.
+
 `formula::Typeset` uses a per-call `FormulaReader` in `uct_formula_layout.cpp`.
 `Read`, `Sequence`, `Group`, `Script` and `Delimiter` enforce bounded structure.
 `Peek`, `Take`, `Spaces`, `Name` and `Require` handle input validation.

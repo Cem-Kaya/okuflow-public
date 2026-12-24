@@ -3674,8 +3674,8 @@ Utilisez Connect ChatGPT dans l'onglet Assistant avancé pour vous connecter.</t
         <translation>Le choix des modèles est appliqué une fois leur installation et leur configuration réussies.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Modèle mathématique (TF32)</translation>
+        <source>Math model</source>
+        <translation>Modèle mathématique</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

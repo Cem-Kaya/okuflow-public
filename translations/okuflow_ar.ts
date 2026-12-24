@@ -3674,8 +3674,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
         <translation>تُطبَّق خيارات النماذج بعد نجاح التثبيت والإعداد.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>نموذج الرياضيات (TF32)</translation>
+        <source>Math model</source>
+        <translation>نموذج الرياضيات</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

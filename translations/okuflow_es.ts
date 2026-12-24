@@ -3674,8 +3674,8 @@ Use «Connect ChatGPT» en la pestaña Asistente del modo avanzado para iniciar 
         <translation>La selección de modelos se aplica cuando la instalación y configuración finalizan correctamente.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Modelo matemático (TF32)</translation>
+        <source>Math model</source>
+        <translation>Modelo matemático</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

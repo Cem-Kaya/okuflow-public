@@ -12,5 +12,7 @@ set_property(CACHE OKUFLOW_CUDA_ARCH_PROFILE PROPERTY STRINGS release native)
 option(OKUFLOW_ENABLE_TEXT_SR "Enable the runtime-loaded NVIDIA Video Effects SuperRes adapter" ON)
 
 if (MSVC)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    # Match the shared Qt and ncnn ABIs. The preflight launcher, MCP bridge
+    # and standalone bootstrap fixtures explicitly retain their static CRT.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 endif()

@@ -1,5 +1,7 @@
 # OkuFlow developer guide
 
+See [portable backends](portable_backends.md) for provider selection, SDK inputs and verification.
+
 On Windows, normal close completes application RAII, persistence, owned-child
 shutdown and log flushing before the final self-process termination boundary.
 Detached/quarantined vendor cleanup must not race CUDA's CRT/DLL unload. Do not
@@ -101,13 +103,10 @@ OkuFlow is a Windows-only camera magnifier built around Qt 6, Media Foundation, 
   An opt-in [narrower recognition canvas](uct_recognizer_width.md) reduces
   padding within ordered batches. It uses separate cached dynamic-width plans;
   the fixed-width default remains available and unchanged.
-- Experimental UCT has optional PP-OCRv6 TensorRT CUDA and ONNX Runtime CPU
-  adapters, with built-in Windows OCR as the final fallback. Prepare pinned
-  development inputs with `scripts/prepare_uct_runtime.ps1` (`-TensorRT` opts
-  into the external SDK), then reconfigure. See [UCT](ultra_clear_text.md) for
-  dependencies, independent analysis/validation workers and scoped acceptance.
-  These components are not yet a published installer inventory.
-  The app's GPU tiers now prefer BF16 when supported, with same-tier FP32
+- PP-OCRv6 tries TensorRT, DirectML, Vulkan and CPU before Windows OCR.
+  See [UCT](ultra_clear_text.md) for worker ownership and verification and
+  [deployment](uct_distribution.md) for the medium graph inventory.
+  TensorRT tiers prefer BF16 when supported, with same-tier FP32
   loading/build fallback. Accuracy and FP32-agreement tests are diagnostic only;
   no perfect-text corpus controls startup. Tiny recognition remains N1 and CPU
   remains FP32. See the owner-policy update in [BF16 runtime work](uct_public_bf16.md).

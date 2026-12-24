@@ -3674,8 +3674,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
         <translation>ماڈل کا انتخاب انسٹالیشن اور سیٹ اپ کامیاب ہونے کے بعد لاگو ہوگا۔</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>ریاضی کا ماڈل (TF32)</translation>
+        <source>Math model</source>
+        <translation>ریاضی کا ماڈل</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

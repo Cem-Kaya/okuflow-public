@@ -3674,8 +3674,8 @@ Chọn Kết nối ChatGPT trong tab Trợ lý của chế độ Nâng cao để
         <translation>Lựa chọn mô hình được áp dụng sau khi cài đặt và thiết lập thành công.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Mô hình toán học (TF32)</translation>
+        <source>Math model</source>
+        <translation>Mô hình toán học</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

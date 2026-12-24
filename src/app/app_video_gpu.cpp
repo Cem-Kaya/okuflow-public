@@ -8,37 +8,7 @@
 #include <type_traits>
 
 namespace okuflow {
-namespace {
-std::uint64_t MediaAppearanceSignature(const ProcessingSettings& s) {
-    std::uint64_t signature = 14695981039346656037ull;
-    const auto mix = [&](auto value) {
-        using T = decltype(value);
-        const auto bits = [&]() -> std::uint64_t {
-            if constexpr (std::is_floating_point_v<T>) return std::bit_cast<std::uint32_t>(value);
-            else return static_cast<std::uint64_t>(value);
-        }();
-        signature = (signature ^ bits) * 1099511628211ull;
-    };
-    // Explicit members, never struct padding, pointers, frame-clock diagnostics
-    // or view-only geometry. Every actual effect setting participates.
-    mix(s.enableBlackWhite); mix(s.blackWhiteThreshold);
-    mix(s.enableBlur); mix(s.blurRadius); mix(s.blurSigma);
-    mix(s.enableSpatialSharpen); mix(s.spatialUpscaler); mix(s.spatialSharpness); mix(s.stagingFormat);
-    mix(s.enableTemporalSmoothing); mix(s.temporalSmoothingAlpha);
-    mix(s.enableStabilization); mix(s.enableBumpHold);
-    mix(s.displayColorTransform); mix(s.displayColorLutGeneration);
-    mix(s.textForegroundBgra); mix(s.textBackgroundBgra); mix(s.contrast); mix(s.brightness);
-    mix(s.enableKeystone); mix(s.enableAutoContrast); mix(s.autoContrastStrength);
-    mix(s.enableAutoTextClarity); mix(s.enableBackgroundFlatten); mix(s.backgroundFlattenStrength);
-    mix(s.enableAdaptiveBinarization); mix(s.sauvolaStrength); mix(s.binarizationSoftness);
-    mix(s.textPolarityMode); mix(s.strokeWeight); mix(s.enableSmartSharpen); mix(s.smartSharpenStrength);
-    mix(s.enableClahe); mix(s.claheClipLimit); mix(s.enableTwoColorText);
-    mix(s.enableTextHysteresis); mix(s.textHysteresisStrength); mix(s.enableSelectiveSharpen);
-    mix(s.enableFocusDetection); mix(s.focusThreshold); mix(s.enableGlareSuppression); mix(s.glareSuppressionStrength);
-    mix(s.enableMlSuperRes); mix(s.mlSuperResStrength); mix(s.mlSuperResUltra1440p);
-    return signature;
-}
-}
+
 
 OkuFlowApp::MediaSceneRecipe OkuFlowApp::SelectedMediaSceneRecipe(const VideoPlaybackFrame& frame) const {
     const int turns = ((rotationQuarterTurns_ % 4) + 4) % 4;
@@ -51,7 +21,7 @@ OkuFlowApp::MediaSceneRecipe OkuFlowApp::SelectedMediaSceneRecipe(const VideoPla
             frame.height,
             frame.strideBytes,
             std::uint64_t(turns),
-            MediaAppearanceSignature(BuildProcessingSettings(frame.width, frame.height,
+            processing::AppearanceSignature(BuildProcessingSettings(frame.width, frame.height,
                 frame.width, frame.height, frame.sampleId)),
             std::bit_cast<std::uint32_t>(contrast_),
             std::bit_cast<std::uint32_t>(brightness_),
@@ -74,6 +44,12 @@ bool OkuFlowApp::AdmitSelectedMediaSceneRecipe(const MediaSceneRecipe& recipe) {
     mediaGpuAnalysisAttempts_ = 0;
     mediaScenePixels_.reset();
     mediaPresentedScenePixels_.reset();
+    mediaAnalysisPixels_.reset();
+    mediaPresentedAnalysisPixels_.reset();
+    portableMedia_.Reset();
+    portableMediaReady_.reset();
+    portableMediaPending_.reset();
+    portableMediaName_.clear();
     mediaSceneRecipe_ = recipe;
     const bool quarter = (recipe[kMediaRecipeRotation] & 1) != 0;
     mediaSceneWidth_ = static_cast<UINT>(quarter ? recipe[3] : recipe[2]);

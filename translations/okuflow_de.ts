@@ -3674,8 +3674,8 @@ Melden Sie sich auf der erweiterten Registerkarte Assistent über ChatGPT verbin
         <translation>Die Modellauswahl wird erst nach erfolgreichem Installieren und Einrichten übernommen.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Mathematikmodell (TF32)</translation>
+        <source>Math model</source>
+        <translation>Mathematikmodell</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

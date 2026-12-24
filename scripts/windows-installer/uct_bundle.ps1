@@ -27,7 +27,11 @@ function Assert-OkuFlowUctSourcePaths([string]$Runtime, [string]$Sdk, [string]$T
     }
     $sdkPath = Get-UctAbsolutePath $Sdk
     Assert-UctRegularPath $sdkPath -Directory
-    foreach ($header in @('onnxruntime-win-x64-1.31.0/onnxruntime-win-x64-1.31.0/include/onnxruntime_cxx_api.h')) {
+    foreach ($header in @('microsoft.ml.onnxruntime.directml.1.24.4/build/native/include/onnxruntime_cxx_api.h',
+            'ncnn-20261020-windows-vs2022/x64/include/ncnn/net.h',
+            'ncnn-20261020-windows-vs2022/x64/lib/ncnn.lib',
+            'ncnn-20261020-windows-vs2022/x64/lib/glslang.lib',
+            'ncnn-20261020-windows-vs2022/x64/lib/SPIRV.lib')) {
         Assert-UctRegularPath (Join-UctContainedPath $sdkPath $header) -File
     }
     Assert-UctRegularPath (Join-UctContainedPath $roots.tensorrt 'include/NvInfer.h') -File

@@ -39,7 +39,31 @@ inline void RetainOriginalForPresentation(PresentedOriginalCache& cache,
     }
 }
 
-inline uct::SharedPixels PrepareMediaScene(const uint8_t* data, UINT width, UINT height,
+// What a processed camera scene looks like, and whether its clean Original can
+// reproduce it when paused.
+inline PresentedOriginalCache::ViewRecipe SceneViewRecipe(const ProcessingSettings& settings)
+{
+    const auto text = settings.TextClarityStages();
+    return {
+        !settings.enableBlur && !settings.enableSpatialSharpen &&
+            !settings.enableTemporalSmoothing && !settings.enableStabilization &&
+            !settings.enableBumpHold && !settings.enableKeystone && !settings.enableAutoContrast &&
+            !text.background && !text.adaptive && !text.smartSharpen &&
+            !text.clahe && !text.twoColor && !text.hysteresis &&
+            !text.selectiveSharpen && !text.glare,
+        settings.enableBlackWhite,
+        settings.enableBlackWhite ? settings.blackWhiteThreshold : 0.5f,
+        static_cast<int>(settings.displayColorTransform),
+        settings.displayColorTransform == DisplayColorTransform::kLumaLut ? settings.displayColorLutGeneration : 0,
+        settings.contrast, settings.brightness};
+}
+
+inline bool LeavesPixelsUnchanged(const ProcessingSettings& settings)
+{
+    return SceneViewRecipe(settings) == PresentedOriginalCache::ViewRecipe{};
+}
+
+inline std::shared_ptr<uct::PixelBuffer> PrepareMediaScene(const uint8_t* data, UINT width, UINT height,
                                    UINT stride, int turns, bool blackWhite,
                                    float threshold, int colorTransform,
                                    const color_schemes::ColorLut& lut,
@@ -52,6 +76,25 @@ inline uct::SharedPixels PrepareMediaScene(const uint8_t* data, UINT width, UINT
     result->height = (turns & 1) ? width : height;
     result->strideBytes = result->width * 4;
     result->bytes.resize(static_cast<std::size_t>(result->strideBytes) * result->height);
+    if (!blackWhite && colorTransform == 0 && contrast == 1.0f && brightness == 0.0f) {
+        const auto rowBytes = static_cast<std::size_t>(result->strideBytes);
+        const auto pitch = static_cast<std::ptrdiff_t>(stride);
+        const auto lastX = static_cast<std::ptrdiff_t>(width - 1) * 4;
+        const auto lastY = static_cast<std::ptrdiff_t>(height - 1) * pitch;
+        for (std::ptrdiff_t y = 0; y < result->height; ++y) {
+            auto* target = result->bytes.data() + static_cast<std::size_t>(y) * rowBytes;
+            if (turns == 0) {
+                std::memcpy(target, data + y * pitch, rowBytes);
+                continue;
+            }
+            const auto first = turns == 1 ? lastY + y * 4 :
+                               turns == 2 ? lastY - y * pitch + lastX : lastX - y * 4;
+            const auto step = turns == 1 ? -pitch : turns == 2 ? std::ptrdiff_t{-4} : pitch;
+            for (std::ptrdiff_t x = 0; x < result->width; ++x)
+                std::memcpy(target + x * 4, data + first + x * step, 4);
+        }
+        return result;
+    }
     const auto grade = [contrast, brightness](uint8_t value) {
         return std::clamp((static_cast<float>(value) / 255.0f - 0.5f) * contrast +
                               0.5f + brightness,

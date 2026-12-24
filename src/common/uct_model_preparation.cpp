@@ -1,5 +1,5 @@
 #include "okuflow/common/uct_model_preparation.hpp"
-#include "uct_runtime_precision.hpp"
+#include "uct_portable.hpp"
 #include <QElapsedTimer>
 #include <QThread>
 
@@ -25,32 +25,52 @@ PreparedModels PrepareInstalledModels(const ModelSettings& models,const std::ato
     if(cancelled.load()){result.error="cancelled";return result;}
     std::vector<std::unique_ptr<Recognizer>> backends;
     QImage probe(96,96,QImage::Format_ARGB32);probe.fill(Qt::white);
-    auto gpu=CreateProductionTensorRtRecognizer(models.gpuDetector,models.gpuRecognizer,{},preparationCache);
-    if(gpu && gpu->Initialize().usesGpu) {
-        QElapsedTimer clock;clock.start();RecognitionOutput output;
-        do {
-            if(cancelled.load()){result.error="cancelled";return result;}
-            output=gpu->Recognize(probe,cancelled);
-            if(!output.backendPreparing)break;
-            QThread::msleep(20);
-        } while(clock.elapsed()<600000);
-        if(!output.ok || output.backendPreparing || gpu->Status().state!=BackendState::kReady) {
-            result.error=output.error.isEmpty()?gpu->Status().detail:output.error;return result;
+    // Keep one warmed accelerator and the independently verified CPU pair.
+    // Later GPU alternatives stay lazy until a full job actually needs them.
+    for (auto& [kind, candidate] : PaddleCandidates(models, preparationCache)) {
+        if (cancelled.load()) { result.error = "cancelled"; return result; }
+        const bool cpu = kind == ComputeBackend::Cpu;
+        if (!cpu && !backends.empty()) {
+            backends.push_back(std::move(candidate));
+            continue;
         }
-        result.backend=gpu->Status();
-        backends.push_back(std::make_unique<ReadyRecognizer>(std::move(gpu)));
+        try {
+            const auto status = candidate->Initialize();
+            if (status.state != BackendState::kReady) {
+                if (cpu) { result.error = status.detail; return result; }
+                continue;
+            }
+            QElapsedTimer clock;
+            clock.start();
+            RecognitionOutput output;
+            do {
+                if (cancelled.load()) { result.error = "cancelled"; return result; }
+                output = candidate->Recognize(probe, cancelled);
+                if (!output.backendPreparing) break;
+                QThread::msleep(20);
+            } while (clock.elapsed() < 600000);
+            if (cancelled.load() || output.cancelled) { result.error = "cancelled"; return result; }
+            if (!output.ok || output.backendPreparing || candidate->Status().state != BackendState::kReady) {
+                if (cpu) {
+                    result.error = output.error.isEmpty() ? candidate->Status().detail : output.error;
+                    return result;
+                }
+                continue;
+            }
+            if (backends.empty()) result.backend = candidate->Status();
+            backends.push_back(std::make_unique<ReadyRecognizer>(std::move(candidate)));
+        } catch (const std::exception& error) {
+            if (cancelled.load()) { result.error = "cancelled"; return result; }
+            if (cpu) { result.error = QString::fromUtf8(error.what()); return result; }
+        }
+    }
+    std::optional<std::size_t> bridge;
+    if (auto windows = CreateWindowsRecognizer()) {
+        bridge = backends.size();
+        backends.push_back(std::move(windows));
     }
     if(cancelled.load()){result.error="cancelled";return result;}
-    auto cpu=CreatePaddleCpuRecognizer({},models.cpuDetector,models.cpuRecognizer);
-    const auto cpuStatus=cpu->Initialize();
-    if(cpuStatus.state!=BackendState::kReady){result.error=cpuStatus.detail;return result;}
-    const auto output=cpu->Recognize(probe,cancelled);
-    if(!output.ok){result.error=output.error;return result;}
-    if(backends.empty())result.backend=cpu->Status();
-    backends.push_back(std::make_unique<ReadyRecognizer>(std::move(cpu)));
-    backends.push_back(CreateWindowsRecognizer());
-    if(cancelled.load()){result.error="cancelled";return result;}
-    result.recognizer=CreateAutomaticRecognizer(std::move(backends));
+    result.recognizer=CreateAutomaticRecognizer(std::move(backends), bridge);
     return result;
 }
 } // namespace okuflow::uct

@@ -534,14 +534,15 @@ bool OkuFlowApp::StartCameraCapture(size_t index,
         return false;
     }
     const uint64_t captureSession = cameraSessionId_;
+    portableCamera_.Reset();
     cpuPipeline_.ResetTemporalHistory();
     if (cudaSurface_ && !cudaSurface_->IsFaulted()) {
         cudaSurface_->ResetTemporalHistory();
         cudaSurface_->ResetStabilization();
         cudaSurface_->ResetKeystone();
-        ++uctWarpRevision_;
         cudaSurface_->ResetTextClarityHistory();
     }
+    ++uctWarpRevision_;
     UpdateKeystoneTrackingUi();
 
     const CameraDescriptor& descriptor = cameras_[index];
@@ -953,14 +954,15 @@ void OkuFlowApp::StopCameraCaptureAtExit() {
     deferredGpuSequence_.reset();
     deferredGpuWaitTimer_.invalidate();
 
+    portableCamera_.Reset();
     cpuPipeline_.ResetTemporalHistory();
     if (cudaSurface_ && !cudaSurface_->IsFaulted()) {
         cudaSurface_->ResetTemporalHistory();
         cudaSurface_->ResetStabilization();
         cudaSurface_->ResetKeystone();
-        ++uctWarpRevision_;
         cudaSurface_->ResetTextClarityHistory();
     }
+    ++uctWarpRevision_;
     UpdateKeystoneTrackingUi();
     processedFrameWidth_ = 0;
     processedFrameHeight_ = 0;

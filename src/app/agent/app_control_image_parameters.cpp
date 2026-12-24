@@ -17,11 +17,20 @@
 #endif
 
 namespace okuflow::agent {
-bool AppControlTarget::SelectedMediaImageFieldAvailable(Field field, bool gpuAvailable) {
+bool AppControlTarget::SelectedMediaImageFieldAvailable(Field field, bool gpuAvailable, bool portable) {
     // Debug composite is a camera diagnostic, not a media shader effect.
     if(field==Field::DebugView)return false;
     if(gpuAvailable)return true;
     switch(field) {
+    case Field::Blur:case Field::BlurRadius:case Field::BlurSigma:
+    case Field::Spatial:case Field::Upscaler:case Field::Sharpness:
+    case Field::AutoContrast:case Field::AutoContrastStrength:case Field::Keystone:
+    case Field::Flatten:case Field::FlattenStrength:case Field::Adaptive:case Field::Sauvola:
+    case Field::Softness:case Field::Polarity:case Field::Stroke:case Field::SmartSharpen:
+    case Field::SmartStrength:case Field::Clahe:case Field::ClaheLimit:case Field::TwoColor:
+    case Field::SelectiveSharpen:case Field::FocusDetection:case Field::FocusThreshold:
+    case Field::Glare:case Field::GlareStrength:
+        return portable;
     case Field::BlackWhite:case Field::Threshold:case Field::Contrast:case Field::Brightness:
     case Field::Scheme:case Field::CustomColorMode:case Field::CustomColorStopCount:
     case Field::CustomColorStops:case Field::CustomColorStepped:case Field::CustomColorRecipe:
@@ -477,14 +486,16 @@ QJsonObject AppControlTarget::QueryImageParameters(ToolId tool,const QJsonObject
     const bool mediaGpu=media && app_.SelectedMediaGpuProcessingAvailable();
     const bool displayedGpu=media && app_.MediaGpuViewSelected();
     const bool cuda=media?mediaGpu:app_.cudaSurface_ && app_.cudaSurface_->IsValid() && app_.cudaPipelineAvailable_;
-    const bool live=media?displayedGpu:app_.usingCudaLastFrame_ && app_.cameraActive_;
+    const bool portable=media ? !displayedGpu && !app_.portableMediaName_.isEmpty()
+        : !app_.usingCudaLastFrame_ && !app_.debugViewEnabled_ && app_.cameraActive_ && !app_.portableCameraName_.isEmpty();
+    const bool live=portable || (media?displayedGpu:app_.usingCudaLastFrame_ && app_.cameraActive_);
     const bool hasFrame=media?app_.SelectedVideoState()["hasFrame"].toBool():app_.cameraActive_;
-    const bool master=(!media || displayedGpu) && Value(fields,Field::TextClarity).toBool();
+    const bool master=(!media || displayedGpu || portable) && Value(fields,Field::TextClarity).toBool();
     const bool adaptive=master && Value(fields,Field::Adaptive).toBool();
     const bool twoColor=adaptive && Value(fields,Field::TwoColor).toBool();
     auto effectiveFields=fields;
     // Dormant GPU text preferences cannot mask the CPU threshold/color recipe.
-    if(media && !displayedGpu)effectiveFields[Field::TextClarity]=false;
+    if(media && !displayedGpu && !portable)effectiveFields[Field::TextClarity]=false;
     const auto enabled=[&](Field f){return Value(fields,f).toBool();};
     QJsonObject parameters;
     for(const auto& entry:ParameterRegistry()) {
@@ -494,8 +505,8 @@ QJsonObject AppControlTarget::QueryImageParameters(ToolId tool,const QJsonObject
         bool available=app_.uiState_ && app_.mainWindow_ &&
             (ParameterWidget(field,*app_.uiState_,app_.mainWindow_.get()) || field==Field::KeystonePaused || field==Field::SuperResPerformanceOverride);
         QString unsupported=available?QString():QString("native_control_unavailable");
-        if(group==ParameterGroup::Image && media && !SelectedMediaImageFieldAvailable(field,mediaGpu)) {available=false;unsupported="selected_media_unsupported_effect";}
-        else if(group==ParameterGroup::Image && !media && field!=Field::DebugView && field!=Field::TextClarity && !IsUctControl(field) && !cuda) {available=false;unsupported="cuda_unavailable";}
+        if(group==ParameterGroup::Image && media && !SelectedMediaImageFieldAvailable(field,mediaGpu,portable)) {available=false;unsupported="selected_media_unsupported_effect";}
+        else if(group==ParameterGroup::Image && !media && field!=Field::DebugView && field!=Field::TextClarity && !IsUctControl(field) && !cuda && (!portable || IsSuperRes(field) || field==Field::KeystonePaused)) {available=false;unsupported="cuda_unavailable";}
         if(field==Field::KeystonePaused && mediaGpu && (!app_.mediaGpuScene_ || !app_.mediaGpuScene_->SceneReady())) {
             available=false;unsupported="no_processed_frame";
         }
@@ -538,11 +549,12 @@ QJsonObject AppControlTarget::QueryImageParameters(ToolId tool,const QJsonObject
             const auto backend=controller?controller->BackendStatusSnapshot():uct::BackendStatus{};
             const bool gpuField=field==Field::UctGpuDetector || field==Field::UctGpuRecognizer;
             active=controller && controller->IsEnabled() && backend.state==uct::BackendState::kReady &&
-                backend.name.contains(gpuField?"TensorRT":"ONNX CPU");
+                (gpuField ? (backend.name.contains("TensorRT") || backend.name.contains("DirectML") ||
+                             backend.name.contains("Vulkan")) : backend.name.contains("ONNX CPU"));
             intent=true;inactive=active?QString():QString("uct_backend_inactive");
         }
         QJsonValue effective=requested.isBool()?QJsonValue(active && intent):active && intent?requested:QJsonValue(QJsonValue::Null);
-        if(field==Field::TextClarity && !cuda) {
+        if(field==Field::TextClarity && !cuda && !portable) {
             // The native master preference enables CPU UCT too. It does not
             // make CUDA image enhancement available on a CPU display path.
             effective=false;inactive="cuda_unavailable";
@@ -559,9 +571,9 @@ QJsonObject AppControlTarget::QueryImageParameters(ToolId tool,const QJsonObject
         if((field==Field::CenterX || field==Field::CenterY) && Value(fields,Field::Framing)=="fit") {effective=0.5;inactive="view_layout";}
         if(field==Field::ZoomAmount)effective=app_.cameraActive_ || media?QJsonValue(app_.EffectiveZoomAmount()):QJsonValue(QJsonValue::Null);
         if(field==Field::PresentationRate)effective=app_.pipelineOrchestrator_->EffectiveViewportRate();
-        if(media && group==ParameterGroup::Image && !SelectedMediaImageFieldAvailable(field,displayedGpu)) {
+        if(media && group==ParameterGroup::Image && !SelectedMediaImageFieldAvailable(field,displayedGpu,portable)) {
             effective=QJsonValue(QJsonValue::Null);inactive="selected_media_unsupported_effect";
-            if(SelectedMediaImageFieldAvailable(field,mediaGpu))inactive="no_processed_frame";
+            if(SelectedMediaImageFieldAvailable(field,mediaGpu,portable))inactive="no_processed_frame";
         }
         if(!intent && inactive.isEmpty())inactive="disabled";
         const bool sessionOnly=entry.persistence=="session_only";
@@ -589,7 +601,7 @@ ControlPlan AppControlTarget::PrepareImageParameters(ToolId tool,const QJsonObje
     for(auto it=args.begin();it!=args.end();++it) {
         const auto f=ImageParameterField(it.key().toStdString());
         if(app_.MediaViewSelected() && group==ParameterGroup::Image && f &&
-           !SelectedMediaImageFieldAvailable(*f,app_.SelectedMediaGpuProcessingAvailable())) {
+           !SelectedMediaImageFieldAvailable(*f,app_.SelectedMediaGpuProcessingAvailable(),!app_.portableMediaName_.isEmpty())) {
             plan.error="unavailable";plan.writes.clear();return plan;
         }
         const auto planned=f?std::find_if(plan.writes.begin(),plan.writes.end(),[&](const FieldWrite& w){return w.field==*f;}):plan.writes.end();

@@ -214,7 +214,7 @@ function Test-UctPayloadCatalog([hashtable]$Manifest, [string]$RepoRoot) {
             $entries[0].sha256 -cne $e[2] -or $entries[0].package -cne $e[3]) { throw "UCT model distribution parity failed: $path" }
     }
     $converter = @($Manifest.files | Where-Object source -CEQ 'scripts/uct/precision_models.py')[0]
-    $ort = @($Manifest.files | Where-Object path -CEQ 'app/ocr/cpu/onnxruntime.dll')[0]
+    $ort = @($Manifest.files | Where-Object path -CEQ 'app/ocr/directml/onnxruntime.dll')[0]
     $trtPackage = @($Manifest.packages | Where-Object id -CEQ 'tensorrt')[0]
     $ortPackage = @($Manifest.packages | Where-Object id -CEQ 'onnxruntime')[0]
     if ($converter.sha256 -cne $bf16.converterSha256 -or $ort.sha256 -cne $pins.ort.dllSha256 -or
@@ -232,7 +232,8 @@ function Get-UctModificationBytes([hashtable]$Catalog) {
         'Distributed ONNX graphs are the unmodified pinned FP32 originals.',
         'OkuFlow prepares BF16 convolution/matrix products natively with FLOAT interfaces.',
         'Recipe: okuflow-native-bf16-conv-matmul-v1. Other operations retain their original types.',
-        'Prepared TensorRT engines are device-local caches, not distributed model graphs.', '')
+        'Prepared TensorRT engines are device-local caches, not distributed model graphs.',
+        'Converted ncnn graphs under app/ocr/vulkan are described in its MODEL_CONVERSION.txt.', '')
     foreach ($m in $Catalog.models) {
         $lines += "$($m.role)/$($m.tier): $($m.repository)@$($m.revision)"
         $lines += "  original SHA-256: $($m.sourceSha256)"

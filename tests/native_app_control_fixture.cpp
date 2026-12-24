@@ -1697,6 +1697,12 @@ private slots:
             Field::Scheme,Field::CustomColorRecipe,Field::TextClarity,Field::UctCpuDetector,Field::UctGpuDetector})
             QVERIFY(AppControlTarget::SelectedMediaImageFieldAvailable(field,false));
         QVERIFY(!AppControlTarget::SelectedMediaImageFieldAvailable(Field::DebugView,true));
+        for(const auto field:{Field::Blur,Field::Spatial,Field::Adaptive,Field::AutoContrast,
+                              Field::Keystone,Field::FocusDetection,Field::SmartSharpen})
+            QVERIFY(AppControlTarget::SelectedMediaImageFieldAvailable(field,false,true));
+        for(const auto field:{Field::Temporal,Field::Stabilization,Field::BumpHold,Field::KeystonePaused,
+                              Field::SuperResEnabled,Field::DebugView,Field::Hysteresis})
+            QVERIFY(!AppControlTarget::SelectedMediaImageFieldAvailable(field,false,true));
     }
     void selectedCpuMediaRejectsGpuEffectMutations() {
         const auto original=NativeControlFixture::CurrentImageConfig(app_);

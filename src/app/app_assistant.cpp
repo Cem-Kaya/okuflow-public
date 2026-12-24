@@ -347,8 +347,7 @@ void OkuFlowApp::SubmitOnDemandAnalysis(bool readText)
     // capturing while their busy state takes over the composer.
     if (assistantVoice_ && (assistantVoice_->Recording() || assistantVoice_->Playing()))
         assistantVoice_->Prepare();
-    if (readText && !MediaViewSelected() && autoTextClarityEnabled_ && cudaSurface_ &&
-        !cudaSurface_->IsFocusAcceptable(focusThreshold_)) {
+    if (readText && !MediaViewSelected() && !CameraFocusAcceptable()) {
         const QString message = QStringLiteral(
             "Image out of focus. Tap the phone screen to refocus before reading text.");
         assistiveManager_->ShowFocusWarning();

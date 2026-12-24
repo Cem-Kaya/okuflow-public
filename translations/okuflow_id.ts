@@ -3674,8 +3674,8 @@ Pilih Hubungkan ChatGPT di tab Asisten pada mode Tingkat Lanjut untuk masuk.</tr
         <translation>Pilihan model diterapkan setelah pemasangan dan penyiapan berhasil.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Model matematika (TF32)</translation>
+        <source>Math model</source>
+        <translation>Model matematika</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

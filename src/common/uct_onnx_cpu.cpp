@@ -1,51 +1,43 @@
 #include "okuflow/common/uct_paddle.hpp"
+#include "uct_formula_ort.hpp"
 
-#include <QCryptographicHash>
-#include <QFile>
 #include <QFileInfo>
-#include <QLibrary>
 #include <mutex>
 #include <stdexcept>
 
-#if OKUFLOW_UCT_ORT
+#if OKUFLOW_UCT_ORT && defined(_WIN32)
 #define ORT_API_MANUAL_INIT
 #include <onnxruntime_cxx_api.h>
 #endif
 
 namespace okuflow::uct
 {
-#if OKUFLOW_UCT_ORT
+#if OKUFLOW_UCT_ORT && defined(_WIN32)
 namespace
 {
-class OnnxCpuSession final : public PaddleCpuSession
+class OnnxCpuSession final : public PaddleInferenceSession
 {
   public:
-    OnnxCpuSession(const QString &runtime, const QString &model)
-        : library_(QFileInfo(runtime).absoluteFilePath())
+    OnnxCpuSession(const QString &runtime, const QByteArray &model)
     {
-        QFile input(runtime);
-        QCryptographicHash hash(QCryptographicHash::Sha256);
-        if (!input.open(QIODevice::ReadOnly) || !hash.addData(&input) ||
-            hash.result().toHex() !=
-                "0c42dc4e278f0968fdf9ebf1b1e54a74c657a9942e70803e453c91993451cf4c")
-            throw std::runtime_error("Pinned ONNX Runtime CPU library is missing or changed.");
-        library_.setLoadHints(QLibrary::PreventUnloadHint);
-        if (!library_.load())
-            throw std::runtime_error("ONNX Runtime CPU library is unavailable.");
-        using GetApiBase = const OrtApiBase *(ORT_API_CALL *)();
-        const auto getApi = reinterpret_cast<GetApiBase>(library_.resolve("OrtGetApiBase"));
-        if (!getApi || !getApi()->GetApi(ORT_API_VERSION))
-            throw std::runtime_error("ONNX Runtime API version mismatch.");
+        // The DirectML build includes the CPU execution provider. Its graphics
+        // libraries are delay-loaded and are never requested by this path.
+        const QFileInfo library(runtime);
+        if (library.fileName().compare("onnxruntime.dll", Qt::CaseInsensitive) != 0)
+            throw std::runtime_error("Invalid ONNX runtime path.");
+        const auto [api, environment] = LoadOrtRuntime(library.absolutePath(), false);
         static std::once_flag apiInitialized;
-        std::call_once(apiInitialized, [&] { Ort::InitApi(getApi()->GetApi(ORT_API_VERSION)); });
-        environment_ = std::make_unique<Ort::Env>(ORT_LOGGING_LEVEL_WARNING, "OkuFlow UCT CPU");
+        std::call_once(apiInitialized, [api] { Ort::InitApi(api); });
+
         Ort::SessionOptions options;
         options.SetIntraOpNumThreads(2);
         options.SetInterOpNumThreads(1);
         options.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
         options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
-        session_ = std::make_unique<Ort::Session>(
-            *environment_, reinterpret_cast<const wchar_t *>(model.utf16()), options);
+        OrtSession* raw{};
+        Ort::ThrowOnError(api->CreateSessionFromArray(environment, model.constData(),
+            static_cast<std::size_t>(model.size()), options, &raw));
+        session_ = std::make_unique<Ort::Session>(raw);
         if (session_->GetInputCount() != 1 || session_->GetOutputCount() != 1)
             throw std::runtime_error("Unexpected PaddleOCR graph I/O.");
         Ort::AllocatorWithDefaultOptions allocator;
@@ -63,29 +55,35 @@ class OnnxCpuSession final : public PaddleCpuSession
         const char *inputs[]{input_.c_str()};
         const char *outputs[]{output_.c_str()};
         auto values = session_->Run(Ort::RunOptions{nullptr}, inputs, &tensor, 1, outputs, 1);
+        if (!values[0].IsTensor()) throw std::runtime_error("Missing PaddleOCR output tensor.");
         auto info = values[0].GetTensorTypeAndShapeInfo();
         if (info.GetElementType() != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ||
-            info.GetElementCount() > 64ull * 1024 * 1024)
+            !info.GetElementCount() || info.GetElementCount() > 64ull * 1024 * 1024)
             throw std::runtime_error("Invalid or oversized PaddleOCR output.");
         PaddleTensor result;
         result.shape = info.GetShape();
         const auto *begin = values[0].GetTensorData<float>();
-        result.data.assign(begin, begin + info.GetElementCount());
+        const auto count = info.GetElementCount();
+        result.data.reserve(count);
+        for (std::size_t i = 0; i < count; ++i) {
+            const float value = begin[i];
+            if (!(value >= -0.01f && value <= 1.01f))
+                throw std::runtime_error("Invalid PaddleOCR probability.");
+            result.data.push_back(value);
+        }
         return result;
     }
 
   private:
-    QLibrary library_;
-    std::unique_ptr<Ort::Env> environment_;
     std::unique_ptr<Ort::Session> session_;
     std::string input_, output_;
 };
 } // namespace
 #endif
 
-std::unique_ptr<PaddleCpuSession> OpenPaddleCpuSession(const QString &runtime, const QString &model)
+std::unique_ptr<PaddleInferenceSession> OpenPaddleCpuSession(const QString &runtime, const QByteArray &model)
 {
-#if OKUFLOW_UCT_ORT
+#if OKUFLOW_UCT_ORT && defined(_WIN32)
     return std::make_unique<OnnxCpuSession>(runtime, model);
 #else
     Q_UNUSED(runtime);

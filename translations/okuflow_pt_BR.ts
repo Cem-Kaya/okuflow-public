@@ -3674,8 +3674,8 @@ Use “Conectar ao ChatGPT” na guia Assistente do modo Avançado para fazer lo
         <translation>A seleção de modelos é aplicada após a instalação e configuração serem concluídas com sucesso.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Modelo matemático (TF32)</translation>
+        <source>Math model</source>
+        <translation>Modelo matemático</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

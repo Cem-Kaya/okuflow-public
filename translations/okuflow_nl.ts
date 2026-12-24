@@ -3674,8 +3674,8 @@ Gebruik ChatGPT verbinden op het tabblad Assistent in de geavanceerde modus om u
         <translation>De modelkeuze wordt toegepast nadat de installatie en configuratie zijn geslaagd.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Wiskundemodel (TF32)</translation>
+        <source>Math model</source>
+        <translation>Wiskundemodel</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

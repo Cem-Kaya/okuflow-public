@@ -67,11 +67,14 @@ QJsonObject AppControlTarget::QueryVideoState() const {
     // User-selected filenames are untrusted content. Discovery exposes only an
     // opaque process-local identity, never file paths or filename instructions.
     state["recordingActive"]=RecordingActive();
-    state["pipeline"]=app_.MediaViewSelected()
-        ? (app_.MediaGpuViewSelected()?QStringLiteral("gpu_selected_media"):QStringLiteral("cpu_selected_media"))
-        : app_.usingCudaLastFrame_?QStringLiteral("cuda"):QStringLiteral("raw_passthrough");
-    state["advancedGpuEffectsAvailable"]=app_.MediaViewSelected()
-        ? app_.SelectedMediaGpuProcessingAvailable() : app_.usingCudaLastFrame_;
+    const bool media=app_.MediaViewSelected();
+    const bool cuda=media ? app_.MediaGpuViewSelected() : app_.usingCudaLastFrame_;
+    const auto portable=media ? app_.portableMediaName_ : app_.portableCameraName_;
+    state["pipeline"]=media ? (cuda?QStringLiteral("gpu_selected_media"):QStringLiteral("cpu_selected_media"))
+        : cuda ? QStringLiteral("cuda") : portable.isEmpty() ? QStringLiteral("raw_passthrough") : portable.toLower();
+    state["processingBackend"]=cuda ? QStringLiteral("CUDA") : portable;
+    state["advancedGpuEffectsAvailable"]=(media ? app_.SelectedMediaGpuProcessingAvailable() : cuda) ||
+        portable == "Vulkan" || portable == "DirectCompute";
     state["openPolicy"]="native_ui_only";
     return state;
 }

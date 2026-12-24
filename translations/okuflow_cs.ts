@@ -3674,8 +3674,8 @@ Přihlaste se přes Connect ChatGPT na kartě Asistent v režimu Upřesnit.</tra
         <translation>Vybrané modely se použijí po úspěšné instalaci a nastavení.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Matematický model (TF32)</translation>
+        <source>Math model</source>
+        <translation>Matematický model</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

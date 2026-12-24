@@ -19,8 +19,7 @@ void OkuFlowApp::HandleCudaProcessingFailure() {
             return;
         }
         qWarning() << "CUDA processing failed 3 times in a row; GPU queues drained";
-        ShowStatusMessage(QStringLiteral(
-            "GPU processing keeps failing - showing unprocessed video."));
+        UpdateProcessingStatusLabel();
     }
 }
 
@@ -45,6 +44,7 @@ bool OkuFlowApp::HandlePresenterFault() {
 }
 
 bool OkuFlowApp::EnsureCudaSurface(UINT width, UINT height) {
+    if (PreferredComputeBackend() != ComputeBackend::Nvidia) return false;
     if (HandlePresenterFault()) return false;
     if (!presenter_ || !uiState_->renderWidget_ || !uiState_->renderWidget_->isPresenterReady()) {
         // Readiness is transient and checked again next frame without GPU work.
@@ -721,23 +721,20 @@ bool OkuFlowApp::RunCudaPipeline(const ProcessingInput& input, UINT presentWidth
     asyncSuperResPresentPending_ = false; // a new exact base scene supersedes enhancement
     // Stamp only the successfully admitted scene. A newer requested recipe,
     // failed upload or deferred presentation cannot rewrite displayed authority.
-    const auto textStages = settings.TextClarityStages();
-    cudaSceneViewRecipe_ = {
-        !settings.enableBlur && !settings.enableSpatialSharpen &&
-            !settings.enableTemporalSmoothing && !settings.enableStabilization &&
-            !settings.enableBumpHold && !settings.enableKeystone && !settings.enableAutoContrast &&
-            !textStages.background && !textStages.adaptive && !textStages.smartSharpen &&
-            !textStages.clahe && !textStages.twoColor && !textStages.hysteresis &&
-            !textStages.selectiveSharpen && !textStages.glare,
-        settings.enableBlackWhite,
-        settings.enableBlackWhite ? settings.blackWhiteThreshold : 0.5f,
-        static_cast<int>(settings.displayColorTransform),
-        settings.displayColorTransform == DisplayColorTransform::kLumaLut ? settings.displayColorLutGeneration : 0,
-        settings.contrast, settings.brightness};
+    cudaSceneViewRecipe_ = SceneViewRecipe(settings);
     cudaPipelineAvailable_ = true;
     UpdateKeystoneTrackingUi();
     usingCudaLastFrame_ = true;
     cudaSceneReady_ = true;
+    cpuSceneReady_ = false; // a later fallback must not re-present this older scene
+    if (portableCamera_.Busy() || !portableCameraName_.isEmpty()) {
+        const bool backendChanged = !portableCameraName_.isEmpty();
+        portableCamera_.Reset();
+        portableCameraName_.clear();
+        portableFocusScore_ = -1.0f;
+        cameraAnalysisPixels_.clear();
+        if (backendChanged) UpdateProcessingStatusLabel();
+    }
     // Ultra Clear Text provenance: exactly what this admitted scene was built
     // with. Busy/failed submissions above keep the previous snapshot, so
     // re-presents of the cached texture never borrow a newer frame/setting.

@@ -1,6 +1,7 @@
 #include "okuflow/common/uct_paddle.hpp"
 #include "uct_runtime_precision.hpp"
 #include "uct_paddle_merge.hpp"
+#include "uct_portable.hpp"
 
 #include <QLineF>
 #include <algorithm>
@@ -11,19 +12,28 @@ namespace okuflow::uct
 {
 namespace
 {
-class PaddleCpuRecognizer final : public Recognizer
+class PaddleImageRecognizer final : public Recognizer
 {
   public:
-    PaddleCpuRecognizer(QString root,ModelTier detector,ModelTier recognizer)
-        : root_(std::move(root)),detectorTier_(detector),recognizerTier_(recognizer)
+    PaddleImageRecognizer(ComputeBackend backend, QString root,ModelTier detector,ModelTier recognizer)
+        : backend_(backend),root_(std::move(root)),detectorTier_(detector),recognizerTier_(recognizer)
     {
     }
     BackendStatus Initialize() override
     {
-        status_.name = "PaddleOCR / ONNX CPU";
+        status_.name = backend_ == ComputeBackend::DirectX ? "PaddleOCR / DirectML" :
+                       backend_ == ComputeBackend::Vulkan ? "PaddleOCR / Vulkan" :
+                       "PaddleOCR / ONNX CPU";
         status_.languageTag = "multilingual";
         status_.state = BackendState::kUnavailable;
-        assets_ = LoadPaddleAssets(root_,detectorTier_,recognizerTier_);
+        if (backend_ == ComputeBackend::Vulkan &&
+            (detectorTier_ != ModelTier::Medium || recognizerTier_ != ModelTier::Medium)) {
+            status_.detail = "Vulkan requires the medium detector and recognizer.";
+            return status_;
+        }
+        PaddleGraphs graphs;
+        assets_ = LoadPaddleAssets(root_,detectorTier_,recognizerTier_,
+            backend_ == ComputeBackend::Vulkan ? nullptr : &graphs);
         if (!assets_.IsValid())
         {
             status_.detail = assets_.error;
@@ -31,12 +41,32 @@ class PaddleCpuRecognizer final : public Recognizer
         }
         try
         {
-            const auto runtime = QDir(root_).filePath("cpu/onnxruntime.dll");
-            detector_ = OpenPaddleCpuSession(runtime, assets_.detector);
-            recognizer_ = OpenPaddleCpuSession(runtime, assets_.recognizer);
+            auto open = [&](bool detector) {
+                const auto& model = detector ? graphs.detector : graphs.recognizer;
+                if (backend_ == ComputeBackend::DirectX)
+                    return OpenDirectMlSession(root_, model, detector);
+                if (backend_ == ComputeBackend::Vulkan)
+                    return OpenVulkanSession(root_, detector);
+                return OpenPaddleCpuSession(QDir(root_).filePath("directml/onnxruntime.dll"), model);
+            };
+            auto detection = open(true);
+            auto recognition = open(false);
+            // A blank setup probe can never exercise the recognition graph.
+            // Compile and check its real fixed input before reporting readiness.
+            {
+                const std::vector<float> pixels(3 * 48 * 1024);
+                const std::array<std::int64_t, 4> shape{1, 3, 48, 1024};
+                const auto logits = recognition->Run(pixels, shape);
+                if (logits.shape.size() != 3 || logits.shape[0] != 1 || logits.shape[1] <= 0 ||
+                    logits.shape[2] != assets_.dictionary.size())
+                    throw std::runtime_error("PaddleOCR recognition graph is incompatible.");
+            }
+            detector_ = std::move(detection);
+            recognizer_ = std::move(recognition);
+            status_.usesGpu = backend_ != ComputeBackend::Cpu;
             status_.state = BackendState::kReady;
             status_.detailFocus = true;
-            status_.detail = "PP-OCRv6 "+ModelTierToken(detectorTier_)+" detector / "+ModelTierToken(recognizerTier_)+" recognizer; CPU fallback.";
+            status_.detail = "PP-OCRv6 "+ModelTierToken(detectorTier_)+" detector / "+ModelTierToken(recognizerTier_)+" recognizer.";
         }
         catch (const std::exception &e)
         {
@@ -81,6 +111,12 @@ class PaddleCpuRecognizer final : public Recognizer
             if (cancelled.load()) { result.cancelled=true; result.lines.clear(); return result; }
             const QImage crop = region.size()==image.size() ? image : image.copy(region);
             const QSize size = PaddleDetectionSize(crop.size(), magnification, detail_ ? detail_->detectorLongEdge : 960);
+            if (size.isEmpty()) {
+                result.inputFault = true;
+                result.lines.clear();
+                result.error = QStringLiteral("Invalid detector image size.");
+                return result;
+            }
             const auto pixels = PaddleNormalize(crop, size, true);
             const std::array<std::int64_t, 4> shape{1, 3, size.height(), size.width()};
             const auto map = detector_->Run(pixels, shape);
@@ -134,11 +170,12 @@ class PaddleCpuRecognizer final : public Recognizer
     }
 
   private:
+    ComputeBackend backend_;
     QString root_;
     ModelTier detectorTier_,recognizerTier_;
     PaddleAssets assets_;
     BackendStatus status_;
-    std::unique_ptr<PaddleCpuSession> detector_, recognizer_;
+    std::unique_ptr<PaddleInferenceSession> detector_, recognizer_;
     std::optional<DetailFocus> detail_;
     bool curvedRibbon_{};
 };
@@ -158,10 +195,10 @@ class AutomaticRecognizer final : public Recognizer
         initialized_ = true;
         if (candidates_.empty())
         {
-            candidates_.push_back(CreateProductionTensorRtRecognizer(models_.gpuDetector,models_.gpuRecognizer));
-            candidates_.push_back(CreatePaddleCpuRecognizer({},models_.cpuDetector,models_.cpuRecognizer));
+            for (auto& candidate : PaddleCandidates(models_))
+                candidates_.push_back(std::move(candidate.recognizer));
+            preparationBridge_ = candidates_.size();
             candidates_.push_back(CreateWindowsRecognizer());
-            preparationBridge_ = 2;
         }
         states_.resize(candidates_.size(), CandidateState::kUninitialized);
         Advance();
@@ -439,7 +476,32 @@ class AutomaticRecognizer final : public Recognizer
 } // namespace
 std::unique_ptr<Recognizer> CreatePaddleCpuRecognizer(const QString &root,ModelTier detector,ModelTier recognizer)
 {
-    return std::make_unique<PaddleCpuRecognizer>(root.isEmpty() ? DefaultPaddleRoot() : root,detector,recognizer);
+    return std::make_unique<PaddleImageRecognizer>(ComputeBackend::Cpu,
+        root.isEmpty() ? DefaultPaddleRoot() : root,detector,recognizer);
+}
+std::vector<PaddleCandidate> PaddleCandidates(const ModelSettings& models,
+                                             const QString& cache, ComputeBackend first)
+{
+    std::vector<PaddleCandidate> result;
+    for (const auto backend : kComputeOrder) {
+        if (backend < first) continue;
+        std::unique_ptr<Recognizer> candidate;
+        switch (backend) {
+        case ComputeBackend::Nvidia:
+            candidate = CreateProductionTensorRtRecognizer(models.gpuDetector, models.gpuRecognizer, {}, cache);
+            break;
+        case ComputeBackend::DirectX:
+        case ComputeBackend::Vulkan:
+            candidate = std::make_unique<PaddleImageRecognizer>(backend, DefaultPaddleRoot(),
+                models.gpuDetector, models.gpuRecognizer);
+            break;
+        case ComputeBackend::Cpu:
+            candidate = CreatePaddleCpuRecognizer({}, models.cpuDetector, models.cpuRecognizer);
+            break;
+        }
+        if (candidate) result.push_back({backend, std::move(candidate)});
+    }
+    return result;
 }
 std::unique_ptr<Recognizer> CreateAutomaticRecognizer(const ModelSettings& models)
 {

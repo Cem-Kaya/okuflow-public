@@ -3674,8 +3674,8 @@ Välj Anslut ChatGPT på fliken Assistent i avancerat läge för att logga in.</
         <translation>Modellvalen tillämpas när installationen och konfigurationen har slutförts.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Matematikmodell (TF32)</translation>
+        <source>Math model</source>
+        <translation>Matematikmodell</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

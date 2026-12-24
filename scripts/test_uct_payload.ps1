@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows-build\work_dir.ps1')
 if (-not $EvidenceRoot) { $EvidenceRoot = Get-OkuFlowLocalPath 'uct-payload-tests' }
 . (Join-Path $PSScriptRoot 'stage_uct_payload.ps1')
+. (Join-Path $PSScriptRoot 'prepare_portable_ocr.ps1')
 if (!$IsWindows) { throw 'UCT payload fixtures require Windows path/ADS semantics.' }
 $watch = [Diagnostics.Stopwatch]::StartNew()
 $root = Get-UctAbsolutePath $EvidenceRoot
@@ -90,7 +91,13 @@ try {
             Assert-Fixture ($pin.Success -and $pin.Groups[1].Value -ceq $m.convertedGraphSha256) 'Compiled BF16 tier/role pin differs from catalog.'
         }
         # Exact desktop resource allowlist: no tools, corpora or engine caches.
-        $extra = @('app/ocr/cpu/onnxruntime.dll','app/ocr/cpu/LICENSE','app/ocr/cpu/ThirdPartyNotices.txt','app/ocr/cpu/Privacy.md',
+        $extra = @('app/ocr/directml/onnxruntime.dll','app/ocr/directml/onnxruntime_providers_shared.dll','app/ocr/directml/DirectML.dll',
+            'app/ocr/directml/licenses/onnxruntime-LICENSE.txt','app/ocr/directml/licenses/onnxruntime-ThirdPartyNotices.txt',
+            'app/ocr/directml/licenses/onnxruntime-Privacy.md','app/ocr/directml/licenses/DirectML-LICENSE.txt',
+            'app/ocr/directml/licenses/DirectML-ThirdPartyNotices.txt',
+            'app/ocr/vulkan/det/medium/model.ncnn.param','app/ocr/vulkan/det/medium/model.ncnn.bin',
+            'app/ocr/vulkan/rec/medium/model.ncnn.param','app/ocr/vulkan/rec/medium/model.ncnn.bin',
+            'app/ocr/vulkan/MODEL_CONVERSION.txt','app/ocr/vulkan/licenses/ncnn-LICENSE.txt','app/ocr/vulkan/licenses/glslang-LICENSE.txt',
             'app/ocr/tensorrt/bin/nvinfer_11.dll','app/ocr/tensorrt/bin/nvonnxparser_11.dll',
             'app/ocr/tensorrt/bin/nvinfer_builder_resource_sm75_11.dll','app/ocr/tensorrt/bin/nvinfer_builder_resource_ptx_11.dll',
             'app/ocr/tensorrt/bin/nvinfer_builder_resource_sm86_11.dll','app/ocr/tensorrt/bin/nvinfer_builder_resource_sm89_11.dll',
@@ -102,7 +109,7 @@ try {
             'app/ocr/MODEL_LICENSES.txt','app/models/uct/MODEL_LICENSES.txt')
         $expected = @($extra)
         foreach ($m in @($pins.models | Where-Object tier -CEQ 'medium')) { foreach ($name in $m.files.Keys) { $expected += "app/ocr/$($m.directory)/$name" } }
-        Assert-Fixture ($manifest.files.Count -eq 29 -and !(Compare-Object ($expected | Sort-Object) ($manifest.files.path | Sort-Object))) 'Unexpected medium-only FP32 distribution file set.'
+        Assert-Fixture ($manifest.files.Count -eq 40 -and !(Compare-Object ($expected | Sort-Object) ($manifest.files.path | Sort-Object))) 'Unexpected medium-only FP32 distribution file set.'
         foreach ($f in $manifest.files) {
             Assert-UctRelativePath $f.source
             Assert-UctRelativePath $f.path
@@ -120,6 +127,76 @@ try {
         $missing = $manifest | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
         $missing.files = @($missing.files | Where-Object path -CNE 'app/ocr/det/medium/inference.onnx')
         Assert-Refused { Test-UctPayloadCatalog $missing $repo } 'distribution parity|unselected model graph'
+    }
+    Invoke-Fixture 'portable OCR source, conversion and notice parity (model-free)' {
+        $repo = Get-UctAbsolutePath (Split-Path $PSScriptRoot -Parent)
+        $manifest = Get-Content (Join-Path $PSScriptRoot 'uct/distribution.json') -Raw | ConvertFrom-Json -AsHashtable
+        $pins = Get-Content (Join-Path $PSScriptRoot 'uct/pins.json') -Raw | ConvertFrom-Json -AsHashtable
+        $sources = Get-Content (Join-Path $PSScriptRoot 'uct/portable-ocr.json') -Raw | ConvertFrom-Json -AsHashtable
+        Assert-Fixture ($sources.archives.onnxruntime.sha256 -ceq $pins.ort.sha256) 'ONNX Runtime archive pins differ.'
+        $archivePins = @{onnxruntime=$sources.archives.onnxruntime.sha256;directml=$sources.archives.directml.sha256;
+            ncnn=$sources.ncnnSdk.sha256;glslang=$sources.ncnnSdk.sha256}
+        foreach ($id in $archivePins.Keys) {
+            $package = @($manifest.packages | Where-Object id -CEQ $id)
+            Assert-Fixture ($package.Count -eq 1 -and $package[0].archiveSha256 -ceq $archivePins[$id]) "Package archive pin differs: $id"
+        }
+        # Every distributed DirectML-folder file has exactly one archive source and owner.
+        $directory = @($manifest.files | Where-Object source -CLike 'directml/*')
+        $mapped = @($sources.archives.Values | ForEach-Object { $_.entries.Keys })
+        Assert-Fixture (!(Compare-Object ($directory.source | Sort-Object) ($mapped | Sort-Object))) 'Archive entries and distribution differ.'
+        foreach ($id in $sources.archives.Keys) { foreach ($relative in $sources.archives[$id].entries.Keys) {
+            Assert-Fixture ((Get-PortableRuntimePin $manifest $relative).package -ceq $id) "Wrong package owner: $relative"
+        } }
+        $conversion = Get-Content (Join-Path $repo 'third_party/ncnn/MODEL_CONVERSION.txt') -Raw
+        foreach ($name in @('det/medium','rec/medium')) {
+            $graph = $sources.ncnnModels.graphs[$name]
+            $model = @($pins.models | Where-Object directory -CEQ $name)
+            Assert-Fixture ($model.Count -eq 1 -and $model[0].files['inference.onnx'] -ceq $graph.sourceOnnxSha256) "Converted graph source differs: $name"
+            $converted = @($manifest.files | Where-Object source -CLike "vulkan/$name/*")
+            Assert-Fixture ($converted.Count -eq 2) "Converted graph pair missing: $name"
+            foreach ($text in @($graph.sourceOnnxSha256) + $graph.inputShapes + @($converted.sha256)) {
+                Assert-Fixture ($conversion.Contains($text)) "Conversion notice misses $text"
+            }
+        }
+        foreach ($entry in @($manifest.files | Where-Object source -CLike 'third_party/ncnn/*')) {
+            $null = Read-UctPinnedBytes (Join-UctContainedPath $repo $entry.source) $entry.bytes $entry.sha256
+        }
+    }
+    Invoke-Fixture 'portable OCR preparation: pinned archive, kept files and refusals' {
+        $f = New-Fixture 'portable'
+        $archive = Join-Path $f.source 'package.zip'
+        $zip = [IO.Compression.ZipFile]::Open($archive, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($name in @('sdk/x64/lib/one.lib','sdk/arm64/lib/one.lib')) {
+                $stream = $zip.CreateEntry($name).Open()
+                try { $stream.Write([Text.Encoding]::ASCII.GetBytes('0123456789abcdef')) } finally { $stream.Dispose() }
+            }
+        } finally { $zip.Dispose() }
+        $sha = (Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant()
+        $pin = $f.manifest.files[0].sha256
+        $distribution = @{files=@(@{root='runtime';source='directml/one.dll';bytes=16;sha256=$pin},
+            @{root='runtime';source='vulkan/det/one.bin';bytes=16;sha256=$pin})}
+        $package = @{sha256=$sha;entries=@{'directml/one.dll'='sdk/x64/lib/one.lib'}}
+        $out = $f.bundle
+        [IO.File]::WriteAllText((Join-Path $out 'unrelated.txt'), 'preserve me')
+        Assert-Refused { Expand-PortablePackage $archive @{sha256=('0'*64);entries=$package.entries} $distribution $out } 'archive hash mismatch'
+        Assert-Fixture (!(Test-Path -LiteralPath (Join-Path $out 'directml'))) 'Refused archive wrote output.'
+        Assert-Fixture ((Expand-PortablePackage $archive $package $distribution $out) -ceq 'written') 'Pinned entry was not written.'
+        Assert-Fixture ((Expand-PortablePackage $archive $package $distribution $out) -ceq 'kept') 'Exact existing file was not kept.'
+        $models = Join-Path $f.source 'models'
+        [void][IO.Directory]::CreateDirectory((Join-Path $models 'det'))
+        [IO.File]::WriteAllText((Join-Path $models 'det/one.bin'), 'fedcba9876543210')
+        Assert-Refused { Copy-PortableModels $models $distribution $out } 'does not match its pin'
+        Assert-Fixture (!@(Get-ChildItem -LiteralPath (Join-Path $out 'vulkan') -Recurse -File).Count) 'Refused model left a file.'
+        [IO.File]::WriteAllText((Join-Path $models 'det/one.bin'), '0123456789abcdef')
+        Assert-Fixture ((Copy-PortableModels $models $distribution $out) -ceq 'written') 'Pinned model was not written.'
+        Assert-Fixture ((Expand-PortableSdk $archive @{sha256=$sha;prefix='sdk/x64/'} $out) -ceq 'written') 'SDK file was not written.'
+        Assert-Fixture (!(Test-Path -LiteralPath (Join-Path $out 'sdk/arm64'))) 'Another architecture was extracted.'
+        $changed = Join-Path $out 'directml/one.dll'
+        [IO.File]::WriteAllText($changed, 'fedcba9876543210')
+        Assert-Refused { Expand-PortablePackage $archive $package $distribution $out } 'differs; preserved'
+        Assert-Fixture ([IO.File]::ReadAllText($changed) -ceq 'fedcba9876543210' -and
+            [IO.File]::ReadAllText((Join-Path $out 'unrelated.txt')) -ceq 'preserve me') 'Existing files were changed.'
     }
     Invoke-Fixture 'successful streaming copy and portable receipt seals' {
         $f = New-Fixture 'success'

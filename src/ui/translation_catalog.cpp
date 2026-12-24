@@ -437,7 +437,7 @@ namespace {
     QT_TRANSLATE_NOOP("OkuFlow", "Match camera (recommended)"),
     QT_TRANSLATE_NOOP("OkuFlow", "Match display"),
     QT_TRANSLATE_NOOP("OkuFlow", "Math (experimental)"),
-    QT_TRANSLATE_NOOP("OkuFlow", "Math model (TF32)"),
+    QT_TRANSLATE_NOOP("OkuFlow", "Math model"),
     QT_TRANSLATE_NOOP("OkuFlow", "Max"),
     QT_TRANSLATE_NOOP("OkuFlow", "Media files (*.mp4 *.m4v *.mov *.avi *.wmv *.mkv *.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff *.pdf);;All files (*)"),
     QT_TRANSLATE_NOOP("OkuFlow", "Medium"),

@@ -1,0 +1,32 @@
+Modified PP-OCRv6 medium graphs for the ncnn Vulkan backend
+
+The files det/medium/model.ncnn.* and rec/medium/model.ncnn.* beside this
+notice are modified forms of PaddlePaddle's PP-OCRv6 medium detector and
+recognizer, licensed under Apache-2.0. The license is retained in
+app/ocr/MODEL_LICENSES.txt, and the original model cards, configurations and
+unmodified ONNX graphs in app/ocr/det/medium and app/ocr/rec/medium.
+
+Change made: pnnx, the ncnn project's converter, translated each pinned FP32
+ONNX graph into ncnn's param/bin format with dynamic input shapes. fp16=0 keeps
+the stored weights in FP32. There was no retraining, quantization or pruning.
+
+detector
+  source inference.onnx SHA-256
+    eb13b44b25bb36f89528b68720af8a61d9cf381176107f465db1757b65d086e1
+  inputshape=[1,3,544,960] inputshape2=[1,3,320,640] fp16=0
+  model.ncnn.param SHA-256
+    d46a9d2de32c18a59eeb6d69acd3cd78744181fefd0712454fdca2d9dbfe0ce7
+  model.ncnn.bin SHA-256
+    5f9d92b421b07a5351a30e168df6544a520d340deb5474affa5b956759e805c3
+
+recognizer
+  source inference.onnx SHA-256
+    9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba
+  inputshape=[1,3,48,1024] inputshape2=[1,3,48,256] fp16=0
+  model.ncnn.param SHA-256
+    da15a91fcdd683bf74a7312fdaf726d901d6374dc51db89e30a0ca8e5f3e47cb
+  model.ncnn.bin SHA-256
+    069827485f92fa65addd0f17e00d90c3a89a43cbd3ca91edc7d6eb6f0211fbe5
+
+The conversion record did not include the pnnx version. These output hashes,
+rather than a repeated conversion, identify the distributed files.

@@ -18,7 +18,7 @@ Point a webcam, a document camera or your phone at the board. OkuFlow magnifies 
 | --- | --- |
 | Desktop | Windows 10 and 11, x64, on laptops and desktop PCs |
 | Cameras | Compatible USB/document cameras; optional Android USB companion in testing |
-| Enhancement | NVIDIA CUDA accelerates live image processing on a compatible GPU |
+| Enhancement | CUDA, DirectCompute or Vulkan accelerate the image, with CPU fallback |
 | Languages | 25 interface languages, including Dutch, with system default and a saved choice |
 | Cost | Free and open source; hardware and optional AI provider access are separate |
 
@@ -96,8 +96,8 @@ See [scope and limits](docs/uct_ink_outlines.md).
 Optional local **Math (experimental)** lives under UCT advanced settings. Select
 a model and **Install and set up**, pause/freeze and frame one whole formula,
 then choose **Read formula in this view**. The default plus-L model uses TF32
-on a compatible NVIDIA GPU. Fractions and exponents keep their 2D layout;
-source colors and selected reading palettes apply. Compare predictions with
+on a compatible NVIDIA GPU. Other PCs try DirectML and then CPU. Fractions and exponents keep their 2D layout.
+Source colors and selected reading palettes apply. Compare predictions with
 the original. Math downloads separately and stays off until you request it.
 See [Math setup and limits](docs/uct_native_formula.md).
 
@@ -123,7 +123,7 @@ You need three things:
    - **Portable ZIP**. Extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
 
 2. **A compatible camera.** Use a USB or document camera with Windows Media Foundation support, or the optional Android companion described below.
-3. **A compatible NVIDIA GPU for enhancement:** a GeForce GTX 16-series, RTX 20-series or newer card with driver 580 or newer. CUDA powers Text Clarity, stabilization, screen correction and colors. Without it, OkuFlow shows raw, unprocessed camera video with a clear on-screen notice.
+3. **Graphics support.** A compatible NVIDIA card can use CUDA and TensorRT. Other Windows GPUs can accelerate image effects with DirectCompute or Vulkan. Ultra Clear Text tries DirectML, then Vulkan with the included medium models. A CPU fallback keeps both features available when GPU processing fails, though it can be slower. The viewer still needs Direct3D 12. NVIDIA Super Resolution requires the optional NVIDIA runtime.
 
 **v0.4.3 is an unsigned preview.** Windows SmartScreen may say "Windows protected your PC"; select **More info**, then **Run anyway**. Check the [release notes and known issues](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.3) before installing. Development documentation may describe changes newer than this download.
 
@@ -208,15 +208,15 @@ Check your provider's privacy terms before sending sensitive material. This also
 | --- | --- |
 | Ultra Clear Text: local recognition with sharp overlaid letters | Included as an experimental option; [scope and limits](docs/ultra_clear_text.md) |
 | Claude for Read, Explain and Assistant | Included since 0.4.3 through a [local agent (ACP)](docs/acp.md) |
-| GPU acceleration for AMD and Intel graphics | Planned |
+| More AMD and Intel device testing | In progress |
 | Android USB camera companion | On Google Play; compatibility testing continues |
 | WinGet (`OkuFlow.OkuFlow`) | [0.4.3 available](https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/OkuFlow/OkuFlow/0.4.3) |
 
-Microsoft Store submission remains future work. OkuFlow installed with its installer or WinGet checks WinGet once a day and can update itself from inside the app. Current enhancement uses NVIDIA CUDA.
+Microsoft Store submission remains future work. OkuFlow installed with its installer or WinGet checks WinGet once a day and can update itself from inside the app.
 
 ## Free and open source
 
-OkuFlow is free under [GPL-3.0-only](LICENSE), with two additional permissions described in the license: for NVIDIA's GPU libraries on Windows and Google Play's update library in the Android app. [Commercial licensing](COMMERCIAL.md) is also available. We do not make money from OkuFlow yet. To support the project or discuss commercial use, contact [info@okuflow.com](mailto:info@okuflow.com).
+OkuFlow is free under [GPL-3.0-only](LICENSE), with additional permissions for Microsoft DirectML, NVIDIA's GPU libraries on Windows and Google Play's update library in the Android app. [Commercial licensing](COMMERCIAL.md) is also available. We do not make money from OkuFlow yet. To support the project or discuss commercial use, contact [info@okuflow.com](mailto:info@okuflow.com).
 
 Found a problem or have an idea? [Open a GitHub issue](https://github.com/Cem-Kaya/oku_flow/issues).
 

@@ -3674,8 +3674,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
         <translation>설치 및 설정이 성공적으로 완료된 후 선택한 모델이 적용됩니다.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>수식 모델 (TF32)</translation>
+        <source>Math model</source>
+        <translation>수식 모델</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

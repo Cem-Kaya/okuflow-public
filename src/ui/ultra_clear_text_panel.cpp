@@ -183,7 +183,7 @@ UltraClearTextPanel::UltraClearTextPanel(QWidget* parent)
     mathIncluded_->setObjectName(QStringLiteral("uctMathIncluded"));
     mathIncluded_->setAccessibleDescription(QStringLiteral("Model choices take effect after Install and set up succeeds."));
     modelLayout->addWidget(mathIncluded_);
-    auto* mathLabel=new QLabel(QStringLiteral("Math model (TF32)"),modelControls);
+    auto* mathLabel=new QLabel(QStringLiteral("Math model"),modelControls);
     mathModelCombo_=new WheelSafeComboBox(modelControls);
     mathModelCombo_->setObjectName(QStringLiteral("uctMathModel"));mathModelCombo_->setAccessibleName(mathLabel->text());
     for(const auto model:{uct::formula::Model::PlusS,uct::formula::Model::PlusM,uct::formula::Model::L,uct::formula::Model::PlusL}) {

@@ -1745,7 +1745,7 @@ void UltraClearTextController::HandleBackendStatus(uct::BackendStatus status)
         uct::timing::Key key;
         key.producer = scheduler_ ? scheduler_->TimingProducerId() : 0;
         uct::timing::RecordEvent(uct::timing::Event::BackendState, key,
-            {static_cast<std::uint32_t>(status.state), 0, status.usesGpu ? uct::timing::DeviceInput : 0u});
+            {static_cast<std::uint32_t>(status.state), 0, status.usesGpu ? uct::timing::GpuBackend : 0u});
     }
     const uct::BackendState previousBackendState = backend_.state;
     backend_ = std::move(status);

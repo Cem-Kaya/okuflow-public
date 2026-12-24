@@ -12,6 +12,20 @@ it for distribution under both the GPL and the OkuFlow Commercial
 License. Every contribution always remains available under the GPL.
 
 Additional permission under GNU GPL version 3 section 7
+(Microsoft DirectML linking exception)
+
+If you modify this Program, or any covered work, by linking or combining
+it with the Microsoft DirectML runtime (DirectML.dll), the licensor of
+this Program grants you additional permission to convey the resulting
+work. The GNU GPL continues to apply to all covered parts of the work.
+You must still provide Corresponding Source for those parts. You need
+not provide the source code of the Microsoft DirectML runtime itself.
+This permission does not alter Microsoft's license or grant rights to
+redistribute DirectML independently of its terms. You may remove this
+additional permission from copies you convey as provided by section 7
+of the GNU GPL.
+
+Additional permission under GNU GPL version 3 section 7
 (NVIDIA runtime linking exception)
 
 If you modify this Program, or any covered work, by linking or combining

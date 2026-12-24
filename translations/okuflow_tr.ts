@@ -3674,8 +3674,8 @@ Giriş yapmak için Gelişmiş Asistan sekmesindeki ChatGPT Bağlantısı’nı 
         <translation>Model seçimleri, Kur ve yapılandır başarıyla tamamlandıktan sonra uygulanır.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Matematik modeli (TF32)</translation>
+        <source>Math model</source>
+        <translation>Matematik modeli</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

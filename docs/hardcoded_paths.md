@@ -385,7 +385,11 @@ checks are consumed even after the UI's 3 ms inline match budget expires.
 ## Optional PaddleOCR (2026-10-18)
 
 `scripts/uct/pins.json` pins upstream model revisions, model/config/card hashes,
-ONNX Runtime CPU 1.31.0 archive/DLL and TensorRT 11.4.0.106 CUDA-12.9 archive.
+ONNX Runtime DirectML 1.24.4 archive/DLL and TensorRT 11.4.0.106 CUDA 13.4 archive.
+`scripts/uct/portable-ocr.json` pins the DirectML 1.15.4 and ncnn 20261020 archives.
+The shared CPU and DirectML runtime lives under `directml/`. Converted medium
+graphs are under `vulkan/{det,rec}/medium/`. `OKUFLOW_BACKEND` may select
+`directml`, `vulkan` or `cpu` as the first provider for diagnostics.
 `prepare_uct_runtime.ps1` defaults to `<repo>/.build/ocr-deps` for SDK
 archives/extraction and `.build/ocr-runtime` for verified models, CPU runtime and
 notices. `-CacheRoot`/`-RuntimeRoot` select other local roots. No download occurs

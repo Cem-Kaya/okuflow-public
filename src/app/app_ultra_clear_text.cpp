@@ -96,22 +96,24 @@ UctSceneSettings OkuFlowApp::UltraClearTextRequest() const
 UctFrameContext OkuFlowApp::UltraClearTextContext(bool cudaScene, const ViewTransform& transform,
                                                   UINT viewportWidth, UINT viewportHeight) const
 {
-    // Composites the path would produce for the current request: CUDA runs
-    // Temporal Smooth and Extra Stable; the CPU fallback only blends in the
-    // legacy debug view.
-    const bool requestedComposite =
-        cudaScene ? (temporalSmoothEnabled_ || (stabilizationEnabled_ && bumpHoldEnabled_))
-                  : (debugViewEnabled_ && temporalSmoothEnabled_);
+    const bool portable = !cudaScene && !debugViewEnabled_ && !portableCameraName_.isEmpty();
+    const bool requestedComposite = (cudaScene || portable)
+        ? temporalSmoothEnabled_ || (stabilizationEnabled_ && bumpHoldEnabled_) ||
+          (portable && autoTextClarityEnabled_ && adaptiveBinarizationEnabled_ && textHysteresisEnabled_)
+        : debugViewEnabled_ && temporalSmoothEnabled_;
     // Displayed-composite truth above stays for annotations/observations.
     // UCT analysis is unsupported only for the CPU debug composite, whose
     // pixels are the blend itself. CUDA Temporal Smooth gets a neutral paired
     // capture; CUDA Extra Stable captures carry their frame's hold record.
     const bool requestedUnsupportedComposite =
         !cudaScene && debugViewEnabled_ && temporalSmoothEnabled_;
-    const bool requestedHeldFrames = cudaScene && stabilizationEnabled_ && bumpHoldEnabled_;
-    return uctProvenance_.Context(cudaScene, UltraClearTextRequest(), requestedComposite, transform,
+    const bool requestedHeldFrames = (cudaScene || portable) && stabilizationEnabled_ && bumpHoldEnabled_;
+    auto context = uctProvenance_.Context(cudaScene, UltraClearTextRequest(), requestedComposite, transform,
                                   viewportWidth, viewportHeight, cameraActive_ && cameraFramePresented_,
                                   strokeWeight_, requestedUnsupportedComposite, requestedHeldFrames);
+    if (portable)
+        context.requested = UctSceneProvenance::Normalize(UltraClearTextRequest());
+    return context;
 }
 
 } // namespace okuflow

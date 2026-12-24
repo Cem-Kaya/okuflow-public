@@ -48,14 +48,13 @@ function Expand-Verified([hashtable]$Pin) {
     return $root
 }
 $ortExtract=Expand-Verified $pins.ort
-$ort=Join-Path $ortExtract 'onnxruntime-win-x64-1.31.0'
-$dll=Join-Path $ort 'lib/onnxruntime.dll'
+$ort=Join-Path $ortExtract 'runtimes/win-x64/native'
+$dll=Join-Path $ort 'onnxruntime.dll'
 Get-Verified '' $dll $pins.ort.dllSha256
-New-Item -ItemType Directory -Path (Join-Path $RuntimeRoot 'cpu') -Force | Out-Null
-Copy-Item -LiteralPath $dll -Destination (Join-Path $RuntimeRoot 'cpu/onnxruntime.dll') -Force
-foreach($notice in @('LICENSE','ThirdPartyNotices.txt','Privacy.md')) {
-    Copy-Item -LiteralPath (Join-Path $ort $notice) -Destination (Join-Path $RuntimeRoot "cpu/$notice") -Force
-}
+# The same archive supplies the API headers, CPU provider and GPU entry points.
+# Keep the shared runtime, provider-support DLL and notices together.
+& (Join-Path $PSScriptRoot 'prepare_portable_ocr.ps1') -RuntimeRoot $RuntimeRoot -SdkRoot $CacheRoot `
+    -OnnxRuntimePackage (Join-Path $CacheRoot $pins.ort.archive)
 foreach($model in $pins.models) {
     foreach($name in $model.files.Keys) {
         $cached=Join-Path $CacheRoot "models/$($model.directory)/$name"

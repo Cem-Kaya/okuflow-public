@@ -313,7 +313,7 @@ void OkuFlowApp::UpdateProcessingStatusLabel() {
             detail.append(QStringLiteral(", %1").arg(QString::fromStdString(mediaGpuScene_->SuperResStatus())));
         color = readyColor;
     } else if (MediaViewSelected()) {
-        text = QStringLiteral("Video playback: zoom, rotation, reading colors and UCT. Advanced GPU effects are unavailable.");
+        text = portableMediaName_.isEmpty() ? QStringLiteral("CPU") : portableMediaName_;
         detail = text;
         color = readyColor;
     } else if (PhoneSentenceOwnsStatusLine()) {
@@ -374,14 +374,11 @@ void OkuFlowApp::UpdateProcessingStatusLabel() {
         }
         color = readyColor;
     } else {
-        // CPU effects path is deprecated: without the GPU pipeline the app
-        // shows unprocessed passthrough video.
-        text = QStringLiteral("GPU Required");
-        detail = QStringLiteral("GPU required - processing disabled (showing raw video)");
-        if (cudaSurface_ && !cudaSurface_->LastError().empty())
-            detail.append(QStringLiteral("\n") + QString::fromStdString(cudaSurface_->LastError()));
-        color = errorColor;
-        politeness = LivePoliteness::kAssertive;
+        text = portableCameraName_.isEmpty() ? QStringLiteral("CPU") : portableCameraName_;
+        detail = text;
+        if (!portableCameraName_.isEmpty() && portableFocusScore_ >= 0.0f)
+            detail.append(QStringLiteral(", focus %1").arg(portableFocusScore_, 0, 'f', 4));
+        color = readyColor;
     }
 
     if (recordingManager_ && recordingManager_->IsActive()) {
@@ -420,7 +417,7 @@ void OkuFlowApp::UpdateProcessingStatusLabel() {
         QString timing = QStringLiteral("\n%1 ms/frame - %2")
                              .arg(static_cast<double>(frameTickAverageMs), 0, 'f', 1)
                              .arg(usingCudaLastFrame_ ? QStringLiteral("CUDA")
-                                                      : QStringLiteral("passthrough"));
+                                                      : text);
         const float gpuMs = cudaSurface_ ? cudaSurface_->LastGpuFrameMs() : -1.0f;
         if (usingCudaLastFrame_ && gpuMs >= 0.0f) {
             timing.append(QStringLiteral(" - GPU %1 ms")

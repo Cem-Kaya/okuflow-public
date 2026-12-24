@@ -6,6 +6,26 @@ namespace okuflow {
 
 using namespace pipeline_internal;
 
+namespace {
+QString PortableName(const processing::PortablePipeline::Result& frame) {
+    if (!frame.success) return {};
+    switch (frame.backend) {
+    case ComputeBackend::DirectX: return QStringLiteral("DirectCompute");
+    case ComputeBackend::Vulkan: return QStringLiteral("Vulkan");
+    default: return QStringLiteral("CPU");
+    }
+}
+} // namespace
+
+// Judges the pipeline that produced the current camera scene. An unavailable
+// measurement never blocks reading.
+bool OkuFlowApp::CameraFocusAcceptable() const {
+    if (!autoTextClarityEnabled_) return true;
+    if (usingCudaLastFrame_) return !cudaSurface_ || cudaSurface_->IsFocusAcceptable(focusThreshold_);
+    return !focusDetectionEnabled_ || !cpuSceneReady_ || portableCameraName_.isEmpty() ||
+        portableFocusScore_ < 0.0f || portableFocusScore_ >= focusThreshold_;
+}
+
 void OkuFlowApp::RefreshAsyncSuperRes() {
     if (MediaViewSelected() || !cameraActive_ || !usingCudaLastFrame_ || !cudaSceneReady_ || !cudaSurface_ ||
         !presenter_ || !presenter_->IsInitialized() || !cudaSurface_->HasSuperResWork() ||
@@ -41,6 +61,8 @@ void OkuFlowApp::RefreshAsyncSuperRes() {
 }
 
 void OkuFlowApp::PresentPendingScene() {
+    portableCamera_.Drain();
+    portableMedia_.Drain();
     RefreshZoomRange();
     if (MediaViewSelected()) {
         if (presenter_ && !HandlePresenterFault()) PresentMediaView();
@@ -72,6 +94,7 @@ bool OkuFlowApp::RunFrameTick(double elapsedSeconds) {
     DrainCompletedGpuReadbacks();
     if (!MediaViewSelected()) {
         mediaPresentedScenePixels_.reset();
+        mediaPresentedAnalysisPixels_.reset();
         mediaViewportAdmission_.displayed.reset();
     }
     if (MediaViewSelected() || (!LiveRecapActive() &&
@@ -302,7 +325,7 @@ bool OkuFlowApp::RunFrameTick(double elapsedSeconds) {
         if (recordingManager_) recordingManager_->NotifyCaptureGpuUploadBusy();
         return false;
     }
-    if (photoCapturePending_ && !usingCudaLastFrame_) {
+    if (photoCapturePending_ && !usingCudaLastFrame_ && debugViewEnabled_) {
         CapturePendingPhoto(originalFrame);
     }
     return true;
@@ -334,41 +357,71 @@ void OkuFlowApp::BuildCompositeAndPresent(UINT width,
     usingCudaLastFrame_ = false;
 
     if (!debugViewEnabled_) {
-        // The CPU effects pipeline is deprecated: without CUDA the app
-        // presents the unprocessed converted frame and reports that the GPU
-        // is required. Recording, snapshots, and assistive readback continue
-        // to work from the presentation buffer inside PresentFitted.
-        const std::vector<uint8_t>& raw = cpuPipeline_.StageRaw();
-        if (raw.empty()) {
-            UpdateProcessingStatusLabel();
-            return;
-        }
-        cpuSceneBuffer_ = raw;
-        cpuSceneWidth_ = width;
-        cpuSceneHeight_ = height;
-        cpuSceneReady_ = true;
-        // CPU fallback applies rotation only: no keystone, stabilization,
-        // color scheme or temporal composite.
-        ++annotationSceneRevision_;
-        uctProvenance_.OnCpuSceneProcessed(cameraSessionId_, rotationQuarterTurns_, width, height,
-                                           currentCameraFrameSequence_, false);
-        if (controlTarget_) controlTarget_->FrameProcessed();
-        pendingSceneCaptureClock100ns_ = currentCameraCaptureClock100ns_;
-        ++startupProcessedScenes_;
-        RetainOriginalForPresentation(presentedOriginalCache_, originalFrame,
-            LiveOriginalRetentionId(),
-            cameraSessionId_, CameraOriginalRotationQuarterTurns(), {});
-        PresentFitted(
-            cpuSceneBuffer_.data(),
-            width,
-            height,
-            pipelineOrchestrator_->ViewportFitMode() ==
-                settings::ViewportFitModeSetting::Fill,
-            zoomCenterX_,
-            zoomCenterY_,
-            originalFrame);
+        const auto& raw = cpuPipeline_.StageRaw();
+        if (raw.empty()) return;
+        auto settings = BuildProcessingSettings(width, height, width, height, currentCameraFrameSequence_);
+        const processing::PortablePipeline::Key key{cameraSessionId_, currentCameraFrameSequence_,
+            processing::AppearanceSignature(settings), width, height, rotationQuarterTurns_};
+        // Move the original only after recording admission. A queued frame can
+        // be replaced, so a photo remains pending until its exact scene presents.
+        auto original = std::make_shared<CapturedFrame>();
+        if (originalFrame) *original = std::move(*originalFrame);
+        portableCamera_.Submit(key, settings, raw,
+            [this, original, clock = currentCameraCaptureClock100ns_, photo = photoOperationId_,
+             applied = UltraClearTextRequest(), recipe = SceneViewRecipe(settings)]
+            (processing::PortablePipeline::Result&& result) {
+                const auto& stamp = result.key;
+                if (!cameraActive_ || MediaViewSelected() || debugViewEnabled_ || usingCudaLastFrame_ ||
+                    stamp.epoch != cameraSessionId_ || stamp.rotation != rotationQuarterTurns_ ||
+                    stamp.width != processedFrameWidth_ || stamp.height != processedFrameHeight_ ||
+                    result.pixels.empty() || !presenter_ || HandlePresenterFault()) return;
+                const auto current = BuildProcessingSettings(stamp.width, stamp.height,
+                    stamp.width, stamp.height, stamp.sequence);
+                // Rapid adjustment supersedes every in-flight recipe. Show each
+                // finished scene under the recipe it was built with; its older
+                // provenance revokes recognized text and cannot confirm a control.
+                cpuSceneSuperseded_ = stamp.appearance != processing::AppearanceSignature(current);
+                cpuSceneViewRecipe_ = recipe;
+                if (!result.success) {
+                    // Failed effects show the image after geometry only.
+                    cpuSceneViewRecipe_ = {};
+                    cpuSceneViewRecipe_.canReproduceCleanView = !applied.keystone && !applied.stabilization;
+                }
+                const auto name = PortableName(result);
+                const bool backendChanged = name != portableCameraName_;
+                portableCameraName_ = name;
+                portableFocusScore_ = result.focusScore;
+                cpuSceneBuffer_ = std::move(result.pixels);
+                cameraAnalysisPixels_ = std::move(result.analysis);
+                cpuSceneWidth_ = stamp.width;
+                cpuSceneHeight_ = stamp.height;
+                cpuSceneReady_ = true;
+                ++annotationSceneRevision_;
+                uctProvenance_.OnPortableSceneProcessed(applied, stamp.width,
+                    stamp.height, stamp.sequence, result.composite, result.held || !result.success);
+                if (controlTarget_ && !cpuSceneSuperseded_) controlTarget_->FrameProcessed();
+                if (backendChanged) UpdateProcessingStatusLabel();
+                pendingSceneCaptureClock100ns_ = clock;
+                ++startupProcessedScenes_;
+                RetainOriginalForPresentation(presentedOriginalCache_, original.get(),
+                    LiveOriginalRetentionId(), cameraSessionId_, CameraOriginalRotationQuarterTurns(),
+                    cpuSceneViewRecipe_);
+                PresentFitted(cpuSceneBuffer_.data(), stamp.width, stamp.height,
+                    pipelineOrchestrator_->ViewportFitMode() == settings::ViewportFitModeSetting::Fill,
+                    zoomCenterX_, zoomCenterY_, original.get());
+                if (photoCapturePending_ && photo == photoOperationId_ && original->HasCpuPixels() &&
+                    lastAnnotationPresentation_ && lastAnnotationPresentation_->frameSeq == stamp.sequence &&
+                    !result.held && !cpuSceneSuperseded_)
+                    CapturePendingPhoto(*original);
+            });
         return;
     }
+    portableCamera_.Reset();
+    portableCameraName_.clear();
+    portableFocusScore_ = -1.0f;
+    cameraAnalysisPixels_.clear();
+    cpuSceneViewRecipe_ = {};
+    cpuSceneSuperseded_ = false;
 
     // Legacy CPU composite, kept as a diagnostic for the debug view only.
     presentedOriginalCache_.Reset(); // diagnostic panels have no single clean-source view
@@ -450,12 +503,43 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
     const int turns = ((rotationQuarterTurns_ % 4) + 4) % 4;
     const int colorTransform = displayColorScheme_.id == QStringLiteral("normal") ? 0 :
         displayColorScheme_.id == QStringLiteral("inverted") ? 1 : 2;
-    const std::array<std::uint64_t, 12> recipe{
+    const unsigned sceneWidth = (turns & 1) ? height : width;
+    const unsigned sceneHeight = (turns & 1) ? width : height;
+    auto settings = BuildProcessingSettings(sceneWidth, sceneHeight, sceneWidth, sceneHeight, frameSeq);
+    // A selected sample must not inherit motion or held pixels from another
+    // seek, page, or live acquisition. The view owns rotation and magnification.
+    settings.enableBumpHold = settings.enableStabilization = false;
+    settings.enableTemporalSmoothing = settings.enableTextHysteresis = false;
+    std::array<std::uint64_t, 12> recipe{
         sourceEpoch, frameSeq, width, height, stride, static_cast<std::uint64_t>(turns),
-        displayColorLutGeneration_, std::bit_cast<std::uint32_t>(contrast_),
+        processing::AppearanceSignature(settings), std::bit_cast<std::uint32_t>(contrast_),
         std::bit_cast<std::uint32_t>(brightness_), static_cast<std::uint64_t>(blackWhiteEnabled_),
         std::bit_cast<std::uint32_t>(blackWhiteThreshold_), static_cast<std::uint64_t>(colorTransform)};
-    const bool changed = !mediaSceneCacheValid_ || recipe != mediaSceneRecipe_;
+    const bool changed = !mediaSceneCacheValid_ || !mediaScenePixels_ || recipe != mediaSceneRecipe_;
+    const processing::PortablePipeline::Key key{sourceEpoch, frameSeq, recipe[6], sceneWidth, sceneHeight, turns};
+    const bool displayedAgain = mediaViewportAdmission_.displayed &&
+        mediaViewportAdmission_.displayed->recipe == recipe && mediaPresentedScenePixels_;
+    const bool needsWorker = changed && !displayedAgain && !mediaHoldBakedScene_ &&
+        !LeavesPixelsUnchanged(settings);
+    const auto obsolete = [&](processing::PortablePipeline::Key other) {
+        other.appearance = key.appearance;
+        return !needsWorker || other != key;
+    };
+    if ((portableMediaPending_ && obsolete(*portableMediaPending_)) ||
+        (portableMediaReady_ && obsolete(portableMediaReady_->key))) {
+        // Another source, or a view that needs no worker, releases the decoder
+        // admission. An older recipe of this same frame may still finish, so
+        // continuous adjustment cannot starve the view.
+        portableMedia_.Reset();
+        portableMediaPending_.reset();
+        portableMediaReady_.reset();
+    }
+    const auto showBackend = [this](const QString& name) {
+        if (portableMediaName_ == name) return;
+        portableMediaName_ = name;
+        UpdateProcessingStatusLabel();
+    };
+    bool superseded = false; // showing an older recipe than the current request
     const std::uint64_t neighborId = 0; // standalone held-frame analysis
     const uct::ImmutableCorroborationPolicy corroborationPolicy{};
     const bool wasContinuousPlayback = mediaUctContinuousPlayback_;
@@ -467,17 +551,59 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
         if (changed) {
             // A deferred decoder-ahead candidate must not change the owned
             // source lease of the actual displayed frame selected by Save.
-            auto prepared = mediaViewportAdmission_.displayed &&
-                    mediaViewportAdmission_.displayed->recipe == recipe && mediaPresentedScenePixels_
-                ? mediaPresentedScenePixels_
-                : PrepareMediaScene(data, width, height, stride, turns,
-                    mediaHoldBakedScene_ ? false : blackWhiteEnabled_,blackWhiteThreshold_,
-                    mediaHoldBakedScene_ ? 0 : colorTransform,displayColorLut_,
-                    mediaHoldBakedScene_ ? 1.0f : contrast_,mediaHoldBakedScene_ ? 0.0f : brightness_);
+            uct::SharedPixels prepared;
+            uct::SharedPixels analysis;
+            if (displayedAgain) {
+                prepared = mediaPresentedScenePixels_;
+                analysis = mediaPresentedAnalysisPixels_;
+            } else if (portableMediaReady_) {
+                superseded = portableMediaReady_->key != key;
+                recipe = portableMediaReadyRecipe_;
+                auto pixels = std::make_shared<uct::PixelBuffer>();
+                pixels->width = sceneWidth;
+                pixels->height = sceneHeight;
+                pixels->strideBytes = sceneWidth * 4;
+                showBackend(PortableName(*portableMediaReady_));
+                if (!portableMediaReady_->analysis.empty()) {
+                    auto neutral = std::make_shared<uct::PixelBuffer>();
+                    neutral->width = sceneWidth;
+                    neutral->height = sceneHeight;
+                    neutral->strideBytes = sceneWidth * 4;
+                    neutral->bytes = std::move(portableMediaReady_->analysis);
+                    analysis = std::move(neutral);
+                }
+                pixels->bytes = std::move(portableMediaReady_->pixels);
+                portableMediaReady_.reset();
+                if (!pixels->IsValid()) return false;
+                prepared = std::move(pixels);
+            } else {
+                if (portableMediaPending_) return false;
+                auto raw = PrepareMediaScene(data, width, height, stride, turns, false,
+                                             0, 0, displayColorLut_, 1.0f, 0.0f);
+                if (!raw) return false;
+                if (!needsWorker) {
+                    // The worker reports CPU for an image without effects too.
+                    if (!mediaHoldBakedScene_) showBackend(QStringLiteral("CPU"));
+                    prepared = std::move(raw);
+                } else {
+                    portableMedia_.Submit(key, settings, std::move(raw->bytes),
+                        [this, recipe](processing::PortablePipeline::Result&& result) {
+                            if (portableMediaPending_ != result.key) return;
+                            portableMediaPending_.reset();
+                            if (MediaViewSelected() && mediaDocumentEpoch_ == result.key.epoch) {
+                                portableMediaReady_ = std::move(result);
+                                portableMediaReadyRecipe_ = recipe;
+                            }
+                        });
+                    portableMediaPending_ = key;
+                    return false;
+                }
+            }
             if (!prepared) return false;
             if (!mediaSceneCacheValid_ || !std::equal(recipe.begin()+6, recipe.end(), mediaSceneRecipe_.begin()+6))
                 ++mediaSceneAppearanceRevision_;
             mediaScenePixels_ = std::move(prepared);
+            mediaAnalysisPixels_ = analysis ? std::move(analysis) : mediaScenePixels_;
             mediaSceneWidth_ = mediaScenePixels_->width;
             mediaSceneHeight_ = mediaScenePixels_->height;
             mediaSceneRecipe_ = recipe;
@@ -495,11 +621,11 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
             pipelineOrchestrator_->ViewportFitMode() == settings::ViewportFitModeSetting::Fill;
         viewportStamp = {recipe, transform, presenter_->ViewportWidth(), presenter_->ViewportHeight(),
             drawMarker, drawMarker ? zoomCenterX_ : 0.0f, drawMarker ? zoomCenterY_ : 0.0f};
-        needsPresentation = mediaViewportAdmission_.NeedsPresentation(viewportStamp,
+        needsPresentation = superseded || mediaViewportAdmission_.NeedsPresentation(viewportStamp,
             pipelineOrchestrator_->IsViewportDirty(), presenter_->NeedsScenePresent()) ||
             !lastAnnotationPresentation_ || presentationBuffer_.empty() ||
             presentationWidth_ != viewportStamp.width || presentationHeight_ != viewportStamp.height;
-        if (ultraClearText_ && !continuousPlayback && !mediaHoldBakedScene_) {
+        if (ultraClearText_ && !superseded && !continuousPlayback && !mediaHoldBakedScene_) {
             if (changed || wasContinuousPlayback || ultraClearText_->HasAdvancingMediaScene() ||
                 !ultraClearText_->HasImmutableScene() ||
                 corroborationPolicy != mediaUctCorroborationPolicy_ ||
@@ -512,12 +638,12 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
                 scene.geometry.sceneWidth = mediaSceneWidth_;
                 scene.geometry.sceneHeight = mediaSceneHeight_;
                 scene.sourceAuthority = sourceEpoch;
-                scene.selected = {mediaScenePixels_, frameSeq, pts100ns / 10'000};
+                scene.selected = {mediaAnalysisPixels_, frameSeq, pts100ns / 10'000};
                 scene.corroborationPolicy = corroborationPolicy;
                 scene.transform = transform;
                 scene.viewportWidth = presenter_->ViewportWidth();
                 scene.viewportHeight = presenter_->ViewportHeight();
-                scene.strokeWeight = 0; // CUDA stroke modification is not applied here.
+                scene.strokeWeight = strokeWeight_;
                 pausedScene = std::move(scene);
             }
         }
@@ -526,7 +652,7 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
     }
     const auto advancingReceipt = [&] {
         if (!ultraClearText_) return;
-        ApplyUltraClearTextDisplayColors(0); // CPU analysis already contains its display colors.
+        ApplyUltraClearTextDisplayColors(colorTransform, settings.displayColorLutGeneration);
         ultraClearText_->SetMediaOverlaySuppressed(false);
         UctAdvancingMediaScene scene;
         scene.geometry.settings.sourceEpoch = sourceEpoch;
@@ -535,16 +661,16 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
         scene.geometry.sceneWidth = mediaSceneWidth_;
         scene.geometry.sceneHeight = mediaSceneHeight_;
         scene.sourceAuthority = sourceEpoch;
-        scene.current = {mediaScenePixels_, frameSeq, pts100ns / 10'000};
+        scene.current = {mediaAnalysisPixels_, frameSeq, pts100ns / 10'000};
         scene.transform = transform;
         scene.viewportWidth = viewportStamp.width;
         scene.viewportHeight = viewportStamp.height;
-        scene.strokeWeight = 0;
+        scene.strokeWeight = strokeWeight_;
         ultraClearText_->OnAdvancingMediaPresented(std::move(scene));
     };
     const auto pausedReceipt = [&] {
         if (!ultraClearText_) return;
-        ApplyUltraClearTextDisplayColors(0);
+        ApplyUltraClearTextDisplayColors(mediaHoldBakedScene_ ? 0 : colorTransform, settings.displayColorLutGeneration);
         if(mediaHoldBakedScene_){ultraClearText_->SetMediaOverlaySuppressed(true);return;}
         ultraClearText_->SetMediaOverlaySuppressed(false);
         if (pausedScene) {
@@ -552,7 +678,7 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
             mediaUctNeighborSeq_ = neighborId;
             mediaUctCorroborationPolicy_ = corroborationPolicy;
         } else if (needsPresentation) {
-            ultraClearText_->UpdateImmutableView(transform, viewportStamp.width, viewportStamp.height, 0);
+            ultraClearText_->UpdateImmutableView(transform, viewportStamp.width, viewportStamp.height, strokeWeight_);
         }
     };
     if (!needsPresentation) {
@@ -574,7 +700,16 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
     if (presented) {
         mediaViewportAdmission_.Presented(viewportStamp);
         mediaPresentedScenePixels_ = mediaScenePixels_;
+        mediaPresentedAnalysisPixels_ = mediaAnalysisPixels_;
         mediaPresentedWithCuda_ = mediaSuperResPresented_ = false;
+        if (superseded) {
+            // Keep the view moving, but grant this older recipe no recognized
+            // text or control receipt. The next tick asks for the current one.
+            if (ultraClearText_) ultraClearText_->SetMediaOverlaySuppressed(true);
+            mediaUctContinuousPlayback_ = false;
+            pipelineOrchestrator_->MarkSceneDirty();
+            return true;
+        }
         if (controlTarget_) {
             auto observation = controlTarget_->PresentedMediaFrame(transform,
                 QSize(mediaSceneWidth_, mediaSceneHeight_), QSize(viewportStamp.width, viewportStamp.height),
@@ -678,7 +813,7 @@ void OkuFlowApp::PresentFitted(const uint8_t* data,
             analysisContext.transform={};analysisContext.transform.valid=true;
             analysisContext.viewportWidth=srcWidth;analysisContext.viewportHeight=srcHeight;
             ultraClearText_->OnCpuViewport(
-                analysisContext, data, static_cast<int>(srcWidth),
+                analysisContext, cameraAnalysisPixels_.empty() ? data : cameraAnalysisPixels_.data(), static_cast<int>(srcWidth),
                 static_cast<int>(srcHeight), static_cast<int>(srcStride));
         }
     }
@@ -725,9 +860,7 @@ void OkuFlowApp::PresentFitted(const uint8_t* data,
     }
 
     const bool focusGateEnabled = autoTextClarityEnabled_;
-    const bool focusAcceptable =
-        !focusGateEnabled || !cudaSurface_ ||
-        cudaSurface_->IsFocusAcceptable(focusThreshold_);
+    const bool focusAcceptable = CameraFocusAcceptable();
     if (originalFrame) {
         assistiveManager_->MaybeRequestAnalysis(presentationBuffer_.data(),
                                                  mapping.targetWidth,
@@ -760,7 +893,10 @@ void OkuFlowApp::PresentFitted(const uint8_t* data,
         if (selectedMedia) ultraClearText_->OnMediaPresentationSucceeded();
         else ultraClearText_->OnPresentationSucceeded();
     }
-    ApplyUltraClearTextDisplayColors(0); // Raw CPU camera / pre-graded CPU media.
+    if (!selectedMedia) {
+        ApplyUltraClearTextDisplayColors(cpuSceneViewRecipe_.colorTransform,
+                                        cpuSceneViewRecipe_.colorLutGeneration);
+    }
     if (!selectedMedia) { cameraFramePresented_ = true; ++cameraFramesPresented_; }
     if (!selectedMedia) {
         lastAnnotationPresentation_ = UltraClearTextContext(false, transform,
@@ -799,7 +935,7 @@ void OkuFlowApp::PresentFitted(const uint8_t* data,
         pendingSceneCaptureClock100ns_.reset();
     }
     pipelineOrchestrator_->MarkViewportPresented();
-    if (controlTarget_ && !selectedMedia) {
+    if (controlTarget_ && !selectedMedia && !cpuSceneSuperseded_) {
         auto frame = controlTarget_->PresentedFrame(transform,QSize(srcWidth,srcHeight),QSize(mapping.targetWidth,mapping.targetHeight));
         controlTarget_->CpuObservationPresented(QImage(presentationBuffer_.data(),mapping.targetWidth,mapping.targetHeight,mapping.targetWidth*4,QImage::Format_ARGB32),frame);
     }

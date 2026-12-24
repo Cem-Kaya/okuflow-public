@@ -3674,8 +3674,8 @@ Wybierz „Połącz z ChatGPT” na karcie Asystent w trybie zaawansowanym, aby 
         <translation>Wybór modeli zostanie zastosowany po pomyślnym zakończeniu instalacji i konfiguracji.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>Model matematyczny (TF32)</translation>
+        <source>Math model</source>
+        <translation>Model matematyczny</translation>
     </message>
     <message>
         <source>Read formula in this view</source>

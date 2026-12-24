@@ -3,7 +3,12 @@
 `uct_formula.hpp` adds a worker-confined C++ TensorRT encoder/autoregressive
 decoder, separate from OCR. It replaces the experiment's Python inference loop.
 The owner's precision is FP32 graphs with TF32 permitted on Ampere or newer.
-There is no BF16, CPU, Python or subprocess fallback.
+After a TensorRT setup failure, DirectML and CPU use the pinned FP32 graphs
+through the shared ONNX Runtime. After an all-DirectML attempt, a DirectML encoder can also be paired
+with a CPU decoder. CPU execution of both graphs is the final fallback.
+The portable adapter reduces the neutral 768-square crop to 384 by area
+averaging for plus-S and plus-M. Both large models use the full crop. Vulkan has no converted Math partitions.
+Math stays optional and uses no Python or subprocess conversion.
 
 `scripts/uct/formula-packs.json` and compiled `uct_formula_catalog.hpp` pin four
 first-party prepared source pairs, original configurations/cards, upstream
@@ -48,7 +53,7 @@ diagnostic, never an activation gate. Cold verification/build/loading took
 retains the model's lowercase `k`, without manual correction.
 
 Math selection and **Install and set up** now share the OCR setup transaction.
-Four model choices default to plus-L; TF32 is fixed. Enabling Math in this draft
+Four model choices default to plus-L. TensorRT permits TF32. Enabling Math in this draft
 selection changes no active worker until all requested OCR/Math models pass
 execution compatibility and the atomic settings save succeeds. Cancellation,
 stale configuration, a damaged source or a failed engine build retain old models.

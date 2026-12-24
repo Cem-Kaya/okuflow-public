@@ -1,0 +1,3 @@
+# Exact notice bytes are hash-pinned in scripts/uct/distribution.json;
+# never normalize their line endings.
+*.txt -text -diff

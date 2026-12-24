@@ -34,6 +34,7 @@
 #include "okuflow/app/phone_link_text.hpp"
 #include "okuflow/capture/audio_capture.hpp"
 #include "okuflow/common/frame_pipeline.hpp"
+#include "okuflow/common/portable_pipeline.hpp"
 #include "okuflow/common/annotation_model.hpp"
 #include "okuflow/common/view_transform.hpp"
 #include "okuflow/cuda/cuda_interop.hpp"
@@ -297,6 +298,7 @@ private:
                                      bool continuousPlayback);
     bool MediaGpuViewSelected() const;
     bool SelectedMediaGpuProcessingAvailable() const;
+    bool CameraFocusAcceptable() const;
     ProcessingSettings BuildProcessingSettings(UINT width, UINT height, UINT cacheWidth,
                                                 UINT cacheHeight, std::uint64_t frameSequence) const;
     QSize ProcessingCacheExtent(UINT width, UINT height) const;
@@ -756,10 +758,23 @@ private:
     bool superResPerformanceOverride_{};
     bool simpleUiMode_{true};
     std::vector<uint8_t> presentationBuffer_;
+    processing::PortablePipeline portableCamera_, portableMedia_;
+    std::optional<processing::PortablePipeline::Key> portableMediaPending_;
+    std::optional<processing::PortablePipeline::Result> portableMediaReady_;
+    // Exact recipe submitted for portableMediaReady_, which can be older than
+    // the current request while settings are being adjusted.
+    std::array<std::uint64_t, 12> portableMediaReadyRecipe_{};
+    QString portableCameraName_, portableMediaName_;
+    float portableFocusScore_{-1.0f};
+    std::vector<uint8_t> cameraAnalysisPixels_;
     std::vector<uint8_t> cpuSceneBuffer_;
     UINT cpuSceneWidth_{};
     UINT cpuSceneHeight_{};
     bool cpuSceneReady_{false};
+    // Recipe of cpuSceneBuffer_ and whether a newer appearance had already
+    // been requested when it was accepted.
+    PresentedOriginalCache::ViewRecipe cpuSceneViewRecipe_;
+    bool cpuSceneSuperseded_{};
     std::int64_t currentCameraCaptureClock100ns_{-1};
     std::uint64_t currentCameraFrameSequence_{};
     // Replaced with each processed camera generation, consumed only by its
@@ -783,6 +798,7 @@ private:
     std::uint64_t mediaDocumentEpoch_{1};
     uct::SharedPixels mediaScenePixels_;
     uct::SharedPixels mediaPresentedScenePixels_;
+    uct::SharedPixels mediaAnalysisPixels_, mediaPresentedAnalysisPixels_;
     UINT mediaSceneWidth_{}, mediaSceneHeight_{};
     std::array<std::uint64_t, 12> mediaSceneRecipe_{};
     std::uint64_t mediaSceneAppearanceRevision_{};

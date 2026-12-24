@@ -3674,8 +3674,8 @@ Use Connect ChatGPT on the Advanced Assistant tab to sign in.</source>
         <translation>בחירת המודלים נכנסת לתוקף לאחר סיום מוצלח של ההתקנה וההגדרה.</translation>
     </message>
     <message>
-        <source>Math model (TF32)</source>
-        <translation>מודל מתמטי (TF32)</translation>
+        <source>Math model</source>
+        <translation>מודל מתמטי</translation>
     </message>
     <message>
         <source>Read formula in this view</source>
