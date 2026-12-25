@@ -8,6 +8,7 @@ through the shared ONNX Runtime. After an all-DirectML attempt, a DirectML encod
 with a CPU decoder. CPU execution of both graphs is the final fallback.
 The portable adapter reduces the neutral 768-square crop to 384 by area
 averaging for plus-S and plus-M. Both large models use the full crop. Vulkan has no converted Math partitions.
+The native TensorRT engine accepts 768-square encoders only, so plus-S and plus-M start with DirectML on every GPU.
 Math stays optional and uses no Python or subprocess conversion.
 
 `scripts/uct/formula-packs.json` and compiled `uct_formula_catalog.hpp` pin four

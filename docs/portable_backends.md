@@ -7,7 +7,7 @@ GPU effect does not establish that an OCR model runs on that adapter.
 | --- | --- |
 | Live camera and media enhancement | CUDA, DirectCompute, Vulkan, CPU |
 | Ultra Clear Text | TensorRT, DirectML, Vulkan, ONNX Runtime CPU, Windows OCR |
-| Optional Math | TensorRT with TF32 permitted, DirectML, ONNX Runtime CPU |
+| Optional Math | TensorRT with TF32 permitted (L and plus-L), DirectML, ONNX Runtime CPU |
 
 DirectCompute runs the non-neural image operations on Windows. It shares an
 HLSL implementation with the Vulkan compute path. Windows uses D3D11 compute
@@ -23,6 +23,10 @@ fallback for both enhancement and recognition.
   frame. Source changes invalidate pending results and temporal history. A
   failed dispatch retries the original owned pixels on a lower provider.
   A cooldown lets a previously failed GPU recover without probing every frame.
+  The worker keeps its device across source changes and releases it after ten
+  seconds without a new frame.
+  After three device losses without one completed frame, DirectCompute stays
+  off until OkuFlow restarts.
 - Portable processing uses BGRA8. The CPU handles stabilization by translation,
   bump hold, screen correction and sampled image statistics. GPU passes include
   Gaussian blur, adaptive thresholding, local contrast, sharpening, reading
@@ -30,8 +34,9 @@ fallback for both enhancement and recognition.
   rounding and the sampled statistics can differ from CUDA.
 - The portable spatial filters use NIS sharpening or RCAS at scene resolution.
   Viewport scaling stays in presentation. NVIDIA Maxine Super Resolution and
-  CUDA interop remain NVIDIA-specific. Text hysteresis uses the previous
-  adaptive result. Selected portable media frames have no temporal,
+  CUDA interop remain NVIDIA-specific. Selective sharpening ignores Stroke
+  weight on the portable path; CUDA applies it. Text hysteresis uses the
+  previous adaptive result. Selected portable media frames have no temporal,
   stabilization or hold history across seeks.
 - Ultra Clear Text processes neutral owned images. DirectML and CPU use one
   ONNX Runtime 1.24.4 library, one process environment and separate execution

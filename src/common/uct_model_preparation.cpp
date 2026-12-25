@@ -43,13 +43,27 @@ PreparedModels PrepareInstalledModels(const ModelSettings& models,const std::ato
             QElapsedTimer clock;
             clock.start();
             RecognitionOutput output;
+            unsigned inputFaults = 0;
             do {
                 if (cancelled.load()) { result.error = "cancelled"; return result; }
                 output = candidate->Recognize(probe, cancelled);
+                if (output.inputFault && !output.cancelled) {
+                    // The engines remain usable; only this upload failed.
+                    if (++inputFaults > 20) break;
+                    QThread::msleep(100);
+                    continue;
+                }
                 if (!output.backendPreparing) break;
                 QThread::msleep(20);
             } while (clock.elapsed() < 600000);
             if (cancelled.load() || output.cancelled) { result.error = "cancelled"; return result; }
+            if (output.inputFault) {
+                // Do not silently replace a working accelerator. Setup fails
+                // and the previously active recognizer stays in place.
+                result.error = output.error.isEmpty() ? QStringLiteral("Recognition input unavailable.")
+                                                      : output.error;
+                return result;
+            }
             if (!output.ok || output.backendPreparing || candidate->Status().state != BackendState::kReady) {
                 if (cpu) {
                     result.error = output.error.isEmpty() ? candidate->Status().detail : output.error;

@@ -8,7 +8,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$LauncherExe,
-    [string]$McpExe = ''
+    [string]$McpExe = '',
+    [string]$AppExe = '',
+    [string]$QtBinDirectory = ''
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows-installer\pe_import_audit.ps1')
@@ -97,6 +99,24 @@ try {
     $auditReport = Invoke-OkuFlowPeImportAudit -Targets $peTargets -AuditCachePath (Join-Path $work 'pe-cache.json')
     if ($auditReport.Count -ne $peTargets.Count) { throw 'PE import audit count mismatch.' }
     Write-Host "PASS: PE import audit verified $($auditReport.Count) /MT executable(s) (zero dynamic CRT/Qt imports)."
+    if ($AppExe) {
+        # The build names the app like the /MT launcher; the bundle renames it.
+        $appCopy = Join-Path $work 'pe-audit/OkuFlowApp.exe'
+        New-Item -ItemType Directory -Path (Split-Path $appCopy -Parent) -Force | Out-Null
+        Copy-Item -LiteralPath $AppExe -Destination $appCopy
+        $qtDlls = @((Get-ChildItem -LiteralPath $QtBinDirectory -File -Filter 'Qt6*.dll').Name)
+        if (-not $qtDlls.Count) { throw "No Qt runtime DLLs in $QtBinDirectory" }
+        $appReport = @(Invoke-OkuFlowPeImportAudit -Targets $appCopy -BundleDllNames $qtDlls)
+        if ($appReport.Count -ne 1 -or $appReport[0].staticCrt) { throw 'The app was not audited as an /MD executable.' }
+        $refused = $false
+        try { Invoke-OkuFlowPeImportAudit -Targets $appCopy | Out-Null }
+        catch {
+            if ($_.Exception.Message -notmatch 'unexpected dependencies: .*qt6') { throw }
+            $refused = $true
+        }
+        if (-not $refused) { throw 'PE import audit accepted app imports missing from the bundle.' }
+        Write-Host "PASS: PE import audit verified $($appReport[0].importCount) app imports and refused undeclared ones."
+    }
 
     Write-Host '=== 2. Cold multi-CAB MSI build (WiX 5.0.2) ==='
     & (Join-Path $PSScriptRoot 'build_msi.ps1') -Version '0.9.1' -BundlePath $bundle -OutputDirectory $outCold -AllowUnsignedPreview -CabCacheRoot $cabCache -MaxCabBytes 150000

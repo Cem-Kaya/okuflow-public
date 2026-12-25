@@ -271,6 +271,7 @@ private:
     QString PendingVideoOpenForTest() const;
     void SetVideoRecordingGuardForTest(bool active, bool finishing);
     void SeedPendingLiveHoldForTest(bool finishing);
+    void PlaySelectedVideoAsRecapForTest();
     std::shared_ptr<const VideoPlaybackFrame> HeldVideoFrameForTest() const;
     void SeedCommittedVideoSaveForTest();
     // Models a successful native presentation of the adopted frame followed

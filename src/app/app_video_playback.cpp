@@ -88,7 +88,7 @@ struct OkuFlowApp::VideoDocumentState {
     std::int64_t fileDuration100ns{};
     bool fileHasAudio{}, fileAudioAvailable{};
     bool openingFile{}, restoringFile{}, openingArchive{}, afterOpenEnd{}, savePending{}, beforeOpenPlaying{};
-    bool controlsInitialized{}, controlsMediaSelected{}, controlsMediaGpuAvailable{};
+    bool controlsInitialized{}, controlsMediaSelected{}, controlsMediaGpuAvailable{}, controlsMediaBaked{};
     bool gpuFallbackPending{};
     // Transport identity follows the selected document only. Seeks, pauses
     // and backend fallback advance the selection epoch, never this value.
@@ -384,7 +384,14 @@ void OkuFlowApp::ApplyLiveRecapSnapshot(const VideoRecapSnapshot& recap) {
                 if(target>0){d.requestGeneration=d.player.Seek100ns(target);snapshot=d.player.Snapshot();}
             }
             if(snapshot.frame && snapshot.frame->requestGeneration==d.requestGeneration) {
-                if(!d.pausedDisplayHold){d.frame=snapshot.frame;d.neighbor=snapshot.neighborFrame;d.recapFrame=d.recapReader;}
+                if(!d.pausedDisplayHold) {
+                    // As in file playback, an accepted host frame reaches
+                    // presentation before a newer decoder sample replaces it.
+                    if(!d.frame || d.frame->requestGeneration!=d.requestGeneration ||
+                        (!portableMediaPending_ && !portableMediaReady_)) {
+                        d.frame=snapshot.frame;d.neighbor=snapshot.neighborFrame;d.recapFrame=d.recapReader;
+                    }
+                }
                 else if(snapshot.frame==d.frame)d.neighbor=snapshot.neighborFrame;
                 if(d.afterOperationPlay){d.afterOperationPlay=false;d.player.SetPlaying(true);snapshot=d.player.Snapshot();}
                 const bool wasPlaying=d.playing;
@@ -430,8 +437,10 @@ void OkuFlowApp::ApplyLiveRecapSnapshot(const VideoRecapSnapshot& recap) {
     mainWindow_->videoTransport()->SetSnapshot(ui);
     if (!filePickerActive_) mainWindow_->setVideoSourceSelected(MediaViewSelected(),CameraPickerIndex());
     const bool selected=MediaViewSelected(),gpu=SelectedMediaGpuProcessingAvailable();
-    if(!d.controlsInitialized || d.controlsMediaSelected!=selected || d.controlsMediaGpuAvailable!=gpu) {
+    if(!d.controlsInitialized || d.controlsMediaSelected!=selected || d.controlsMediaGpuAvailable!=gpu ||
+        d.controlsMediaBaked!=mediaHoldBakedScene_) {
         d.controlsInitialized=true;d.controlsMediaSelected=selected;d.controlsMediaGpuAvailable=gpu;
+        d.controlsMediaBaked=mediaHoldBakedScene_;
         UpdateControlEnabledStates();UpdatePhoneLightUi();UpdateKeystoneTrackingUi();UpdateProcessingStatusLabel();
     }
 }
@@ -1335,6 +1344,7 @@ void OkuFlowApp::PollVideoPlayback()
 {
     if (!videoDocument_ || !mainWindow_) return;
     ExpireAnnotationReadback();
+    portableMedia_.Drain(); // a finished frame need not wait for the scene clock
     auto& doc = *videoDocument_;
     if (doc.openingDocument || (doc.kind == VideoDocumentState::Kind::Still &&
         !doc.openingFile && doc.waitingSession.isEmpty())) {
@@ -1511,6 +1521,9 @@ void OkuFlowApp::PollVideoPlayback()
                     (!portableMediaPending_ && !portableMediaReady_)) {
                     doc.frame = snapshot.frame;
                     doc.neighbor = snapshot.neighborFrame;
+                    // A decoded sample replaces the held camera scene, which
+                    // already contained its effects. This one does not.
+                    mediaHoldBakedScene_ = false;
                 }
                 if(!snapshot.frame->gpu)doc.gpuFallbackPending=false;
                 doc.framePart = doc.selectedPart;
@@ -1620,10 +1633,12 @@ void OkuFlowApp::PollVideoPlayback()
     const bool selectedMedia = MediaViewSelected();
     const bool mediaGpuAvailable = selectedMedia && SelectedMediaGpuProcessingAvailable();
     if (!doc.controlsInitialized || sourceUiChanged || doc.controlsMediaSelected != selectedMedia ||
-        doc.controlsMediaGpuAvailable != mediaGpuAvailable) {
+        doc.controlsMediaGpuAvailable != mediaGpuAvailable ||
+        doc.controlsMediaBaked != mediaHoldBakedScene_) {
         doc.controlsInitialized = true;
         doc.controlsMediaSelected = selectedMedia;
         doc.controlsMediaGpuAvailable = mediaGpuAvailable;
+        doc.controlsMediaBaked = mediaHoldBakedScene_;
         UpdateControlEnabledStates();
         UpdatePhoneLightUi();
         UpdateKeystoneTrackingUi();
@@ -1954,6 +1969,14 @@ void OkuFlowApp::SeedPendingLiveHoldForTest(bool finishing)
     doc.followingLive = false;
     doc.pendingHold = true;
     doc.holdEpoch = mediaDocumentEpoch_;
+}
+void OkuFlowApp::PlaySelectedVideoAsRecapForTest()
+{
+    auto& doc = *videoDocument_;
+    doc.kind = VideoDocumentState::Kind::Recap;
+    doc.recapEpoch = 0;
+    doc.followingLive = doc.pausedDisplayHold = false;
+    doc.player.SetPlaying(true);
 }
 std::shared_ptr<const VideoPlaybackFrame> OkuFlowApp::HeldVideoFrameForTest() const
 {

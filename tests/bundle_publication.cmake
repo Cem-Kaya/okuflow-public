@@ -70,11 +70,19 @@ if(WIN32)
         REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_release_provenance.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/wix_tool.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/release_build_facts.ps1")
 
     if(TARGET okuflow_launcher AND TARGET okuflow_mcp)
+        # The import policy covers release binaries only.
+        set(msi_app_audit)
+        if(TARGET oku_flow AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
+            set(msi_app_audit -AppExe "$<TARGET_FILE:oku_flow>" -QtBinDirectory "${QT_BIN_DIRECTORY}")
+        endif()
         add_test(NAME msi_multicab_contract COMMAND "${OKUFLOW_PWSH_EXECUTABLE}" -NoProfile -File
             "${PROJECT_SOURCE_DIR}/scripts/test_msi_multicab.ps1"
             -LauncherExe "$<TARGET_FILE:okuflow_launcher>"
-            -McpExe "$<TARGET_FILE:okuflow_mcp>")
+            -McpExe "$<TARGET_FILE:okuflow_mcp>" ${msi_app_audit})
         set_tests_properties(msi_multicab_contract PROPERTIES TIMEOUT 180 LABELS "headless;packaging"
-            REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_msi_multicab.ps1;${PROJECT_SOURCE_DIR}/scripts/build_msi.ps1;${PROJECT_SOURCE_DIR}/scripts/test_msi_package.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/tools.json;${PROJECT_SOURCE_DIR}/scripts/windows-installer/pe_import_audit.ps1;$<TARGET_FILE:okuflow_launcher>;$<TARGET_FILE:okuflow_mcp>")
+            REQUIRED_FILES "${PROJECT_SOURCE_DIR}/scripts/test_msi_multicab.ps1;${PROJECT_SOURCE_DIR}/scripts/build_msi.ps1;${PROJECT_SOURCE_DIR}/scripts/test_msi_package.ps1;${PROJECT_SOURCE_DIR}/scripts/windows-installer/tools.json;${PROJECT_SOURCE_DIR}/scripts/windows-installer/pe_import_audit.ps1;${PROJECT_SOURCE_DIR}/scripts/vc-runtime/pins.json;$<TARGET_FILE:okuflow_launcher>;$<TARGET_FILE:okuflow_mcp>")
+        if(msi_app_audit)
+            set_property(TEST msi_multicab_contract APPEND PROPERTY REQUIRED_FILES "$<TARGET_FILE:oku_flow>")
+        endif()
     endif()
 endif()

@@ -119,6 +119,18 @@ void CheckMailbox() {
         drain();
     }
     Check(calls == 2,"Completion lost");
+    // Media seeks and superseded frames reset the pipeline between samples.
+    // Every accepted frame after a reset must still complete, without history.
+    for (unsigned i = 1; i <= 8; ++i) {
+        pipeline.Submit({3,i,appearance,61,47},s,pixels,[](auto&&) { Check(false,"Cancelled completion"); });
+        pipeline.Reset();
+        pipeline.Submit({3,i,appearance,61,47},s,pixels,[&](PortablePipeline::Result&& result) {
+            ++calls;
+            Check(result.success && result.key.sequence == i && !result.composite,"Wrong result after reset");
+        });
+        drain();
+    }
+    Check(calls == 10,"Reset lost the next frame");
 }
 } // namespace
 

@@ -1030,6 +1030,12 @@ public:
     static void SeekVideo(OkuFlowApp& app,qint64 positionMs) {app.SeekSelectedVideo(positionMs);}
     static void ToggleVideo(OkuFlowApp& app) {app.ToggleSelectedVideoPlayback();}
     static void JumpVideo(OkuFlowApp& app) {app.JumpSelectedVideoToEnd();}
+    static bool& BakedHold(OkuFlowApp& app) {return app.mediaHoldBakedScene_;}
+    static void PlayVideoAsRecap(OkuFlowApp& app) {app.PlaySelectedVideoAsRecapForTest();}
+    static void SetMediaWorkerPending(OkuFlowApp& app,bool pending) {
+        app.portableMediaPending_.reset();
+        if(pending)app.portableMediaPending_.emplace();
+    }
     static std::shared_ptr<const VideoPlaybackFrame> SelectedVideoFrame(const OkuFlowApp& app) {
         return app.SelectedVideoFrameForTest();
     }
@@ -2460,6 +2466,44 @@ private slots:
         QTest::qWait(120);
         QVERIFY(NativeControlFixture::AnnotationReadbackExpired(app_));
         QVERIFY(!NativeControlFixture::AnnotationMatches(app_,original));
+    }
+    void decodedSampleEndsBakedCameraHold() {
+        QTemporaryDir folder;QVERIFY(folder.isValid());
+        const auto path=folder.filePath(QStringLiteral("hold.avi"));
+        QVERIFY(WritePrivateVideoFixture(path));
+        const auto cleanup=qScopeGuard([&] {
+            NativeControlFixture::BakedHold(app_)=false;NativeControlFixture::ResetVideo(app_);});
+        NativeControlFixture::ResetVideo(app_);
+        NativeControlFixture::OpenVideo(app_,path);
+        QTRY_COMPARE_WITH_TIMEOUT(NativeControlFixture::VideoState(app_)["state"].toString(),QStringLiteral("paused"),5000);
+        // A held camera scene already contains its effects. The decoded frame
+        // that replaces it must not inherit that state.
+        NativeControlFixture::BakedHold(app_)=true;
+        NativeControlFixture::SeekVideo(app_,200);
+        QTRY_VERIFY_WITH_TIMEOUT(NativeControlFixture::SelectedVideoFrame(app_) &&
+            NativeControlFixture::SelectedVideoFrame(app_)->pts100ns==2'000'000,5000);
+        QVERIFY(!NativeControlFixture::BakedHold(app_));
+    }
+    void recapPlaybackKeepsFrameUntilItsWorkerFinishes() {
+        QTemporaryDir folder;QVERIFY(folder.isValid());
+        const auto path=folder.filePath(QStringLiteral("recap-worker.avi"));
+        QVERIFY(WritePrivateVideoFixture(path));
+        const auto cleanup=qScopeGuard([&] {
+            NativeControlFixture::SetMediaWorkerPending(app_,false);NativeControlFixture::ResetVideo(app_);});
+        NativeControlFixture::ResetVideo(app_);
+        NativeControlFixture::OpenVideo(app_,path);
+        QTRY_COMPARE_WITH_TIMEOUT(NativeControlFixture::VideoState(app_)["state"].toString(),QStringLiteral("paused"),5000);
+        const auto submitted=NativeControlFixture::SelectedVideoFrame(app_);
+        QVERIFY(submitted);QCOMPARE(submitted->pts100ns,std::int64_t(0));
+        NativeControlFixture::SetMediaWorkerPending(app_,true);
+        NativeControlFixture::PlayVideoAsRecap(app_);
+        // The decoder runs ahead while the worker still owns the first frame.
+        QTRY_VERIFY_WITH_TIMEOUT(NativeControlFixture::DecoderSnapshot(app_).frame &&
+            NativeControlFixture::DecoderSnapshot(app_).frame->pts100ns==2'000'000,5000);
+        QTest::qWait(60); // several polls
+        QCOMPARE(NativeControlFixture::SelectedVideoFrame(app_),submitted);
+        NativeControlFixture::SetMediaWorkerPending(app_,false);
+        QTRY_VERIFY_WITH_TIMEOUT(NativeControlFixture::SelectedVideoFrame(app_)->pts100ns==2'000'000,5000);
     }
     void pausedMediaFallbackAdoptsCpuFrameAtDisplayedPoint() {
         QTemporaryDir folder;QVERIFY(folder.isValid());

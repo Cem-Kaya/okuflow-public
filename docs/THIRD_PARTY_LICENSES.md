@@ -309,7 +309,8 @@ command and hash are recorded in tests/README.md.
 - License: MIT
 - Usage: optional CUDA NVScaler adaptation using the reference 64-phase
   coefficient banks, 6-tap scaler, four directional filters, edge detector,
-  and adaptive sharpening equations
+  and adaptive sharpening equations. The portable HLSL and C++ image path
+  adapts the sharpening filters, so every Windows build contains this work
 - Attribution: release bundles stage the full upstream notice as
   `licenses/NVIDIA_NIS_LICENSE.txt`
 
@@ -322,7 +323,8 @@ command and hash are recorded in tests/README.md.
   `third_party/amd_fsr1/ffx_fsr1.h`
 - License: MIT
 - Usage: optional two-pass CUDA adaptation of the reference FP32 EASU scaler
-  followed by RCAS
+  followed by RCAS. The portable HLSL and C++ image path adapts RCAS, so every
+  Windows build contains this work
 - Attribution: release bundles stage the full upstream notice as
   `licenses/AMD_FSR1_LICENSE.txt`
 

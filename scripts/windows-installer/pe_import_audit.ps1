@@ -36,6 +36,13 @@ $script:AllowedWindowsSystemDlls = [Collections.Generic.HashSet[string]]::new([s
     'msi.dll'
 ), [StringComparer]::OrdinalIgnoreCase)
 
+# The launcher checks every pinned Microsoft runtime file before it starts the
+# app, so the /MD app may import any of them. /MT executables may not.
+$script:PinnedVcRuntimeDlls = [Collections.Generic.HashSet[string]]::new([string[]]@(
+    (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../vc-runtime/pins.json') -Raw | ConvertFrom-Json).files.name
+), [StringComparer]::OrdinalIgnoreCase)
+if (-not $script:PinnedVcRuntimeDlls.Count) { throw 'The Microsoft runtime pins list no files.' }
+
 $script:StaticRuntimeForbiddenPattern = '^(qt6|vcruntime140|msvcp140|ucrtbase|concrt140|mfc140|vcomp140).*\.dll$'
 
 function Get-PeDirectImports([string]$PePath, [string]$DumpbinPath) {
@@ -75,7 +82,8 @@ function Invoke-OkuFlowPeImportAudit {
     $bundleSet = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($dll in $BundleDllNames) { [void]$bundleSet.Add($dll.ToLowerInvariant()) }
 
-    $policyText = 'pe-audit-v2|' + (($script:AllowedWindowsSystemDlls | Sort-Object) -join ',') + '|' + (($bundleSet | Sort-Object) -join ',')
+    $policyText = 'pe-audit-v3|' + (($script:AllowedWindowsSystemDlls | Sort-Object) -join ',') + '|' +
+        (($script:PinnedVcRuntimeDlls | Sort-Object) -join ',') + '|' + (($bundleSet | Sort-Object) -join ',')
     $policyDigest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($policyText))).ToLowerInvariant()
 
     $cache = @{}
@@ -112,7 +120,8 @@ function Invoke-OkuFlowPeImportAudit {
             }
             if ($imp -match '^api-ms-win-') { continue }
             if ($script:AllowedWindowsSystemDlls.Contains($imp)) { continue }
-            if (-not $isStaticBinary -and $bundleSet.Contains($imp)) { continue }
+            if (-not $isStaticBinary -and
+                ($script:PinnedVcRuntimeDlls.Contains($imp) -or $bundleSet.Contains($imp))) { continue }
             $unexpected.Add($imp)
         }
         if ($unexpected.Count) {

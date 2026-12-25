@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- Added DirectML and Vulkan recognition for Ultra Clear Text and DirectCompute,
+  Vulkan and CPU image processing. Compatible NVIDIA hardware retains CUDA and
+  TensorRT priority. The medium recognition models include Vulkan graphs.
+- Added a GPL section 7 linking permission for the Microsoft DirectML runtime.
+- CPU and DirectML now share one ONNX Runtime 1.24.4 library. Optional Math can
+  also run its pinned FP32 graphs with DirectML or CPU.
+- Background frame processing keeps the latest pending request and pairs
+  neutral OCR input with the displayed camera or media sample.
+- Resuming or seeking a recording after a live hold applies image effects and
+  Ultra Clear Text again. They stayed off until another source was opened.
+- Every release bundle now includes the AMD FSR 1 and NVIDIA Image Scaling
+  notices, because the portable effects adapt both.
+- The release import audit accepts the pinned Microsoft runtime files for the
+  app and is tested against the built app.
 - Android build outputs and caches go to the ignored `.build/android` folder
   in the repository instead of `%LOCALAPPDATA%\OkuFlow\android-build`.
   `android/settings.gradle.kts` sets every project's build directory in one

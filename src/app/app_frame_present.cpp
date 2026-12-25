@@ -596,6 +596,9 @@ bool OkuFlowApp::PresentSelectedMediaPixels(const uint8_t* data, UINT width, UIN
                             }
                         });
                     portableMediaPending_ = key;
+                    // The scene clock drains results. Without this, playback
+                    // with no active camera waits for its 10 Hz idle tick.
+                    pipelineOrchestrator_->UpdateTimerPolicy();
                     return false;
                 }
             }

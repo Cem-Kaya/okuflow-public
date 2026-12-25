@@ -150,25 +150,31 @@ private:
 } // namespace
 
 struct PortablePipeline::State {
+    static constexpr auto kIdleRelease = std::chrono::seconds(10);
     mutable std::mutex mutex;
     std::condition_variable wake;
     std::optional<Job> pending;
     std::optional<Finished> ready;
     std::uint64_t generation{1};
-    bool stop{}, running{}, clear{};
+    bool stop{}, running{};
 
     void Work() {
         std::optional<Processor> processor;
         for (;;) {
             std::unique_lock lock(mutex);
-            wake.wait(lock, [&] { return stop || pending || clear; });
-            if (stop) return;
-            if (clear) {
-                clear = false;
+            const auto due = [&] { return stop || pending; };
+            // Reset fences results by generation, and Processor drops its
+            // source history on a new generation. Keep the device and its
+            // retry backoff across sources; cancelling one frame must not
+            // make the following frame start cold. Release them only after
+            // the pipeline stays unused.
+            if (!processor) wake.wait(lock, due);
+            else if (!wake.wait_for(lock, kIdleRelease, due)) {
                 lock.unlock();
                 processor.reset();
                 continue;
             }
+            if (stop) return;
             auto job = std::move(*pending);
             pending.reset();
             running = true;
@@ -203,8 +209,6 @@ void PortablePipeline::Reset() {
     if (!state_) return;
     std::lock_guard lock(state_->mutex);
     ++state_->generation;
-    state_->clear = true;
-    state_->wake.notify_one();
     state_->pending.reset();
     state_->ready.reset();
 }

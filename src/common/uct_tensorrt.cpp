@@ -2267,6 +2267,11 @@ formula::Prepared formula::Prepare(formula::Model model, const QString& sourceRo
     const auto runtime = QDir(DefaultPaddleRoot()).absoluteFilePath("directml");
     if (preferred != ComputeBackend::Nvidia)
         return formula::PreparePortable(model, sourceRoot, runtime, preferred, cancelled, deadline);
+    // The native engine is built for the 768-square encoders. The plus-S and
+    // plus-M graphs take 384, so an engine build could only end in this fallback.
+    if (model == formula::Model::PlusS || model == formula::Model::PlusM)
+        return formula::PreparePortable(model, sourceRoot, runtime, ComputeBackend::DirectX,
+                                        cancelled, deadline);
     formula::Prepared result;
     try {
         const auto definition=formula::Describe(model);

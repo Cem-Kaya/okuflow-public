@@ -316,7 +316,7 @@ $packages = @(
         licenseConcluded = 'MIT'
         licenseDeclared = 'MIT'
         copyrightText = 'Copyright (c) 2021 Advanced Micro Devices, Inc.'
-        comment = 'EASU and RCAS reference math adapted to CUDA; complete notice is staged as licenses/AMD_FSR1_LICENSE.txt.'
+        comment = 'EASU and RCAS reference math adapted to CUDA; RCAS also adapted to HLSL and C++; complete notice is staged as licenses/AMD_FSR1_LICENSE.txt.'
     },
     [ordered]@{
         SPDXID = 'SPDXRef-Package-NVIDIA-NIS'
@@ -327,7 +327,7 @@ $packages = @(
         licenseConcluded = 'MIT'
         licenseDeclared = 'MIT'
         copyrightText = 'Copyright (c) 2022 NVIDIA CORPORATION & AFFILIATES'
-        comment = 'NVScaler reference coefficients and filter equations adapted to CUDA; complete notice is staged as licenses/NVIDIA_NIS_LICENSE.txt.'
+        comment = 'NVScaler reference coefficients and filter equations adapted to CUDA, and NVSharpen to HLSL and C++; complete notice is staged as licenses/NVIDIA_NIS_LICENSE.txt.'
     },
     [ordered]@{
         SPDXID = 'SPDXRef-Package-CUDA'
@@ -438,8 +438,6 @@ if (-not $cudaIsEnabled) {
         $packages | Where-Object {
             $_.SPDXID -notin @(
                 'SPDXRef-Package-CUDA',
-                'SPDXRef-Package-AMD-FSR1',
-                'SPDXRef-Package-NVIDIA-NIS',
                 'SPDXRef-Package-Maxine-Headers',
                 'SPDXRef-Package-Maxine-Runtime')
         })

@@ -19,6 +19,7 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
@@ -52,6 +53,8 @@ constexpr std::uint64_t kPixelsPerSubmission = 32ull * 1024ull * 1024ull;
 // Repeated losses without one good frame mean this work is probably the cause.
 // Stop before Windows gives up on the display driver.
 constexpr unsigned kMaxConsecutiveLosses = 3;
+// Outlives an executor: the pipeline recreates one after repeated failures.
+std::atomic<unsigned> consecutiveLosses{};
 constexpr auto kReopenDelay = std::chrono::seconds(1);
 
 void Log(const char* message, HRESULT hr) noexcept {
@@ -241,7 +244,7 @@ bool OpenHardware(Gpu& result) {
 // The lock only makes accidental concurrent calls safe.
 class DirectXCompute final : public Compute {
 public:
-    bool Open() { return OpenHardware(gpu_); }
+    bool Open() { return consecutiveLosses < kMaxConsecutiveLosses && OpenHardware(gpu_); }
 
     bool Run(unsigned width, unsigned height, std::span<const std::uint8_t> bgra,
              std::span<const std::uint8_t> history, std::span<const Pass> passes,
@@ -262,7 +265,7 @@ public:
             if (!EnsureDevice()) return false;
             const HRESULT hr = Execute(width, height, bgra, history, passes, output);
             if (SUCCEEDED(hr)) {
-                consecutiveLosses_ = 0;
+                consecutiveLosses = 0;
                 return true;
             }
             HandleFailure(hr);
@@ -275,7 +278,7 @@ public:
 private:
     bool EnsureDevice() {
         if (gpu_.device) return true;
-        if (consecutiveLosses_ >= kMaxConsecutiveLosses || Clock::now() < reopenAfter_) return false;
+        if (consecutiveLosses >= kMaxConsecutiveLosses || Clock::now() < reopenAfter_) return false;
         if (OpenHardware(gpu_)) return true;
         reopenAfter_ = Clock::now() + kReopenDelay;
         return false;
@@ -291,7 +294,7 @@ private:
         }
         Log("device lost", removed);
         gpu_ = {};
-        ++consecutiveLosses_;
+        ++consecutiveLosses;
     }
 
     void Unbind() {
@@ -385,7 +388,6 @@ private:
     std::mutex mutex_;
     Gpu gpu_;
     Images images_;
-    unsigned consecutiveLosses_{};
     Clock::time_point reopenAfter_{};
 };
 
