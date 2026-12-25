@@ -61,7 +61,7 @@ void MainWindow::ToggleModeGrid()
         UpdateSimpleChromeGeometry();
         modeGridPopup_->show();
         modeGridPopup_->raise();
-        modeGridPopup_->activateWindow();
+        detail::ActivateForFocus(modeGridPopup_);
         presetList_->setFocus(Qt::ShortcutFocusReason);
         if (QListWidgetItem* current = presetList_->currentItem()) {
             presetList_->scrollToItem(current, QAbstractItemView::PositionAtCenter);
@@ -1248,7 +1248,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
                         advancedPanel_->isAncestorOf(target)) {
                         break;
                     }
-                    target->window()->activateWindow();
+                    detail::ActivateForFocus(target->window());
                     target->setFocus(direction > 0 ? Qt::TabFocusReason
                                                    : Qt::BacktabFocusReason);
                     event->accept();

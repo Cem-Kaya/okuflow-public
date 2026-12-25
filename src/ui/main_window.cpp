@@ -2640,7 +2640,7 @@ void MainWindow::FocusRegion(bool backwards)
     for (int step = 1; step <= count; ++step) {
         auto* target = regions[(current + (backwards ? -step : step) + count * 2) % count];
         if (!target || !target->isVisible() || !target->isEnabled()) continue;
-        target->window()->activateWindow();
+        detail::ActivateForFocus(target->window());
         target->setFocus(Qt::ShortcutFocusReason);
         return;
     }

@@ -16,6 +16,8 @@
   notices, because the portable effects adapt both.
 - The release import audit accepts the pinned Microsoft runtime files for the
   app and is tested against the built app.
+- Opening the modes grid and moving with F6 or Tab between OkuFlow's windows
+  no longer depends on Windows allowing a new foreground window.
 - Android build outputs and caches go to the ignored `.build/android` folder
   in the repository instead of `%LOCALAPPDATA%\OkuFlow\android-build`.
   `android/settings.gradle.kts` sets every project's build directory in one

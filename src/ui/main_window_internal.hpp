@@ -516,6 +516,19 @@ inline void ActivateOwnedWindow(QWidget* owner)
     QApplication::setActiveWindow(owner);
 }
 
+// Moves activation between OkuFlow's own windows before a keyboard focus
+// change. Windows can refuse a plain activateWindow() depending on recent
+// desktop input, which leaves keyboard focus in the previous window. Another
+// application's foreground is never taken this way.
+inline void ActivateForFocus(QWidget* window)
+{
+    if (OwnsDesktopActivation()) {
+        ActivateOwnedWindow(window);
+    } else {
+        window->activateWindow();
+    }
+}
+
 }  // namespace detail
 
 } // namespace okuflow
