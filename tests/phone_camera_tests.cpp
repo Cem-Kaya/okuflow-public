@@ -699,6 +699,13 @@ struct ScopedLinkHooks {
     }
     ~ScopedLinkHooks() { okuflow_test::UseClosedAdbPort(); }
 };
+// Gives a real adb fixture process the production time to exit after
+// host:kill. Windows process teardown can outlast the fast policy's 200 ms on
+// a busy PC; the wait ends as soon as the process is gone.
+void UseProductionExitWait(okuflow::PhoneAdbTestHooks& hooks)
+{
+    hooks.linkPolicy->hostKillWaitMs = okuflow::PhoneLinkPolicy{}.hostKillWaitMs;
+}
 // Another program's default-port adb server, out of process: a copy of the
 // owned-child fixture named adb.exe (or kept under its own name to prove
 // the production image rule), on a private port. The production adb.exe
@@ -2840,7 +2847,8 @@ private slots:
         // process; host:kill only after its exact identity and image checks.
         DefaultAdbFixture other({L"--fixture-exit-on-kill"});
         QVERIFY(other.copied && !other.Exited());
-        ScopedLinkHooks hooks(other.port, okuflow::PhoneAdbInterface::Present, OwnedChildFixturePath().toStdWString());
+        ScopedLinkHooks hooks(other.port, okuflow::PhoneAdbInterface::Present, OwnedChildFixturePath().toStdWString(),
+                              {}, 5000, UseProductionExitWait);
         okuflow::NotePhoneLinkEvent(okuflow::PhoneLinkEvent::AppStart);
         const auto reports = LinkCycles(40, [](const auto& r) {
             return r.decision.action == okuflow::PhoneLinkAction::AskDefaultServerToExit; });
@@ -3090,7 +3098,8 @@ private slots:
         { QFile file(offline); QVERIFY(file.open(QIODevice::WriteOnly)); }
         other.flags = {L"--fixture-device", L"--fixture-exit-on-kill", L"--fixture-offline-file", offline.toStdWString()};
         QVERIFY(other.Start());
-        ScopedLinkHooks hooks(other.port, okuflow::PhoneAdbInterface::Present, OwnedChildFixturePath().toStdWString());
+        ScopedLinkHooks hooks(other.port, okuflow::PhoneAdbInterface::Present, OwnedChildFixturePath().toStdWString(),
+                              {}, 5000, UseProductionExitWait);
         okuflow::NotePhoneLinkEvent(okuflow::PhoneLinkEvent::AppStart);
         const auto reports = LinkCycles(80, [](const auto& r) {
             return r.decision.action == okuflow::PhoneLinkAction::AskDefaultServerToExit; });
@@ -3138,7 +3147,8 @@ private slots:
         // (which swapped back and forth), the takeover completes.
         DefaultAdbFixture other({L"--fixture-device", L"--fixture-exit-on-kill", L"--fixture-stalled-shell"});
         QVERIFY(other.copied && !other.Exited());
-        ScopedLinkHooks hooks(other.port, okuflow::PhoneAdbInterface::Present, OwnedChildFixturePath().toStdWString());
+        ScopedLinkHooks hooks(other.port, okuflow::PhoneAdbInterface::Present, OwnedChildFixturePath().toStdWString(),
+                              {}, 5000, UseProductionExitWait);
         okuflow::NotePhoneLinkEvent(okuflow::PhoneLinkEvent::AppStart);
         const auto reports = LinkCycles(60, [](const auto& r) {
             return r.decision.action == okuflow::PhoneLinkAction::AskDefaultServerToExit ||
