@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-25
+
 - Added DirectML and Vulkan recognition for Ultra Clear Text and DirectCompute,
   Vulkan and CPU image processing. Compatible NVIDIA hardware retains CUDA and
   TensorRT priority. The medium recognition models include Vulkan graphs.

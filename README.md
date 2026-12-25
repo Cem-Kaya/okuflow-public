@@ -10,7 +10,7 @@
 
 Point a webcam, a document camera or your phone at the board. OkuFlow magnifies it live, sharpens the text and holds the picture steady. When you ask, its assistant reads the text, explains what it shows and keeps your lecture notes. Choose Read Aloud to hear an answer.
 
-[Website](https://okuflow.com) · [Download MSI](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi) · [Portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) · [Release notes](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.3)
+[Website](https://okuflow.com) · [Download MSI](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.4/OkuFlow-0.4.4-x64.msi) · [Portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.4/OkuFlow-0.4.4-windows-x64.zip) · [Release notes](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.4)
 
 ![OkuFlow Simple view showing a classroom chalkboard, with large camera controls](https://okuflow.com/media/okuflow-simple-206165dcd785.webp)
 
@@ -118,14 +118,14 @@ You need three things:
 
 1. **A Windows 10 or 11 x64 PC.** Choose one option.
 
-   - **WinGet**. Run `winget install --id OkuFlow.OkuFlow --exact`.
-   - **Manual installation**. Download the [v0.4.3 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-x64.msi), open it and follow the prompts.
-   - **Portable ZIP**. Extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.3/OkuFlow-0.4.3-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
+   - **WinGet**. Run `winget install --id OkuFlow.OkuFlow --exact`. WinGet currently installs 0.4.3; use one of the downloads below for 0.4.4.
+   - **Manual installation**. Download the [v0.4.4 MSI installer](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.4/OkuFlow-0.4.4-x64.msi), open it and follow the prompts.
+   - **Portable ZIP**. Extract the complete [portable ZIP](https://github.com/Cem-Kaya/okuflow-public/releases/download/v0.4.4/OkuFlow-0.4.4-windows-x64.zip) and run `oku_flow.exe`. Keep its adjacent runtime files together.
 
 2. **A compatible camera.** Use a USB or document camera with Windows Media Foundation support, or the optional Android companion described below.
 3. **Graphics support.** A compatible NVIDIA card can use CUDA and TensorRT. Other Windows GPUs can accelerate image effects with DirectCompute or Vulkan. Ultra Clear Text tries DirectML, then Vulkan with the included medium models. A CPU fallback keeps both features available when GPU processing fails, though it can be slower. The viewer still needs Direct3D 12. NVIDIA Super Resolution requires the optional NVIDIA runtime.
 
-**v0.4.3 is an unsigned preview.** Windows SmartScreen may say "Windows protected your PC"; select **More info**, then **Run anyway**. Check the [release notes and known issues](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.3) before installing. Development documentation may describe changes newer than this download.
+**v0.4.4 is an unsigned preview.** Windows SmartScreen may say "Windows protected your PC"; select **More info**, then **Run anyway**. Check the [release notes and known issues](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.4) before installing. Development documentation may describe changes newer than this download.
 
 In the portable ZIP, open **oku_flow.exe**. It starts the required
 `app/OkuFlowApp.exe` component automatically. Keep all ZIP contents together.

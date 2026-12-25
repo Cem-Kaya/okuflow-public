@@ -30,6 +30,37 @@ assertion is refused. Older build trees need reconfiguration and a successful
 application build. These checks do
 not establish GPU, driver, installer-guest or public-release acceptance.
 
+## Published 0.4.4 (2026-12-25)
+
+[GitHub v0.4.4](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.4)
+contains the unsigned-preview MSI and portable ZIP from clean source
+`7cbdbf90f9e1ac223d8fb66bd92b84fce36f52b6`. The draft's assets were downloaded and rehashed against the
+local files before publication.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `OkuFlow-0.4.4-x64.msi` | 1,369,931,776 | `c0847886cd86aceffb221ea9a5f5a3934c8ebcc6f7e6030a55d0370b38e3efa7` |
+| `OkuFlow-0.4.4-windows-x64.zip` | 1,471,259,418 | `ec266f138750235625e0fabf3403acc264f67667c282b63b48f67b32c257f107` |
+
+The CPU gate reported 367 passed, 9 skipped and 0 unresolved; the CUDA delta
+gate 20 passed and 5 skipped; the shipping-bundle gate 380 passed and 9 skipped,
+with the `windows-cuda` capability profile `Passed`. All 24 catalogs had 1,012
+complete translations, and the 68 GUI tests ran on a private desktop. The
+disposable Windows Sandbox installer acceptance passed 453 checks against the
+0.4.3 MSI, and the WinGet update acceptance (0.4.3 to 0.4.4 inside OkuFlow)
+passed before the run. The package has 215 files.
+
+DirectML, DirectCompute and Vulkan were tested on an NVIDIA RTX 4090 only. AMD
+and Intel graphics remain untested.
+
+Two earlier runs of this release published nothing. The first stopped on five
+keyboard-focus tests, after which focus moves between OkuFlow's own windows
+stopped relying on a plain `activateWindow()`. The second stopped on a phone
+camera test that allowed a real process only 200 ms to exit.
+
+0.4.4 has not been submitted to WinGet, so the catalog still offers 0.4.3 and
+in-app updates do not offer 0.4.4 yet.
+
 ## Published 0.4.3 (2026-12-21)
 
 [GitHub v0.4.3](https://github.com/Cem-Kaya/okuflow-public/releases/tag/v0.4.3)
